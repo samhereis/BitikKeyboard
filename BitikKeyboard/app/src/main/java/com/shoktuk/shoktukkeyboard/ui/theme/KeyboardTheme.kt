@@ -71,10 +71,32 @@ object KeyboardTheme {
 
     const val ENTER_ICON_FILE = "icons/enter_icon.png"
     const val ENTER_SEARCH_ICON_FILE = "icons/enter_search_icon.png"
-    const val ENTER_GO_ICON_FILE = "icons/enter_enter_go_icon.png"
+    const val ENTER_GO_ICON_FILE = "icons/enter_go_icon.png"
     const val ENTER_SEND_ICON_FILE = "icons/enter_send_icon.png"
     const val ENTER_DONE_ICON_FILE = "icons/enter_done_icon.png"
     const val ENTER_NEXT_ICON_FILE = "icons/enter_next_icon.png"
+
+    /** The action Enter performs for a field's ime options: none when the field wants a plain new line (IME_FLAG_NO_ENTER_ACTION). */
+    fun enterAction(imeOptions: Int): Int =
+        if (imeOptions and android.view.inputmethod.EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0) android.view.inputmethod.EditorInfo.IME_ACTION_UNSPECIFIED
+        else imeOptions and android.view.inputmethod.EditorInfo.IME_MASK_ACTION
+
+    /** Whether Enter runs an editor action (rather than typing a new line) for [action]. */
+    fun isEditorAction(action: Int): Boolean = when (action) {
+        android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH, android.view.inputmethod.EditorInfo.IME_ACTION_GO,
+        android.view.inputmethod.EditorInfo.IME_ACTION_NEXT, android.view.inputmethod.EditorInfo.IME_ACTION_SEND,
+        android.view.inputmethod.EditorInfo.IME_ACTION_DONE, android.view.inputmethod.EditorInfo.IME_ACTION_PREVIOUS -> true
+        else -> false
+    }
+
+    fun enterIconFor(action: Int): String = when (action) {
+        android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH -> ENTER_SEARCH_ICON_FILE
+        android.view.inputmethod.EditorInfo.IME_ACTION_GO -> ENTER_GO_ICON_FILE
+        android.view.inputmethod.EditorInfo.IME_ACTION_NEXT -> ENTER_NEXT_ICON_FILE
+        android.view.inputmethod.EditorInfo.IME_ACTION_SEND -> ENTER_SEND_ICON_FILE
+        android.view.inputmethod.EditorInfo.IME_ACTION_DONE -> ENTER_DONE_ICON_FILE
+        else -> ENTER_ICON_FILE
+    }
 
     private var cachedPalette: List<String>? = null
     private var cachedZamanchakTypeface: android.graphics.Typeface? = null

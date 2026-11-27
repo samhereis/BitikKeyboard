@@ -544,15 +544,7 @@ object BottomRowBuilder {
         val rightKey = dot
         val rightAlt = dot_alt
 
-        val action = service.currentInputEditorInfo.imeOptions and EditorInfo.IME_MASK_ACTION
-        val isMultiline = (service.currentInputEditorInfo.inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
-        val enterIcon = when {
-            action == EditorInfo.IME_ACTION_SEARCH -> KeyboardTheme.ENTER_SEARCH_ICON_FILE
-            action == EditorInfo.IME_ACTION_GO -> KeyboardTheme.ENTER_GO_ICON_FILE
-            action == EditorInfo.IME_ACTION_NEXT -> KeyboardTheme.ENTER_NEXT_ICON_FILE
-            isMultiline -> KeyboardTheme.ENTER_ICON_FILE
-            else -> KeyboardTheme.ENTER_ICON_FILE
-        }
+        val enterIcon = KeyboardTheme.enterIconFor(KeyboardTheme.enterAction(service.currentInputEditorInfo.imeOptions))
 
         val bottomRow = LinearLayout(service).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -619,7 +611,7 @@ object BottomRowBuilder {
                 SystemKeyBuilder.systemButton_Icon(service, KeyboardTheme.LANGUAGE_ICON_FILE, buttonHeight, onClick = {
                     val imm = service.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
                     imm.showInputMethodPicker()
-                    TopRowBuilder_Old.onTypedListener.invoke()
+                    TypedEvents.onTypedListener.invoke()
                 }),
                 KeyboardTheme.getSystemButtonStyle(service)
             )
@@ -869,22 +861,9 @@ object BottomRowBuilder {
                     val editorInfo = service.currentInputEditorInfo
 
                     if (ic != null && editorInfo != null) {
-                        val action = editorInfo.imeOptions and EditorInfo.IME_MASK_ACTION
-                        val isMultiline = (editorInfo.inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
-
-                        when {
-                            action == EditorInfo.IME_ACTION_SEARCH || action == EditorInfo.IME_ACTION_GO || action == EditorInfo.IME_ACTION_NEXT -> {
-                                ic.performEditorAction(action)
-                            }
-
-                            isMultiline -> {
-                                onKeyPressed?.invoke(service.currentInputConnection, "\n", true)
-                            }
-
-                            else -> {
-                                onKeyPressed?.invoke(service.currentInputConnection, "\n", true)
-                            }
-                        }
+                        val action = KeyboardTheme.enterAction(editorInfo.imeOptions)
+                        if (KeyboardTheme.isEditorAction(action)) ic.performEditorAction(action)
+                        else onKeyPressed?.invoke(service.currentInputConnection, "\n", true)
                     }
                 }
             }).apply {

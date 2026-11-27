@@ -158,7 +158,7 @@ class KeyboardViewControllerBase : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        imeActionState.value = (info?.imeOptions ?: 0) and EditorInfo.IME_MASK_ACTION
+        imeActionState.value = com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.enterAction(info?.imeOptions ?: 0)
         updateTranscription()
     }
 
@@ -597,14 +597,9 @@ class KeyboardViewControllerBase : InputMethodService() {
                 }
 
                 "\n", "Return" -> {
-                    val action = (currentInputEditorInfo?.imeOptions ?: 0) and EditorInfo.IME_MASK_ACTION
-                    when (action) {
-                        EditorInfo.IME_ACTION_SEARCH,
-                        EditorInfo.IME_ACTION_GO,
-                        EditorInfo.IME_ACTION_NEXT -> ic.performEditorAction(action)
-
-                        else -> ic.commitText("\n", 1)
-                    }
+                    val action = com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.enterAction(currentInputEditorInfo?.imeOptions ?: 0)
+                    if (com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.isEditorAction(action)) ic.performEditorAction(action)
+                    else ic.commitText("\n", 1)
                 }
 
                 else -> {

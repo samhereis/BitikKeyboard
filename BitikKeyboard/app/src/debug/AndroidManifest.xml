@@ -11,6 +11,10 @@
             android:name="com.shoktuk.shoktukkeyboard.store.ScreenshotExporterActivity"
             android:exported="true"
             android:theme="@style/Theme.ShoktuKeyboard" />
+        <activity
+            android:name="com.shoktuk.shoktukkeyboard.store.KeyboardMatrixActivity"
+            android:exported="true"
+            android:theme="@style/Theme.ShoktuKeyboard" />
     </application>
 
 </manifest>

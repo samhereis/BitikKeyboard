@@ -225,7 +225,7 @@ class GlideContainer(context: Context, private val isMainLetters: Boolean) : Lin
             if (word == null) return@submit
             ic.commitText(word + BitikSuggestionStrip.separator(), 1)
             MyKeyboardService.markAutoSpace(ic)
-            TopRowBuilder_Old.onTypedListener.invoke()
+            TypedEvents.onTypedListener.invoke()
         }
     }
 
@@ -254,7 +254,7 @@ class GlideContainer(context: Context, private val isMainLetters: Boolean) : Lin
                 MyKeyboardService.isCaps = false
                 service.applyKeyboard()
             }
-            TopRowBuilder_Old.onTypedListener.invoke()
+            TypedEvents.onTypedListener.invoke()
         }
     }
 }

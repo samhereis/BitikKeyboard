@@ -50,7 +50,8 @@ object onBitikModeChanged {
     }
 }
 
-object TopRowBuilder_Alphabet {
+/** The top row of the Latin, Kiril and Arab keyboards: the shared row and buttons around the Auto-Bitik glow slot that holds the suggestion strip. */
+object AlphabetTopRow {
     /** Every button of the current top row except the centre slot: hidden while the suggestion strip has more than three chips. */
     private var sideButtons: List<View> = emptyList()
 
@@ -96,36 +97,10 @@ object TopRowBuilder_Alphabet {
     fun createTopRow(
         service: InputMethodService, buttonHeight: Int, mode: TextTranscription, onModeChange: (KeyboardMode) -> Unit, onAlphabetChange: () -> Unit
     ): LinearLayout {
-        var alphabetLabel = "𐰌"
-        if (context.latinStatus == Latin_Status.Off && context.kirilisaStatus == Kirilisa_Status.Off && context.arabicStatus == Arabic_Status.Off) {
-            alphabetLabel = "😎"
-        } else {
-            if (context.writingSystem == WritingSystem.Latin) {
-                alphabetLabel = "А"
-            }
-            if (context.writingSystem == WritingSystem.Kiril) {
-                alphabetLabel = "ж"
-            }
-            if (context.writingSystem == WritingSystem.Arab) {
-                alphabetLabel = "س"
-            }
-        }
-
         val jsTranscriber = JSTranscriber_Alphabet(service)
 
-        val rowLayout = LinearLayout(service).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            clipToPadding = false
-            clipChildren = false
-            minimumHeight = buttonHeight
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = MyKeyboardService.buttonMargin
-                bottomMargin = MyKeyboardService.buttonMargin
-            }
-        }
+        val rowLayout = TopRowParts.row(service, buttonHeight)
+        val buttons = TopRowParts.sideButtons(service, buttonHeight, onModeChange, onAlphabetChange)
 
         val newGlow = NewGlowDrawable().apply { cornerRadius = 100f; verticalInset = 3f * android.content.res.Resources.getSystem().displayMetrics.density }
         slotGlow?.stopRotating()
@@ -133,9 +108,6 @@ object TopRowBuilder_Alphabet {
         cardGlow.stopRotating()
         glowOnStrip = false
         applyGlow(false)
-
-        val switchLanguageView = TopRowButtons.text(
-            service = service, text = alphabetLabel, buttonHeight = buttonHeight, onClick = { onAlphabetChange() }, applyBitikFont = true)
 
         val centerSlot = FrameLayout(service).apply {
             background = newGlow
@@ -148,47 +120,21 @@ object TopRowBuilder_Alphabet {
             isFocusable = true
         }
 
-        val lastWordContainer = createLastWordContainer(service, buttonHeight).apply {
-            clipChildren = false
-            clipToPadding = false
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
-            )
+        val lastWordContainer = TopRowParts.lastWordContainer(service, buttonHeight, leftToRight = true).apply {
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         }
 
         centerSlot.addView(lastWordContainer)
-        rowLayout.addView(switchLanguageView)
-        val starButton = TopRowButtons.drawable(
-            service = service, drawableRes = com.shoktuk.shoktukkeyboard.R.drawable.ic_key_star, buttonHeight = buttonHeight, onClick = { onModeChange(KeyboardMode.SavedStrings) })
-        rowLayout.addView(starButton)
-        // Emoji panel, right after the saved strings key; it hides together with it while a word is typed.
-        val emojiButton = TopRowButtons.text(
-            service = service, text = "😀", buttonHeight = buttonHeight, onClick = { onModeChange(KeyboardMode.Emojis) })
-        rowLayout.addView(emojiButton)
-        rowLayout.addView(centerSlot)
-        // Resize mode (keyboard height and position), just left of the settings key.
-        val resizeButton = TopRowButtons.drawable(
-            service = service, drawableRes = com.shoktuk.shoktukkeyboard.R.drawable.ic_key_resize, buttonHeight = buttonHeight, onClick = { onModeChange(KeyboardMode.Resize) })
-        rowLayout.addView(resizeButton)
-        val gearButton = TopRowButtons.drawable(
-            service = service, drawableRes = com.shoktuk.shoktukkeyboard.R.drawable.ic_key_settings, buttonHeight = buttonHeight, onClick = { onModeChange(KeyboardMode.Settings) })
-        rowLayout.addView(gearButton)
-        val languageButton = TopRowButtons.drawable(
-            service, com.shoktuk.shoktukkeyboard.R.drawable.ic_key_language, buttonHeight, onClick = {
-                val imm = service.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-                imm.showInputMethodPicker()
-                TopRowBuilder_Old.onTypedListener.invoke()
-            })
-        rowLayout.addView(languageButton)
-        sideButtons = listOf(switchLanguageView, starButton, emojiButton, resizeButton, gearButton, languageButton)
+        TopRowParts.assemble(rowLayout, buttons, centerSlot)
+        sideButtons = buttons.all
         spacingRefresh = null  // set below, once the row is final
 
         // Latin and Kiril: the five side buttons are square (1:1) and tighter, so the suggestions get the room.
         if (context.writingSystem == WritingSystem.Latin || context.writingSystem == WritingSystem.Kiril) {
-            listOf(switchLanguageView, starButton, emojiButton, resizeButton, gearButton, languageButton).forEach { squareUp(service, it, buttonHeight) }
+            buttons.all.forEach { squareUp(service, it, buttonHeight) }
         }
 
-        TopRowBuilder_Old.onTypedListener.addOnTypedListener(lastWordContainer) {
+        TypedEvents.onTypedListener.addOnTypedListener(lastWordContainer) {
             lastWordContainer.post {
                 updateLastWord(
                     service.currentInputConnection, jsTranscriber, lastWordContainer, KeyboardTheme.getSystemButtonStyle(service)
@@ -203,26 +149,8 @@ object TopRowBuilder_Alphabet {
         }
 
         spacingRefresh = TopRowSpacing.spreadEvenly(rowLayout, centerSlot, lastWordContainer) { MyKeyboardService.isAutoWriteBitikMode }
-        TopRowSpacing.flatten(switchLanguageView, starButton, emojiButton, resizeButton, gearButton, languageButton)
+        TopRowSpacing.flatten(*buttons.all.toTypedArray())
         return rowLayout
-    }
-
-    private fun createLastWordContainer(
-        service: InputMethodService,
-        buttonHeight: Int,
-    ): LinearLayout = LinearLayout(service).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER
-        layoutDirection = View.LAYOUT_DIRECTION_LTR
-        textDirection = View.TEXT_DIRECTION_LTR
-        clipToPadding = false
-        clipChildren = false
-        layoutParams = LinearLayout.LayoutParams(
-            0, buttonHeight, 1f
-        ).apply {
-            marginStart = MyKeyboardService.buttonMargin
-            marginEnd = MyKeyboardService.buttonMargin
-        }
     }
 
     fun updateLastWord(inputConnection: InputConnection?, transcriber: JSTranscriber_Alphabet, container: LinearLayout?, buttonStyle: ButtonStyle?) {
@@ -242,41 +170,6 @@ object TopRowBuilder_Alphabet {
             return
         }
 
-        val fullSp = buttonStyle.textSizeSp - 2f
-
-        val textView = TextView(container.context).apply {
-            text = InputText_Transcribed
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, fullSp)
-            setTextColor(KeyboardTheme.getColor(2).toColorInt())
-
-            gravity = Gravity.CENTER
-            textAlignment = View.TEXT_ALIGNMENT_CENTER
-            layoutDirection = View.LAYOUT_DIRECTION_LTR
-            textDirection = View.TEXT_DIRECTION_LTR
-            maxLines = 1
-            isSingleLine = true
-            setPadding(32, 0, 32, 0)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-
-            typeface = KeyboardTheme.bitikTypeface(container.context) ?: Typeface.DEFAULT_BOLD
-            paint.isFakeBoldText = true
-            paint.strokeWidth = 0.5f
-            paint.style = Paint.Style.FILL_AND_STROKE
-
-            setOnClickListener {
-                if (inputText_LastWord.isNotBlank()) {
-                    if (inputConnection != null) {
-                        MyKeyboardService().replaceText(inputConnection, InputText_Transcribed)
-
-                        InputText_Transcribed = ""
-                        text = inputText_LastWord
-                    }
-                }
-            }
-        }
-
         // Password, e-mail and similar fields get nothing here at all (not even the Bitik read-out of what is typed).
         if (!MyKeyboardService.canSuggest()) { container.removeAllViews(); showSideButtons(true); glowOnStrip = false; applyGlow(false); return }
         val suggests = (context.writingSystem == WritingSystem.Latin || context.writingSystem == WritingSystem.Kiril || context.writingSystem == WritingSystem.Arab) && context.suggestionsEnabled(context.writingSystem)
@@ -285,7 +178,14 @@ object TopRowBuilder_Alphabet {
             showSideButtons(true)
             glowOnStrip = false
             applyGlow(false)
-            container.addView(textView)
+            // Suggestions off: just the Bitik spelling, in the same card every suggestion uses; tapping it replaces the typed word.
+            val cardHeight = (container.height * 0.94f).toInt().coerceAtLeast(1)
+            container.addView(SuggestionViews.wordCard(container.context, cardHeight, InputText_Transcribed, bitik = true) {
+                if (inputText_LastWord.isNotBlank() && inputConnection != null) {
+                    MyKeyboardService.replaceWord(inputConnection, inputText_LastWord.length, InputText_Transcribed)
+                    InputText_Transcribed = ""
+                }
+            })
             return
         }
 
@@ -299,16 +199,12 @@ object TopRowBuilder_Alphabet {
 
         // Rebuilds the whole strip in one go: the Bitik card, then the completions.
         fun build(words: List<WordSuggestionEngine.Suggestion>, typed: String) {
-            container.removeAllViews()
             cardShown = false
-            val strip = SuggestionViews.strip(container.context)
-            container.clipChildren = true
-            container.clipToPadding = true
-            (container.parent as? ViewGroup)?.apply { clipChildren = true }
-            container.addView(strip.scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-            if (bitikOn && bitikWord.isNotEmpty() && last.isNotBlank()) {
-                strip.row.addView(SuggestionViews.wordCard(container.context, cardHeight, bitikWord, fullSp, bitik = true) { commitBitik(inputConnection, last.length, bitikWord, false) }
-                    .also { it.foreground = cardGlow; cardShown = true })
+            val strip = SuggestionViews.beginStrip(container)
+            // A letter with no Bitik reading gets no (blank) card.
+            if (bitikOn && SuggestionViews.hasVisibleText(bitikWord) && last.isNotBlank()) {
+                strip.addWord(cardHeight, bitikWord, bitik = true) { MyKeyboardService.replaceWord(inputConnection, last.length, bitikWord) }
+                    .also { it.foreground = cardGlow; cardShown = true }
             }
             // The aurora belongs to the Bitik card alone, not to the whole strip.
             glowOnStrip = true
@@ -318,12 +214,13 @@ object TopRowBuilder_Alphabet {
                 val word = suggestion.word
                 // Latin words show their Cyrillic spelling, Arabic ones their Latin spelling.
                 val cyrillic = if (showCyrillic) (if (writingSystem == WritingSystem.Arab) suggestion.latin else suggestion.cyr) else null
-                strip.row.addView(SuggestionViews.wordCard(container.context, cardHeight, word, fullSp, transcription = cyrillic) {
+                strip.addWord(cardHeight, word, transcription = cyrillic) {
                     com.shoktuk.shoktukkeyboard.suggestions.LearnedWords.learn(suggestion.cyr)
-                    commitBitik(inputConnection, typed.length, word, true)
-                })
+                    MyKeyboardService.replaceWord(inputConnection, typed.length, "$word ", autoSpace = true)
+                }
             }
-            showSideButtons(firstCards + words.size <= 3)
+            // Any suggestion, even just the first word, takes the whole row.
+            showSideButtons(firstCards + words.size == 0)
         }
 
         // Only the trailing letters are a word being typed ("." and "," stay in the text).
@@ -337,16 +234,5 @@ object TopRowBuilder_Alphabet {
             configure()
             WordSuggestionEngine.completions(typed, 16, neighbours)
         }) { words -> build(words, typed) }
-    }
-
-    /** Replaces the last [typedLength] letters with [text] (plus a space when [space]) and refreshes the bar. */
-    private fun commitBitik(ic: InputConnection?, typedLength: Int, text: String, space: Boolean) {
-        ic ?: return
-        ic.beginBatchEdit()
-        ic.deleteSurroundingText(MyKeyboardService.safeWordLength(ic, typedLength), 0)
-        ic.commitText(if (space) "$text " else text, 1)
-        ic.endBatchEdit()
-        if (space) MyKeyboardService.markAutoSpace(ic)
-        TopRowBuilder_Old.onTypedListener.invoke()
     }
 }

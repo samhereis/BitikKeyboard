@@ -256,7 +256,7 @@ class KeyView(
                 return@Runnable
             }
 
-            TopRowBuilder_Old.onTypedListener?.invoke()
+            TypedEvents.onTypedListener?.invoke()
         }
 
         setOnTouchListener { _, event ->
@@ -297,7 +297,7 @@ class KeyView(
                         picker = null
                         handler.removeCallbacks(longPressRunnable)
                         onKeyClick(chosen)
-                        TopRowBuilder_Old.onTypedListener?.invoke()
+                        TypedEvents.onTypedListener?.invoke()
                         resetState()
                         return@setOnTouchListener true
                     }

@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -109,6 +110,25 @@ open class MyKeyboardService : InputMethodService() {
             var n = 0
             for (c in before.reversed()) { if (c.isLetter() || Character.isSurrogate(c) || Character.getType(c) == Character.NON_SPACING_MARK.toInt()) n++ else break }
             return n
+        }
+
+        /**
+         * THE way a typed word is replaced (a suggestion, the Bitik reading, the read-out): deletes the last [typedLength] units of the
+         * word before the cursor (never more than the word really there), commits [text], optionally marks the space after it as the
+         * keyboard's own ([autoSpace]), and refreshes the bar.
+         */
+        fun replaceWord(ic: InputConnection?, typedLength: Int, text: String, autoSpace: Boolean = false) {
+            ic ?: return
+            try {
+                ic.beginBatchEdit()
+                if (typedLength > 0) ic.deleteSurroundingText(safeWordLength(ic, typedLength), 0)
+                ic.commitText(text, 1)
+            } catch (_: Exception) {
+            } finally {
+                ic.endBatchEdit()
+            }
+            if (autoSpace) markAutoSpace(ic)
+            TypedEvents.onTypedListener.invoke()
         }
 
         fun ownsTrailingSpace(before: String): Boolean {
@@ -212,7 +232,7 @@ open class MyKeyboardService : InputMethodService() {
         }
 
         QuickJSLoader.init()
-        return root
+        return inputHost ?: root
     }
 
     /** Latin and Cyrillic keyboards: lets the shift key follow [wantsCapital] (setting on, field takes normal text). Acts only when it changes. */
@@ -251,7 +271,7 @@ open class MyKeyboardService : InputMethodService() {
             val configure = com.shoktuk.shoktukkeyboard.suggestions.WordSuggestionEngine.configurator(this)
             com.shoktuk.shoktukkeyboard.suggestions.SuggestionWorker.idleWork { configure(); com.shoktuk.shoktukkeyboard.suggestions.WordSuggestionEngine.warmNext() }
         }
-        TopRowBuilder_Old.onTypedListener?.invoke()
+        TypedEvents.onTypedListener?.invoke()
         onKeyPressed.addListener { ic, key, isSystemKey ->
             TypingBench.noteKey(key)
             TypingBench.measure("key total") { handleKeyPress(ic, key, isSystemKey) }
@@ -270,7 +290,7 @@ open class MyKeyboardService : InputMethodService() {
             oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd
         )
         TypingBench.measure("onUpdateSelection") {
-            TopRowBuilder_Old.onTypedListener?.invoke()
+            TypedEvents.onTypedListener?.invoke()
             refreshAutoCaps()
         }
     }
@@ -318,7 +338,24 @@ open class MyKeyboardService : InputMethodService() {
     }
 
     /** Puts the keyboard on screen. The debug store tooling (src/debug/.../store) overrides it to draw the keyboard into a picture. */
-    protected open fun showInputView(view: View) = setInputView(view)
+    /**
+     * The one view the system holds as the keyboard. A shift or layout change used to call setInputView with a new root each
+     * time, which makes the IME window re-measure and can make the keyboard vanish or jump for a moment (worst on the first
+     * letter, when shift goes off). Now only this host's child changes, so the window keeps its view.
+     */
+    private var inputHost: FrameLayout? = null
+    private var inputHostSet = false
+
+    protected open fun showInputView(view: View) {
+        val host = inputHost ?: FrameLayout(this).also { inputHost = it }
+        if (host.getChildAt(0) !== view) {
+            // The old root keeps nothing of the host: it is detached first so it can go into a later swap.
+            host.removeAllViews()
+            (view.parent as? ViewGroup)?.removeView(view)
+            host.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        if (!inputHostSet) { inputHostSet = true; setInputView(host) }
+    }
 
     private fun ensureDetached(view: View?) {
         val parent = view?.parent as? ViewGroup
@@ -405,7 +442,7 @@ open class MyKeyboardService : InputMethodService() {
         var systemKeybHeight = (KeyboardTheme.getButtonHeight() / 1.5f).toInt()
 
         if (MyKeyboardService.current_writingSystem == WritingSystem.Bitik) {
-            topBar_old = TopRowBuilder_Old.createTopRow(this, systemKeybHeight, current_textTranscription, onModeChange = { onModeChange(it) }, onAlphabetChange = { onAlphabetChange() })
+            topBar_old = BitikTopRow.createTopRow(this, systemKeybHeight, current_textTranscription, onModeChange = { onModeChange(it) }, onAlphabetChange = { onAlphabetChange() })
             topBar = topBar_old
         } else {
             // With "transcription to Bitik" off, the alphabets show the saved strings row instead.
@@ -413,9 +450,9 @@ open class MyKeyboardService : InputMethodService() {
             com.shoktuk.shoktukkeyboard.suggestions.SuggestionNeighbours.update(currentLayout!!)
             val suggestions = current_writingSystem == WritingSystem.Latin || current_writingSystem == WritingSystem.Kiril || current_writingSystem == WritingSystem.Arab
             topBar_noTR = if (suggestions || context.bitikTranscriptionAlphabets == BitikTranscriptionAlphabets.On) {
-                TopRowBuilder_Alphabet.createTopRow(this, systemKeybHeight, TextTranscription.Off, onModeChange = { onModeChange(it) }, onAlphabetChange = { onAlphabetChange() })
+                AlphabetTopRow.createTopRow(this, systemKeybHeight, TextTranscription.Off, onModeChange = { onModeChange(it) }, onAlphabetChange = { onAlphabetChange() })
             } else {
-                TopRowBuilder.createTopRow(this, systemKeybHeight, onModeChange = { onModeChange(it) }, onAlphabetChange = { onAlphabetChange() })
+                BitikTopRow.createTopRow(this, systemKeybHeight, TextTranscription.Off, onModeChange = { onModeChange(it) }, onAlphabetChange = { onAlphabetChange() })
             }
             topBar = topBar_noTR
         }
@@ -454,7 +491,7 @@ open class MyKeyboardService : InputMethodService() {
             onCapsChange = { isCaps = it; applyKeyboard() },
             onModeChange = { onModeChange(it) })
 
-        TopRowBuilder_Old.onTypedListener?.invoke()
+        TypedEvents.onTypedListener?.invoke()
     }
 
     private fun makeEmojiView(): LinearLayout {
@@ -721,7 +758,7 @@ open class MyKeyboardService : InputMethodService() {
                 }
             }
 
-            TopRowBuilder_Old.onTypedListener?.invoke()
+            TypedEvents.onTypedListener?.invoke()
         }
 
         if (isPunctuation && (autoSpaced || (isSys && toPasteAfter.endsWith(" ")))) markAutoSpace(ic)
@@ -737,20 +774,8 @@ open class MyKeyboardService : InputMethodService() {
         }
     }
 
-    fun replaceText(ic: InputConnection, toPasteAfter: String) {
-        if (!inputText_LastWord.isBlank()) {
-            try {
-                ic.beginBatchEdit()
-                ic.deleteSurroundingText(safeWordLength(ic, inputText_LastWord.length), 0)
-            } catch (_: Exception) {
-            } finally {
-                ic.endBatchEdit()
-            }
-        }
-
-        ic.commitText(toPasteAfter, 1)
-        TopRowBuilder_Old.onTypedListener?.invoke()
-    }
+    /** Replaces the word being typed with [toPasteAfter]. */
+    fun replaceText(ic: InputConnection, toPasteAfter: String) = replaceWord(ic, inputText_LastWord.length, toPasteAfter)
 
     private fun ensureRTLContext(service: InputMethodService): Boolean {
         val inputConnection = service.currentInputConnection ?: return false

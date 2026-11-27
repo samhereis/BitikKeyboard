@@ -31,3 +31,8 @@ class OnTypedListener {
         }
     }
 }
+
+/** The one place every part of the keyboard tells the top row "the text changed" (a key, a glide, the suggestion strip, the bottom row...). */
+object TypedEvents {
+    var onTypedListener: OnTypedListener = OnTypedListener()
+}

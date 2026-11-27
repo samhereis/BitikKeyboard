@@ -118,8 +118,8 @@ object BitikSuggestionStrip {
 
     /** A container for the strip; [update] fills it. */
     fun createContainer(service: android.inputmethodservice.InputMethodService, buttonHeight: Int): FrameLayout = FrameLayout(service).apply {
-        clipChildren = true
-        clipToPadding = true
+        clipChildren = false
+        clipToPadding = false
         layoutParams = LinearLayout.LayoutParams(0, buttonHeight, 1f).apply {
             marginStart = MyKeyboardService.buttonMargin
             marginEnd = MyKeyboardService.buttonMargin
@@ -131,10 +131,7 @@ object BitikSuggestionStrip {
         with(com.shoktuk.shoktukkeyboard.project.data.SettingsManager) { zh = context.latinZH.id; ch = context.latinCH.id; ng = context.latinNG.id; o = context.latinO.id }
 
         SuggestionWorker.cancel()
-        val raw = LastWord.extract(ic)
-        inputText_LastWord = TranscriptionProccessor().processTranscription_bitik(raw, context)
-        InputText_Transcribed = transcriber.getTranscription(inputText_LastWord).orEmpty().ifEmpty { inputText_LastWord }
-        InputText_Transcribed_Alt = transcriber.getTranscription_Alternative(inputText_LastWord).orEmpty().ifEmpty { inputText_LastWord }
+        val raw = LastWord.readBitik(ic, transcriber)
 
         if (text_Original.isEmpty() || inputText_LastWord.isEmpty() || !MyKeyboardService.canSuggest()) {
             container.removeAllViews()
@@ -145,16 +142,6 @@ object BitikSuggestionStrip {
         val height = container.layoutParams.height.coerceAtLeast(1)
         val cardHeight = (height * 0.94f).toInt()
         val sp = KeyboardTheme.getSystemButtonStyle(container.context).textSizeSp
-
-        fun commit(bitik: String) {
-            ic ?: return
-            ic.beginBatchEdit()
-            ic.deleteSurroundingText(MyKeyboardService.safeWordLength(ic, raw.length), 0)
-            ic.commitText(bitik + separator(), 1)
-            ic.endBatchEdit()
-            MyKeyboardService.markAutoSpace(ic)
-            TopRowBuilder_Old.onTypedListener.invoke()
-        }
 
         val glyphs = ArrayList<String>()
         var i = 0
@@ -183,39 +170,51 @@ object BitikSuggestionStrip {
                 w to TranscriptionProccessor().processTranscription_alphabet(transcriberAlphabet.getTranscription(w.cyr).orEmpty().ifEmpty { w.cyr }, ctx)
             }
         }) { cards ->
-            container.removeAllViews()
-            val strip = SuggestionViews.strip(container.context)
-            container.addView(strip.scroll, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            val strip = SuggestionViews.beginStrip(container)
 
             // 1. The literal Latin reading, as the old read-out showed it: each letter with its other reading above.
             // It is the "text transcription" setting's read-out, so it goes away when that setting is off.
             if (showLiteral) {
-                val literal = LinearLayout(container.context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-                typed.forEachIndexed { index, base ->
-                    val alt = typedAlt.getOrNull(index)
-                    if (alt != null && alt != base) {
-                        // Two floors, both at half size: the other reading above, the main one below.
-                        literal.addView(LinearLayout(container.context).apply {
-                            orientation = LinearLayout.VERTICAL
-                            gravity = Gravity.CENTER
-                            addView(SuggestionViews.text(container.context, alt.toString(), sp / 2f, bitik = true))
-                            addView(SuggestionViews.text(container.context, base.toString(), sp / 2f, bitik = true))
-                        })
-                    } else literal.addView(SuggestionViews.text(container.context, base.toString(), sp, bitik = true))
-                }
+                val literal = literalView(container.context, typed, typedAlt, sp, cardHeight)
                 // What is already typed: tapping only ends the word.
-                strip.row.addView(SuggestionViews.card(container.context, cardHeight, literal, null) {
+                strip.addCard(cardHeight, literal) {
                     ic?.commitText(separator(), 1)
-                    TopRowBuilder_Old.onTypedListener.invoke()
-                })
+                    TypedEvents.onTypedListener.invoke()
+                }
             }
 
             // 2. Cards: the Bitik word with its Latin spelling below.
             for ((w, bitik) in cards) {
-                strip.row.addView(SuggestionViews.wordCard(container.context, cardHeight, bitik, sp, bitik = true, transcription = if (showTranscription) (if (cyrillicBelow) w.cyr else w.latin) else null) { com.shoktuk.shoktukkeyboard.suggestions.LearnedWords.learn(w.cyr); commit(bitik) })
+                strip.addWord(cardHeight, bitik, bitik = true, transcription = if (showTranscription) (if (cyrillicBelow) w.cyr else w.latin) else null) { com.shoktuk.shoktukkeyboard.suggestions.LearnedWords.learn(w.cyr); MyKeyboardService.replaceWord(ic, raw.length, bitik + separator(), autoSpace = true) }
             }
-            sideButtons.forEach { it.visibility = if (strip.row.childCount <= 3) View.VISIBLE else View.GONE }
+            sideButtons.forEach { it.visibility = if (strip.row.childCount == 0) View.VISIBLE else View.GONE }
         }
+    }
+
+    /** The literal Latin reading of what is typed: each letter at the main size, or, when it has another reading, both at half size in two floors (as iOS's TwoFloorText). */
+    @Suppress("UNUSED_PARAMETER")
+    fun literalView(ctx: Context, typed: CharSequence, typedAlt: CharSequence, sp: Float, heightPx: Int): LinearLayout {
+        val size = SuggestionViews.mainPx(ctx)
+        val half = size / 2f
+        val literal = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        // The transcriber spells everything in capitals; only the first letter of the word stays one. Turkic casing keeps ı and İ right.
+        val tr = java.util.Locale.forLanguageTag("tr")
+        fun shown(letter: Char, index: Int): Char = (if (index == 0) letter.toString().uppercase(tr) else letter.toString().lowercase(tr)).first()
+        typed.forEachIndexed { rawIndex, rawBase ->
+            val index = rawIndex
+            val base = shown(rawBase, index)
+            val alt = typedAlt.getOrNull(index)?.let { shown(it, index) }
+            if (alt != null && alt != base) {
+                literal.addView(LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    addView(SuggestionViews.text(ctx, alt.toString(), half, bitik = true))
+                    addView(SuggestionViews.text(ctx, base.toString(), half, bitik = true),
+                        LinearLayout.LayoutParams(-2, -2).apply { topMargin = (-0.32f * half).toInt() })
+                })
+            } else literal.addView(SuggestionViews.text(ctx, base.toString(), size, bitik = true))
+        }
+        return literal
     }
 
     // The alphabet file is patched per variant, dialect and ang setting, so a changed setting needs a new transcriber.

@@ -19,7 +19,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import com.shoktuk.shoktukkeyboard.keyboard.KeyView
 import com.shoktuk.shoktukkeyboard.keyboard.KeyboardMode
 import com.shoktuk.shoktukkeyboard.keyboard.MyKeyboardService
-import com.shoktuk.shoktukkeyboard.keyboard.TopRowBuilder_Old
+import com.shoktuk.shoktukkeyboard.keyboard.TypedEvents
 import com.shoktuk.shoktukkeyboard.project.data.BitikVariant
 import com.shoktuk.shoktukkeyboard.project.data.Coloring
 import com.shoktuk.shoktukkeyboard.project.data.EN_Letter_Variant
@@ -75,6 +75,8 @@ data class StoreKeyboardConfig(
     val language: String = "en",
     /** The card points at this row of keys with an arrow at its left edge (measured on the real keyboard). */
     val arrowTarget: StoreArrowTarget? = null,
+    /** Only changes the cache key: the keyboard test screen bumps it so every render is made afresh. */
+    val rev: Int = 0,
 )
 
 /** Which row of keys an arrow points at. */
@@ -205,7 +207,7 @@ object StoreKeyboardSnapshotter {
             val hasWord = (!config.typed.isNullOrEmpty() || !config.word.isNullOrEmpty()) && config.panel == KeyboardMode.Main
             repeat(if (hasWord) 3 else 1) {
                 delay(if (hasWord) 300 else 150)
-                TopRowBuilder_Old.onTypedListener.invoke()
+                TypedEvents.onTypedListener.invoke()
             }
             delay(if (hasWord) 500 else 150)
             return draw(rig)

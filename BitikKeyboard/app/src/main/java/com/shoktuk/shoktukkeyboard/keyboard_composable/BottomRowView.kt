@@ -118,12 +118,7 @@ fun BottomRowView(
             }
         )
 
-        val enterIcon = when (KeyboardViewControllerBase.imeActionState.value) {
-            EditorInfo.IME_ACTION_SEARCH -> "icons/enter_search_icon.png"
-            EditorInfo.IME_ACTION_GO -> "icons/enter_go_icon.png"
-            EditorInfo.IME_ACTION_NEXT -> "icons/enter_next_icon.png"
-            else -> "icons/enter_icon.png"
-        }
+        val enterIcon = com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.enterIconFor(KeyboardViewControllerBase.imeActionState.value)
 
         KeyButton(
             title = if (keyboardMode == KeyboardState.SavedStrings) "⌫" else "",

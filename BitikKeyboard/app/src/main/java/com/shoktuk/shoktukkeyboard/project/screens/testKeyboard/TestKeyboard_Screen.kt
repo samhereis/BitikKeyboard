@@ -95,7 +95,9 @@ fun TestKeyboard_Screen() {
                 value = text,
                 onValueChange = { newValue -> text = newValue },
                 textStyle = LocalTextStyle.current.copy(
-                    fontFamily = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(R.font.zamanchak))
+                    fontFamily = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(R.font.zamanchak)),
+                    // The first strong letter decides: Bitik and Arabic text runs from the right and sits at the right edge, Latin and Cyrillic from the left.
+                    textDirection = androidx.compose.ui.text.style.TextDirection.Content
                 ),
                 modifier = Modifier
                     .fillMaxWidth()

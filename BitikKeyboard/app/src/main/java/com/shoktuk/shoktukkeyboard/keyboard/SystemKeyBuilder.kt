@@ -327,7 +327,7 @@ object SystemKeyBuilder {
         // With text selected, backspace removes the selection (deleteSurroundingText would only eat the text before it).
         if (!ic.getSelectedText(0).isNullOrEmpty()) {
             ic.commitText("", 1)
-            TopRowBuilder_Old.onTypedListener?.invoke()
+            TypedEvents.onTypedListener?.invoke()
             return
         }
         val before = ic.getTextBeforeCursor(2, 0)
@@ -343,6 +343,6 @@ object SystemKeyBuilder {
                 ic.deleteSurroundingText(1, 0)
             }
         }
-        TopRowBuilder_Old.onTypedListener?.invoke()
+        TypedEvents.onTypedListener?.invoke()
     }
 }

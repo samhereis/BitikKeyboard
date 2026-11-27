@@ -97,6 +97,7 @@ object EmojisViewBuilder {
         })
 
         val recents = loadRecents(service)
+        val tones = EmojiSkinTones.load(service)
         val recentsRowHeight = buttonHeight
 
         val recentsScroll = HorizontalScrollView(service).apply {
@@ -232,16 +233,24 @@ object EmojisViewBuilder {
                 for (c in 0 until rows[r].size) {
                     val e = rows[r][c]
                     val btn = TextView(service).apply {
-                        text = e
+                        text = EmojiSkinTones.preferred(service, e, tones)
                         gravity = Gravity.CENTER
                         setTextSize(TypedValue.COMPLEX_UNIT_PX, cellSide * 0.5f)
                         layoutParams = TableRow.LayoutParams(cellSide, cellSide)
                     }
-                    btn.setOnClickListener {
-                        Haptics.perform(it, HapticFeedbackConstants.KEYBOARD_TAP)
-                        onKeyPress(e)
-                        registerRecent(e)
-                    }
+                    EmojiTonePicker.attach(btn, EmojiSkinTones.variants(service, e), onTap = {
+                        // A tap types the tone picked for this emoji before (or the plain emoji).
+                        val shown = EmojiSkinTones.preferred(service, e, tones)
+                        onKeyPress(shown)
+                        registerRecent(shown)
+                    }, onPick = { variant ->
+                        // A hold-and-slide pick is remembered for this emoji, shown in the grid from now on, and typed.
+                        tones[EmojiSkinTones.base(e)] = variant
+                        EmojiSkinTones.save(service, tones)
+                        btn.text = variant
+                        onKeyPress(variant)
+                        registerRecent(variant)
+                    })
                     tr.addView(btn)
                 }
                 table.addView(tr)
