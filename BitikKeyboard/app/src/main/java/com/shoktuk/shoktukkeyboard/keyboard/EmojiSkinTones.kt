@@ -43,12 +43,15 @@ object EmojiSkinTones {
         }
 
     /** The emoji without any skin tone or variation selector: the key its tones are kept under. */
-    fun base(emoji: String): String {
+    fun base(emoji: String): String = baseCache.getOrPut(emoji) {
         val stripped = buildString {
             emoji.codePoints().forEach { cp -> if (cp !in 0x1F3FB..0x1F3FF && cp != 0xFE0F) appendCodePoint(cp) }
         }
-        return aliases[stripped] ?: stripped
+        aliases[stripped] ?: stripped
     }
+
+    /** The emoji grid asks for the base of every cell (several times each) while it is built, so each is worked out once. */
+    private val baseCache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     /** Every tone of [emoji] (the plain one first), or nothing when it has none. */
     fun variants(context: Context, emoji: String): List<String> = catalog(context)[base(emoji)] ?: emptyList()

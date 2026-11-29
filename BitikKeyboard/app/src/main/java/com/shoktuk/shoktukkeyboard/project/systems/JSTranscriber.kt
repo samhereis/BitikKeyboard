@@ -39,7 +39,7 @@ class JSTranscriber(context: Context) {
 
         ctx.evaluate(js)
         ctx
-    } catch (e: Exception) {
+    } catch (e: Throwable) {
         Log.e(TAG, "Failed to initialize QuickJS context", e)
         null
     }
@@ -55,7 +55,7 @@ class JSTranscriber(context: Context) {
     fun close() {
         try {
             jsCtx?.destroy()
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Log.w(TAG, "Error while destroying JS context", e)
         }
     }
@@ -63,7 +63,7 @@ class JSTranscriber(context: Context) {
     private fun safeCall(functionName: String, input: String): String {
         val quoted = try {
             JSONObject.quote(input)
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Log.w(TAG, "JSONObject.quote failed, falling back to manual escaping", e)
             "\"" + input.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r") + "\""
         }
@@ -93,7 +93,7 @@ class JSTranscriber(context: Context) {
             } else {
                 res
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Log.e(TAG, "Exception while evaluating JS for $functionName", e)
             input
         }

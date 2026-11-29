@@ -48,7 +48,7 @@ class JSTranscriber_Alphabet(context: Context) {
 
         ctx.evaluate(js)
         ctx
-    } catch (e: Exception) {
+    } catch (e: Throwable) {
         Log.e("JSTranscriber_Alphabet", "Failed to initialize QuickJS context. Transcriber will be disabled.", e)
         null
     }
@@ -82,7 +82,7 @@ class JSTranscriber_Alphabet(context: Context) {
         """.trimIndent()
 
             jsCtx?.evaluate(code)?.toString() ?: input
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
 
             "Error: ${e.message ?: "Unknown error"}"
         }

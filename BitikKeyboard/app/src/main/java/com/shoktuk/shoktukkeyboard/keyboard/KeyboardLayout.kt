@@ -9,14 +9,14 @@ data class KeyEntry(
     val lowercase: String,
     val lowerCaseRomanization: String? = "",
     val lowerCaseRomanization_Alt: String? = "",
-    val backgroundColorIndex_lowercase: Int? = 1,
+    val buttonType_lowerCase: Int? = 1,
     val lowerCaseAlternates: List<String>? = null,
     val lowerCaseAlternateHints: List<String>? = null,
 
     val uppercase: String? = "",
     val upperCaseRomanization: String? = "",
     val upperCaseRomanization_Alt: String? = "",
-    val backgroundColorIndex_uppercase: Int? = 1,
+    val buttonType_uppercase: Int? = 1,
     val upperCaseAlternates: List<String>? = null,
     val upperCaseAlternateHints: List<String>? = null,
 ) {

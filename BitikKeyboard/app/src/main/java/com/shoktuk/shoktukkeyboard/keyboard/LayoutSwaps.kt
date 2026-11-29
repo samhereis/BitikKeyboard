@@ -94,14 +94,20 @@ object LayoutSwaps {
         return { key ->
             when {
                 minimal && zhC && key.name == "row2_6" ->
-                    key.copy(lowercase = "c", lowerCaseRomanization = "j", uppercase = "C", upperCaseRomanization = "J").withAlternates(listOf("j", "ć", "č", "ĉ", "ċ"))
+                    key.copy(
+                        lowercase = "c", lowerCaseRomanization = "j", uppercase = "C", upperCaseRomanization = "J",
+                        buttonType_lowerCase = 5, buttonType_uppercase = 5
+                    ).withAlternates(listOf("j", "ć", "č", "ĉ", "ċ"))
                 minimal && zhC && key.name == "row3_2" ->
                     key.copy(
                         lowerCaseRomanization = null, lowerCaseRomanization_Alt = null, upperCaseRomanization = null, upperCaseRomanization_Alt = null,
                         lowerCaseAlternates = null, upperCaseAlternates = null, lowerCaseAlternateHints = null, upperCaseAlternateHints = null
                     )
                 minimal && !zhC && chC && key.name == "row3_2" ->
-                    key.copy(lowercase = "c", lowerCaseRomanization = "ç", uppercase = "C", upperCaseRomanization = "Ç").withAlternates(listOf("ç", "ć", "č", "ĉ", "ċ"))
+                    key.copy(
+                        lowercase = "c", lowerCaseRomanization = "ç", uppercase = "C", upperCaseRomanization = "Ç",
+                        buttonType_lowerCase = 1, buttonType_uppercase = 1
+                    ).withAlternates(listOf("ç", "ć", "č", "ĉ", "ċ"))
                 ng && minimal && key.name == "row3_1" -> key.copy(lowercase = "ŋ", uppercase = "Ŋ").withAlternates(listOf("x", "ñ"))
                 ng && !minimal && key.name == "row2_11" -> key.copy(lowercase = "ŋ", uppercase = "Ŋ").withAlternates(listOf("ŋ", "ñ"))
                 barredO && minimal && key.name == "row2_5" -> key.copy(lowercase = "ө", uppercase = "Ө").withAlternates(listOf("h", "ö"))
@@ -149,15 +155,15 @@ object LayoutSwaps {
             // Variant specific letters (default shows O/U and OT as separate keys, modern folds OT into O).
             if (!classic) {
                 when (key.name) {
-                    "row1_6" -> k = if (defaultVariant) k.copy(lowercase = "𐰆", lowerCaseRomanization = "O / U", lowerCaseRomanization_Alt = "O / У")
-                    else k.copy(lowercase = "𐰩", lowerCaseRomanization = "U", lowerCaseRomanization_Alt = "У")
-                    "row1_8" -> k = if (defaultVariant) k.copy(
-                        lowercase = "𐱇", lowerCaseRomanization = "OT", lowerCaseRomanization_Alt = "от", backgroundColorIndex_lowercase = 5,
-                        lowerCaseAlternates = null, lowerCaseAlternateHints = null
-                    ) else k.copy(
-                        lowercase = "𐰆", lowerCaseRomanization = "O", lowerCaseRomanization_Alt = "O", backgroundColorIndex_lowercase = 4,
+                    "row1_8" -> k = if (defaultVariant) k.copy(lowercase = "𐰆", lowerCaseRomanization = "O / U", lowerCaseRomanization_Alt = "O / У")
+                    else k.copy(
+                        lowercase = "𐰆", lowerCaseRomanization = "O", lowerCaseRomanization_Alt = "O", buttonType_lowerCase = 4,
                         lowerCaseAlternateHints = listOf("OT от")
                     ).withLower("𐰆", "𐱇")
+                    "row1_6" -> k = if (defaultVariant) k.copy(
+                        lowercase = "𐱇", lowerCaseRomanization = "OT", lowerCaseRomanization_Alt = "от", buttonType_lowerCase = 5,
+                        lowerCaseAlternates = null, lowerCaseAlternateHints = null
+                    ) else k.copy(lowercase = "𐰩", lowerCaseRomanization = "U", lowerCaseRomanization_Alt = "У", buttonType_lowerCase = 4)
                     "row2_0" -> k = k.swapLower(if (samagan) "𐰁" else "𐰀")
                 }
             }

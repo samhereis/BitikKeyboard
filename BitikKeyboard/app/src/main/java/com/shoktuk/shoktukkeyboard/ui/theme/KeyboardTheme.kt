@@ -121,10 +121,31 @@ object KeyboardTheme {
         cachedZamanchakTypeface ?: androidx.core.content.res.ResourcesCompat.getFont(context, R.font.zamanchak)
             .also { cachedZamanchakTypeface = it }
 
+    private var cachedOldUyghurTypeface: android.graphics.Typeface? = null
+
+    /** Noto Serif Old Uyghur (OFL), bundled: Android has no system font for the Old Uyghur block. */
+    fun oldUyghurTypeface(context: Context): android.graphics.Typeface? =
+        cachedOldUyghurTypeface ?: androidx.core.content.res.ResourcesCompat.getFont(context, R.font.noto_serif_old_uyghur)
+            .also { cachedOldUyghurTypeface = it }
+
     /** Old Turkic text keeps the user's chosen Bitik font, falling back to Zamanchak; anything else uses [normal]. */
     fun typefaceFor(context: Context, text: CharSequence, normal: android.graphics.Typeface? = null): android.graphics.Typeface? {
         val hasOldTurkic = text.codePoints().anyMatch { it in 0x10C00..0x10C4F }
         return if (hasOldTurkic) (bitikTypeface(context) ?: zamanchakTypeface(context)) else normal
+    }
+
+    /**
+     * The button types a key can have (`buttonType_lowerCase` / `buttonType_uppercase` in the layouts), which are also the
+     * slots of [getDynamicColorPalette]. iOS uses the same numbers. Dashed outline = a new letter (differs from the
+     * standard layout); indigo is a vowel, orange a consonant (see [KeyMark]).
+     */
+    object ButtonType {
+        const val STANDARD = 1
+        /** Vowel: Bitik vowels, and a new vowel in the other alphabets. */
+        const val VOWEL = 4
+        /** Consonant: Bitik special letters, and a new consonant in the other alphabets. */
+        const val CONSONANT = 5
+        const val SYSTEM = 6
     }
 
     fun getCachedPalette(): List<String> {

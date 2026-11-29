@@ -57,6 +57,10 @@ import com.shoktuk.shoktukkeyboard.project.data.ESH_Letter_Variant
 import com.shoktuk.shoktukkeyboard.project.data.Kirilisa_Status
 import com.shoktuk.shoktukkeyboard.project.data.Latin_Status
 import com.shoktuk.shoktukkeyboard.project.data.Latin_Variant
+import com.shoktuk.shoktukkeyboard.project.data.Mongol_Status
+import com.shoktuk.shoktukkeyboard.project.data.Mongol_Variant
+import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.mongolStatus
+import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.mongolVariant
 import com.shoktuk.shoktukkeyboard.project.data.Latin_CH
 import com.shoktuk.shoktukkeyboard.project.data.Latin_NG
 import com.shoktuk.shoktukkeyboard.project.data.Latin_O
@@ -119,6 +123,8 @@ fun OtherAlphabetsSettingsScreen() {
     var latinNG by remember { mutableStateOf(context.latinNG) }
     var latinO by remember { mutableStateOf(context.latinO) }
     var arabStatus by remember { mutableStateOf(context.arabicStatus) }
+    var mongolStatus by remember { mutableStateOf(context.mongolStatus) }
+    var mongolVariant by remember { mutableStateOf(context.mongolVariant) }
     var kirilisaStatus by remember { mutableStateOf(context.kirilisaStatus) }
     var bitikTranscriptionAlphabets by remember { mutableStateOf(context.bitikTranscriptionAlphabets) }
     var autoCap by remember { mutableStateOf(context.autoCapitalize) }
@@ -240,6 +246,24 @@ fun OtherAlphabetsSettingsScreen() {
                         arabStatus = context.arabicStatus
                     }, modifier = Modifier.fillMaxWidth()
                 )
+
+                HorizontalDivider()
+
+                EnumSwitchSetting(
+                    label = Loc_Settings.mongolAlphabet.localizedTitle(LocalContext.current), selected = mongolStatus, optionOn = Mongol_Status.On, optionOff = Mongol_Status.Off, onSelect = {
+                        context.mongolStatus = it
+                        mongolStatus = context.mongolStatus
+                    }, modifier = Modifier.fillMaxWidth()
+                )
+
+                if (mongolStatus == Mongol_Status.On) {
+                    CenteredDropdownPopup(
+                        label = "Mongol / Todo / Uyghur", selected = mongolVariant, options = Mongol_Variant.entries, onSelect = {
+                            context.mongolVariant = it
+                            mongolVariant = context.mongolVariant
+                        }, optionLabel = { it.id }, modifier = Modifier.fillMaxWidth()
+                    )
+                }
 
                 HorizontalDivider()
 

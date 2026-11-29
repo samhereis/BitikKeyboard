@@ -48,20 +48,21 @@ class HarmonyExceptions {
         val count = word.count { it == 'к' || it == 'г' }
         if (exact.containsKey(word)) return fromPattern(exact[word], count)
         stems.firstOrNull { word.startsWith(it.first) }?.let { return fromPattern(it.second, count) }
-        // Harmony: a к/г follows the nearest vowel after it, or the one before it at the end of a word.
+        // Harmony, as the Bitik transcriber reads it: a к/г follows the vowel right after it, else the last vowel
+        // before it, else it is hard.
         val out = BooleanArray(count)
         var n = 0
         for (i in word.indices) {
             if (word[i] != 'к' && word[i] != 'г') continue
-            var hard = false
-            var decided = false
-            for (j in i + 1 until word.length) {
-                if (word[j] in back) { hard = true; decided = true; break }
-                if (word[j] in front) { decided = true; break }
-            }
-            if (!decided) for (j in i - 1 downTo 0) {
-                if (word[j] in back) { hard = true; break }
-                if (word[j] in front) break
+            var hard = true
+            val next = if (i + 1 < word.length) word[i + 1] else null
+            if (next != null && (next in back || next in front)) {
+                hard = next in back
+            } else {
+                for (j in i - 1 downTo 0) {
+                    if (word[j] in back) { hard = true; break }
+                    if (word[j] in front) { hard = false; break }
+                }
             }
             out[n++] = hard
         }

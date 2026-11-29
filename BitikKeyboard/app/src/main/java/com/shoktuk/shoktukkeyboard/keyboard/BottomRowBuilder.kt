@@ -37,6 +37,8 @@ import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.vibrations
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.wordSeparator
 import com.shoktuk.shoktukkeyboard.project.data.Vibrations
 import com.shoktuk.shoktukkeyboard.project.data.WordSeparator
+import com.shoktuk.shoktukkeyboard.project.data.Mongol_Variant
+import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.mongolVariant
 import com.shoktuk.shoktukkeyboard.project.data.WritingSystem
 import com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme
 import com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.dpToPx
@@ -50,6 +52,8 @@ object BottomRowBuilder {
         WritingSystem.Latin -> "Latin"
         WritingSystem.Kiril -> "Кирил"
         WritingSystem.Arab -> "العربية"
+        // Always "Bichig", in Mongolian script, whichever of Mongolian / Todo / Old Uyghur is chosen.
+        WritingSystem.Mongol -> "\u182A\u1822\u1834\u1822\u182D"
     }
 
     private val hiddenLabels = HashMap<View, Float>()
@@ -101,6 +105,11 @@ object BottomRowBuilder {
             WritingSystem.Latin -> listOf(
                 SubOption("Minimal", context.latinVariant == Latin_Variant.minimal) { context.latinVariant = Latin_Variant.minimal },
                 SubOption("Full", context.latinVariant == Latin_Variant.full) { context.latinVariant = Latin_Variant.full },
+            )
+            WritingSystem.Mongol -> listOf(
+                SubOption("Mongolian", context.mongolVariant == Mongol_Variant.Mongolian) { context.mongolVariant = Mongol_Variant.Mongolian },
+                SubOption("Todo", context.mongolVariant == Mongol_Variant.Todo) { context.mongolVariant = Mongol_Variant.Todo },
+                SubOption("Old Uyghur", context.mongolVariant == Mongol_Variant.OldUyghur) { context.mongolVariant = Mongol_Variant.OldUyghur },
             )
             else -> emptyList()
         }
@@ -174,7 +183,7 @@ object BottomRowBuilder {
     ) {
         private val density = service.resources.displayMetrics.density
         private val hPad = (10 * density).toInt()
-        private val windowHeight = (38 * density).toInt()
+        private val windowHeight = (32 * density).toInt()
         private val labels = systems.map { system ->
             TextView(service).apply {
                 val name = keyboardLabel(system)
@@ -201,11 +210,23 @@ object BottomRowBuilder {
         init {
             val row = LinearLayout(service).apply { orientation = LinearLayout.HORIZONTAL }
             labels.forEach { it.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED) }
-            val cell = maxOf((labels.maxOf { it.measuredWidth } + 2 * hPad), (84 * density).toInt())
+            // Each cell is only as wide as its label (check mark included), so more keyboards fit; when even that is too wide for
+            // the screen the type shrinks, and as a last resort the cells are squeezed.
+            val room = service.resources.displayMetrics.widthPixels - 8 * density
+            fun naturalWidths(): List<Float> = labels.map { maxOf(it.measuredWidth + 2 * 9 * density, 52 * density) }
+            var cellWidths = naturalWidths()
+            var size = 15f
+            while (cellWidths.sum() > room && size > 9f) {
+                size -= 0.5f
+                labels.forEach { it.textSize = size; it.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED) }
+                cellWidths = naturalWidths()
+            }
+            if (cellWidths.sum() > room) cellWidths = cellWidths.map { it * room / cellWidths.sum() }
             var x = 0f
-            labels.forEach { label ->
-                label.layoutParams = LinearLayout.LayoutParams(cell, ViewGroup.LayoutParams.MATCH_PARENT)
-                widths.add(cell.toFloat())
+            labels.forEachIndexed { i, label ->
+                val cell = cellWidths[i]
+                label.layoutParams = LinearLayout.LayoutParams(cell.toInt(), ViewGroup.LayoutParams.MATCH_PARENT)
+                widths.add(cell)
                 centers.add(x + cell / 2f)
                 x += cell
                 row.addView(label)
@@ -260,7 +281,7 @@ object BottomRowBuilder {
             private var card: View? = null
             private var labels: List<TextView> = emptyList()
             private var left = 0f
-            private val cell = (84 * density).toInt()
+            private var cell = (46 * density).toInt()
             var count = 0
                 private set
 
@@ -279,9 +300,7 @@ object BottomRowBuilder {
                 count = options.size
                 if (options.isEmpty()) return
                 val screenWidth = anchor.resources.displayMetrics.widthPixels
-                val width = options.size * cell
                 val margin = 4 * density
-                left = (centerX - width / 2f).coerceIn(margin, screenWidth - width - margin)
                 val inset = (4 * density).toInt()
                 val newCard = View(anchor.context).apply {
                     styleCard(this, density)
@@ -292,12 +311,32 @@ object BottomRowBuilder {
                     TextView(anchor.context).apply {
                         text = if (option.isCurrent) "✓ ${option.label}" else option.label
                         setTextColor(if (option.isCurrent) CARD_BLUE else textColor)
-                        textSize = 15f
+                        textSize = 12.5f
+                        maxLines = 1
+                        isSingleLine = true
                         gravity = Gravity.CENTER
                         setTypeface(null, if (option.isCurrent) Typeface.BOLD else Typeface.NORMAL)
                         alpha = if (option.isCurrent) 1f else 0.6f
                     }
                 }
+                // Cells as wide as the longest label (check mark included), shrunk with the type when the screen is narrower.
+                val room = screenWidth - 2 * margin
+                fun widest(): Int {
+                    labels.forEach { it.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED) }
+                    return labels.maxOf { it.measuredWidth }
+                }
+                cell = maxOf((46 * density).toInt(), widest() + (12 * density).toInt())
+                if (options.size * cell > room) {
+                    cell = (room / options.size).toInt()
+                    var size = 12f
+                    while (size > 9f) {
+                        labels.forEach { it.textSize = size }
+                        if (widest() <= cell - 6 * density) break
+                        size -= 0.5f
+                    }
+                }
+                val width = options.size * cell
+                left = (centerX - width / 2f).coerceIn(margin, screenWidth - width - margin)
                 val row = LinearLayout(anchor.context).apply { orientation = LinearLayout.HORIZONTAL }
                 labels.forEach { row.addView(it, LinearLayout.LayoutParams(cell, ViewGroup.LayoutParams.MATCH_PARENT)) }
                 val box = FrameLayout(anchor.context).apply {
@@ -363,6 +402,13 @@ object BottomRowBuilder {
             if (activeFloor == value) return
             activeFloor = value
             card.animate().alpha(if (value == 0) 1f else 0f).setDuration(90).start()
+            // The card hands over to the strips' card: the labels it had turned white must go back to normal, or they vanish.
+            if (value >= 1) labels.forEachIndexed { i, label ->
+                val isCurrent = systems[i] == MyKeyboardService.current_writingSystem
+                label.setTextColor(if (isCurrent) CARD_BLUE else textColor)
+                label.alpha = if (isCurrent) 1f else 0.6f
+                label.scaleX = 1f; label.scaleY = 1f
+            } else moveTo(cardCenter)
             if (value < 2) thirdStrip.clearHighlight()
             if (value == 2) subStrip.clearHighlight()
             if (value < 1) subStrip.clearHighlight()
@@ -544,7 +590,7 @@ object BottomRowBuilder {
         val rightKey = dot
         val rightAlt = dot_alt
 
-        val enterIcon = KeyboardTheme.enterIconFor(KeyboardTheme.enterAction(service.currentInputEditorInfo.imeOptions))
+        val enterIcon = KeyboardTheme.enterIconFor(KeyboardTheme.enterAction(service.currentInputEditorInfo?.imeOptions ?: 0))
 
         val bottomRow = LinearLayout(service).apply {
             orientation = LinearLayout.HORIZONTAL

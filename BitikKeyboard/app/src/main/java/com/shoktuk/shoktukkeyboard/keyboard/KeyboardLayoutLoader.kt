@@ -6,6 +6,7 @@ import com.shoktuk.shoktukkeyboard.keyboard.layouts.KeyboardLetters_Arab
 import com.shoktuk.shoktukkeyboard.keyboard.layouts.KeyboardLetters_Kiril
 import com.shoktuk.shoktukkeyboard.keyboard.layouts.KeyboardLetters_Latin
 import com.shoktuk.shoktukkeyboard.keyboard.layouts.KeyboardLetters_Latin_Full
+import com.shoktuk.shoktukkeyboard.keyboard.layouts.KeyboardLetters_Mongol
 import com.shoktuk.shoktukkeyboard.keyboard.layouts.KeyboardLetters_Old
 import com.shoktuk.shoktukkeyboard.keyboard.layouts.KeyboardSymbols
 
@@ -20,6 +21,9 @@ object KeyboardLayoutLoader {
             "latin_full" -> KeyboardLetters_Latin_Full.layout()
             "kiril" -> KeyboardLetters_Kiril.layout()
             "arabic" -> KeyboardLetters_Arab.layout()
+            "mongol" -> KeyboardLetters_Mongol.mongolian()
+            "todo" -> KeyboardLetters_Mongol.todo()
+            "uyghur_old" -> KeyboardLetters_Mongol.oldUyghur()
             "enesay_old" -> KeyboardLetters_Old.layout()
             "enesay_modern", "enesay" -> KeyboardLetters.layout()
             else -> error("No layout class for \"$language\"")

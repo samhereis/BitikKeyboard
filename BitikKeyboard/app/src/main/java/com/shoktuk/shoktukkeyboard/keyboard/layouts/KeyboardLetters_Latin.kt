@@ -5,6 +5,7 @@ import com.shoktuk.shoktukkeyboard.keyboard.KeyboardLayout
 
 /** Latin (minimal) layout, mirrors iOS KeyboardLetters_Latin. */
 object KeyboardLetters_Latin {
+    // Highlight tap outputs that differ from US QWERTY at the same position.
     val row1: List<KeyEntry> = listOf(
         KeyEntry(
             name = "row1_0",
@@ -14,9 +15,11 @@ object KeyboardLetters_Latin {
         KeyEntry(
             name = "row1_1",
             lowercase = "ş",
+            buttonType_lowerCase = 5,
             lowerCaseRomanization = "w",
             lowerCaseAlternates = listOf("w", "š"),
             uppercase = "Ş",
+            buttonType_uppercase = 5,
             upperCaseRomanization = "W",
             upperCaseAlternates = listOf("W", "Š")
         ),
@@ -24,11 +27,9 @@ object KeyboardLetters_Latin {
             name = "row1_2",
             lowercase = "e",
             lowerCaseRomanization = "ə",
-            backgroundColorIndex_lowercase = 4,
             lowerCaseAlternates = listOf("ə", "é", "è", "ê", "ë", "ē", "ė", "ę"),
             uppercase = "E",
             upperCaseRomanization = "Ə",
-            backgroundColorIndex_uppercase = 4,
             upperCaseAlternates = listOf("Ə", "É", "È", "Ê", "Ë", "Ē", "Ė", "Ę")
         ),
         KeyEntry(
@@ -55,28 +56,23 @@ object KeyboardLetters_Latin {
         KeyEntry(
             name = "row1_6",
             lowercase = "u",
-            backgroundColorIndex_lowercase = 4,
             lowerCaseAlternates = listOf("ū", "ú", "ù", "û", "ů"),
             uppercase = "U",
-            backgroundColorIndex_uppercase = 4,
             upperCaseAlternates = listOf("Ū", "Ú", "Ù", "Û", "Ů")
         ),
         KeyEntry(
             name = "row1_7",
             lowercase = "i",
-            backgroundColorIndex_lowercase = 4,
             lowerCaseAlternates = listOf("í", "ì", "î", "ï", "ī", "į"),
             uppercase = "İ",
-            backgroundColorIndex_uppercase = 4,
+            buttonType_uppercase = 4,
             upperCaseAlternates = listOf("Í", "Ì", "Î", "Ï", "Ī", "Į")
         ),
         KeyEntry(
             name = "row1_8",
             lowercase = "o",
-            backgroundColorIndex_lowercase = 4,
             lowerCaseAlternates = listOf("ó", "ò", "ô", "õ", "ø", "ō", "œ"),
             uppercase = "O",
-            backgroundColorIndex_uppercase = 4,
             upperCaseAlternates = listOf("Ó", "Ò", "Ô", "Õ", "Ø", "Ō", "Œ")
         ),
         KeyEntry(
@@ -90,10 +86,8 @@ object KeyboardLetters_Latin {
         KeyEntry(
             name = "row2_0",
             lowercase = "a",
-            backgroundColorIndex_lowercase = 4,
             lowerCaseAlternates = listOf("ä", "á", "à", "â", "ã", "å", "ā", "æ"),
             uppercase = "A",
-            backgroundColorIndex_uppercase = 4,
             upperCaseAlternates = listOf("Ä", "Á", "À", "Â", "Ã", "Å", "Ā", "Æ")
         ),
         KeyEntry(
@@ -114,11 +108,11 @@ object KeyboardLetters_Latin {
             name = "row2_3",
             lowercase = "ü",
             lowerCaseRomanization = "f",
-            backgroundColorIndex_lowercase = 4,
+            buttonType_lowerCase = 4,
             lowerCaseAlternates = listOf("f"),
             uppercase = "Ü",
             upperCaseRomanization = "F",
-            backgroundColorIndex_uppercase = 4,
+            buttonType_uppercase = 4,
             upperCaseAlternates = listOf("F")
         ),
         KeyEntry(
@@ -132,11 +126,11 @@ object KeyboardLetters_Latin {
             name = "row2_5",
             lowercase = "ö",
             lowerCaseRomanization = "h",
-            backgroundColorIndex_lowercase = 4,
+            buttonType_lowerCase = 4,
             lowerCaseAlternates = listOf("h", "ө"),
             uppercase = "Ö",
             upperCaseRomanization = "H",
-            backgroundColorIndex_uppercase = 4,
+            buttonType_uppercase = 4,
             upperCaseAlternates = listOf("H", "Ө")
         ),
         KeyEntry(
@@ -159,8 +153,10 @@ object KeyboardLetters_Latin {
         KeyEntry(
             name = "row2_9",
             lowercase = "ğ",
+            buttonType_lowerCase = 5,
             lowerCaseAlternates = listOf("ƣ", "ɣ"),
             uppercase = "Ğ",
+            buttonType_uppercase = 5,
             upperCaseAlternates = listOf("Ƣ", "Ɣ")
         )
     )
@@ -176,18 +172,22 @@ object KeyboardLetters_Latin {
         KeyEntry(
             name = "row3_1",
             lowercase = "ñ",
+            buttonType_lowerCase = 5,
             lowerCaseRomanization = "x",
             lowerCaseAlternates = listOf("x", "ŋ"),
             uppercase = "Ñ",
+            buttonType_uppercase = 5,
             upperCaseRomanization = "X",
             upperCaseAlternates = listOf("X", "Ŋ")
         ),
         KeyEntry(
             name = "row3_2",
             lowercase = "ç",
+            buttonType_lowerCase = 5,
             lowerCaseRomanization = "c",
             lowerCaseAlternates = listOf("c"),
             uppercase = "Ç",
+            buttonType_uppercase = 5,
             upperCaseRomanization = "C",
             upperCaseAlternates = listOf("C")
         ),
@@ -195,11 +195,11 @@ object KeyboardLetters_Latin {
             name = "row3_3",
             lowercase = "ı",
             lowerCaseRomanization = "v",
-            backgroundColorIndex_lowercase = 4,
+            buttonType_lowerCase = 4,
             lowerCaseAlternates = listOf("v"),
             uppercase = "I",
             upperCaseRomanization = "V",
-            backgroundColorIndex_uppercase = 4,
+            buttonType_uppercase = 4,
             upperCaseAlternates = listOf("V")
         ),
         KeyEntry(

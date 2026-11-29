@@ -8,6 +8,7 @@ import com.shoktuk.shoktukkeyboard.keyboard.KeyboardLayout
  * keys of the same name, [extras] are appended to the end of their row.
  */
 object KeyboardLetters_Latin_Full {
+    // Highlight tap outputs that differ from US QWERTY at the same position.
     private val overrides: Map<String, KeyEntry> = listOf(
             KeyEntry(
                 name = "row1_1",
@@ -34,8 +35,10 @@ object KeyboardLetters_Latin_Full {
             KeyEntry(
                 name = "row2_9",
                 lowercase = "ş",
+                buttonType_lowerCase = 5,
                 lowerCaseAlternates = listOf("š"),
                 uppercase = "Ş",
+                buttonType_uppercase = 5,
                 upperCaseAlternates = listOf("Š")
             ),
             KeyEntry(
@@ -53,8 +56,7 @@ object KeyboardLetters_Latin_Full {
             KeyEntry(
                 name = "row3_3",
                 lowercase = "v",
-                uppercase = "V",
-                backgroundColorIndex_uppercase = 4
+                uppercase = "V"
             )
     ).associateBy { it.name }
 
@@ -65,16 +67,18 @@ object KeyboardLetters_Latin_Full {
             KeyEntry(
                 name = "row1_10",
                 lowercase = "ğ",
+                buttonType_lowerCase = 5,
                 lowerCaseAlternates = listOf("ƣ", "ɣ"),
                 uppercase = "Ğ",
+                buttonType_uppercase = 5,
                 upperCaseAlternates = listOf("Ƣ", "Ɣ")
             ),
             KeyEntry(
                 name = "row1_11",
                 lowercase = "ü",
-                backgroundColorIndex_lowercase = 4,
+                buttonType_lowerCase = 4,
                 uppercase = "Ü",
-                backgroundColorIndex_uppercase = 4
+                buttonType_uppercase = 4
             )
     ))
 
@@ -82,15 +86,17 @@ object KeyboardLetters_Latin_Full {
             KeyEntry(
                 name = "row2_10",
                 lowercase = "ı",
-                backgroundColorIndex_lowercase = 4,
+                buttonType_lowerCase = 4,
                 uppercase = "I",
-                backgroundColorIndex_uppercase = 4
+                buttonType_uppercase = 4
             ),
             KeyEntry(
                 name = "row2_11",
                 lowercase = "ñ",
+                buttonType_lowerCase = 5,
                 lowerCaseAlternates = listOf("ŋ"),
                 uppercase = "Ñ",
+                buttonType_uppercase = 5,
                 upperCaseAlternates = listOf("Ŋ")
             )
     ))
@@ -99,16 +105,18 @@ object KeyboardLetters_Latin_Full {
             KeyEntry(
                 name = "row3_7",
                 lowercase = "ö",
-                backgroundColorIndex_lowercase = 4,
+                buttonType_lowerCase = 4,
                 lowerCaseAlternates = listOf("ө"),
                 uppercase = "Ö",
-                backgroundColorIndex_uppercase = 4,
+                buttonType_uppercase = 4,
                 upperCaseAlternates = listOf("Ө")
             ),
             KeyEntry(
                 name = "row3_8",
                 lowercase = "ç",
-                uppercase = "Ç"
+                buttonType_lowerCase = 5,
+                uppercase = "Ç",
+                buttonType_uppercase = 5
             )
     ))
 

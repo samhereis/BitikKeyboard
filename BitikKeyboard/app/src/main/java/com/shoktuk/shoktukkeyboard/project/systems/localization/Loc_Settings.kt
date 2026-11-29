@@ -89,6 +89,7 @@ enum class Loc_Settings(
     latinAlphabet_Kyrgyz("tray.full"),
     latinAlphabet_Full("tray.full"),
     arabAlphabet("hand.tap"),
+    mongolAlphabet("hand.tap"),
     kirilAlphabet("hand.tap"),
 
     changeOrder("tray.full"),

@@ -5,6 +5,7 @@ import com.shoktuk.shoktukkeyboard.keyboard.KeyboardLayout
 
 /** Cyrillic layout, mirrors iOS KeyboardLetters_Kiril. */
 object KeyboardLetters_Kiril {
+    // Highlight tap outputs that differ from Russian ЙЦУКЕН at the same position.
     val row1: List<KeyEntry> = listOf(
         KeyEntry(
             name = "row1_0",
@@ -16,19 +17,19 @@ object KeyboardLetters_Kiril {
         KeyEntry(
             name = "row1_1",
             lowercase = "ң",
+            buttonType_lowerCase = 5,
             lowerCaseRomanization = "ц",
             lowerCaseAlternates = listOf("ц", "ҥ"),
             uppercase = "Ң",
+            buttonType_uppercase = 5,
             upperCaseRomanization = "Ц",
             upperCaseAlternates = listOf("Ц", "Ҥ")
         ),
         KeyEntry(
             name = "row1_2",
             lowercase = "у",
-            backgroundColorIndex_lowercase = 4,
             lowerCaseAlternates = listOf("ұ", "ӯ", "ў"),
             uppercase = "У",
-            backgroundColorIndex_uppercase = 4,
             upperCaseAlternates = listOf("Ұ", "Ӯ", "Ў")
         ),
         KeyEntry(
@@ -44,11 +45,9 @@ object KeyboardLetters_Kiril {
             name = "row1_4",
             lowercase = "е",
             lowerCaseRomanization = "ё, ә",
-            backgroundColorIndex_lowercase = 4,
             lowerCaseAlternates = listOf("ё", "ә", "є", "ѐ"),
             uppercase = "Е",
             upperCaseRomanization = "Ё, Ә",
-            backgroundColorIndex_uppercase = 4,
             upperCaseAlternates = listOf("Ё", "Ә", "Є", "Ѐ")
         ),
         KeyEntry(
@@ -76,11 +75,11 @@ object KeyboardLetters_Kiril {
             name = "row1_8",
             lowercase = "ү",
             lowerCaseRomanization = "щ",
-            backgroundColorIndex_lowercase = 4,
+            buttonType_lowerCase = 4,
             lowerCaseAlternates = listOf("щ", "ӱ"),
             uppercase = "Ү",
             upperCaseRomanization = "Щ",
-            backgroundColorIndex_uppercase = 4,
+            buttonType_uppercase = 4,
             upperCaseAlternates = listOf("Щ", "Ӱ")
         ),
         KeyEntry(
@@ -108,10 +107,8 @@ object KeyboardLetters_Kiril {
         KeyEntry(
             name = "row2_1",
             lowercase = "ы",
-            backgroundColorIndex_lowercase = 4,
             lowerCaseAlternates = listOf("ӹ"),
             uppercase = "Ы",
-            backgroundColorIndex_uppercase = 4,
             upperCaseAlternates = listOf("Ӹ")
         ),
         KeyEntry(
@@ -122,10 +119,8 @@ object KeyboardLetters_Kiril {
         KeyEntry(
             name = "row2_3",
             lowercase = "а",
-            backgroundColorIndex_lowercase = 4,
             lowerCaseAlternates = listOf("ӓ", "ӑ"),
             uppercase = "А",
-            backgroundColorIndex_uppercase = 4,
             upperCaseAlternates = listOf("Ӓ", "Ӑ")
         ),
         KeyEntry(
@@ -145,9 +140,7 @@ object KeyboardLetters_Kiril {
         KeyEntry(
             name = "row2_6",
             lowercase = "о",
-            backgroundColorIndex_lowercase = 4,
-            uppercase = "О",
-            backgroundColorIndex_uppercase = 4
+            uppercase = "О"
         ),
         KeyEntry(
             name = "row2_7",
@@ -169,10 +162,8 @@ object KeyboardLetters_Kiril {
         KeyEntry(
             name = "row2_10",
             lowercase = "э",
-            backgroundColorIndex_lowercase = 4,
             lowerCaseAlternates = listOf("ӭ"),
             uppercase = "Э",
-            backgroundColorIndex_uppercase = 4,
             upperCaseAlternates = listOf("Ӭ")
         )
     )
@@ -205,10 +196,8 @@ object KeyboardLetters_Kiril {
         KeyEntry(
             name = "row3_4",
             lowercase = "и",
-            backgroundColorIndex_lowercase = 4,
             lowerCaseAlternates = listOf("і", "ӣ", "ӥ"),
             uppercase = "И",
-            backgroundColorIndex_uppercase = 4,
             upperCaseAlternates = listOf("І", "Ӣ", "Ӥ")
         ),
         KeyEntry(
@@ -222,11 +211,11 @@ object KeyboardLetters_Kiril {
             name = "row3_6",
             lowercase = "ө",
             lowerCaseRomanization = "ь, ъ",
-            backgroundColorIndex_lowercase = 4,
+            buttonType_lowerCase = 4,
             lowerCaseAlternates = listOf("ь", "ъ", "ӧ", "ӫ"),
             uppercase = "Ө",
             upperCaseRomanization = "Ь, Ъ",
-            backgroundColorIndex_uppercase = 4,
+            buttonType_uppercase = 4,
             upperCaseAlternates = listOf("Ь", "Ъ", "Ӧ", "Ӫ")
         ),
         KeyEntry(

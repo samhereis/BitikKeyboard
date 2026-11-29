@@ -193,6 +193,8 @@ object EmojisViewBuilder {
             rebuildRecents()
         }
 
+        val work = ArrayDeque<() -> Unit>()
+
         /** Builds one category's grid and adds it to the scroller. */
         fun addSection(type: Int) {
             val cat = emojiByType.firstOrNull { it.type == type } ?: return
@@ -223,14 +225,20 @@ object EmojisViewBuilder {
                 rows[idx % rowsCount].add(e)
             }
 
-            for (r in 0 until rowsCount) {
+            section.addView(table)
+            sectionViews[type] = section
+            hStack.addView(section)
+
+            // One row is a few dozen cells, so a row is the unit of work: they are built a few milliseconds at a time (see pump).
+            fun buildRow(r: Int) {
                 val tr = TableRow(service).apply {
                     layoutParams = TableRow.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, cellSide
                     )
                     gravity = Gravity.TOP
                 }
-                for (c in 0 until rows[r].size) {
+                table.addView(tr)
+                fun buildCells(from: Int, to: Int) { for (c in from until to) {
                     val e = rows[r][c]
                     val btn = TextView(service).apply {
                         text = EmojiSkinTones.preferred(service, e, tones)
@@ -252,28 +260,29 @@ object EmojisViewBuilder {
                         registerRecent(variant)
                     })
                     tr.addView(btn)
-                }
-                table.addView(tr)
+                } }
+                // A row is ~60 cells (about 50 ms); a dozen cells per task keeps every slice well under a frame.
+                val n = rows[r].size
+                var from = n
+                while (from > 0) { val f = maxOf(0, from - 12); val t = from; work.addFirst { buildCells(f, t) }; from = f }
             }
-
-            section.addView(table)
-
-            sectionViews[type] = section
-            hStack.addView(section)
+            // Straight after this section's own task, ahead of the next category's.
+            for (r in rowsCount - 1 downTo 0) work.addFirst { buildRow(r) }
         }
 
-        // The first category is there at once; the rest are added one per frame, so the view opens without waiting for all ~2000 emoji.
+        // Building ~2000 emoji cells in one go froze the keyboard for more than half a second, so the work is a queue run in
+        // slices of a few milliseconds between frames: the view opens at once and fills in, and taps and scrolls stay live.
         val toAdd = tabOrder.filter { t -> emojiByType.firstOrNull { it.type == t }?.let { drawableEmojis(it).isNotEmpty() } == true }
-        toAdd.firstOrNull()?.let { addSection(it) }
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
-        fun addRest(i: Int) {
-            if (i >= toAdd.size) return
+        fun pump() {
             handler.post {
-                addSection(toAdd[i])
-                addRest(i + 1)
+                val start = android.os.SystemClock.uptimeMillis()
+                while (work.isNotEmpty() && android.os.SystemClock.uptimeMillis() - start < 6) work.removeFirst()()
+                if (work.isNotEmpty()) pump()
             }
         }
-        addRest(1)
+        toAdd.forEach { t -> work.addLast { addSection(t) } }
+        pump()
 
         root.addView(mainHScroll)
 

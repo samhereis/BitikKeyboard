@@ -11,11 +11,11 @@ object KeyboardLetters_Old {
             lowercase = "𐰶",
             lowerCaseRomanization = "QI",
             lowerCaseRomanization_Alt = "IQ",
-            backgroundColorIndex_lowercase = 5,
+            buttonType_lowerCase = 5,
             lowerCaseAlternates = listOf("𐰷"),
             uppercase = "𐱇",
             upperCaseRomanization = "OT",
-            backgroundColorIndex_uppercase = 5
+            buttonType_uppercase = 5
         ),
         KeyEntry(
             name = "row1_1",
@@ -31,11 +31,11 @@ object KeyboardLetters_Old {
             lowercase = "𐰹",
             lowerCaseRomanization = "OQ",
             lowerCaseRomanization_Alt = "UQ",
-            backgroundColorIndex_lowercase = 5,
+            buttonType_lowerCase = 5,
             lowerCaseAlternates = listOf("𐰸"),
             uppercase = "𐰅",
             upperCaseRomanization = "E",
-            backgroundColorIndex_uppercase = 4,
+            buttonType_uppercase = 4,
             upperCaseAlternates = listOf("𐰂")
         ),
         KeyEntry(
@@ -75,33 +75,33 @@ object KeyboardLetters_Old {
             lowercase = "𐰆",
             lowerCaseRomanization = "U",
             lowerCaseRomanization_Alt = "O",
-            backgroundColorIndex_lowercase = 4,
+            buttonType_lowerCase = 4,
             lowerCaseAlternates = listOf("𐱇"),
             lowerCaseAlternateHints = listOf("OT"),
             uppercase = "𐰈",
             upperCaseRomanization = "Ü",
             upperCaseRomanization_Alt = "Ö",
-            backgroundColorIndex_uppercase = 4,
+            buttonType_uppercase = 4,
             upperCaseAlternates = listOf("𐰇")
         ),
         KeyEntry(
             name = "row1_7",
             lowercase = "𐰃",
             lowerCaseRomanization = "I",
-            backgroundColorIndex_lowercase = 4,
+            buttonType_lowerCase = 4,
             uppercase = "𐰃",
             upperCaseRomanization = "İ",
-            backgroundColorIndex_uppercase = 4,
+            buttonType_uppercase = 4,
             upperCaseAlternates = listOf("𐰄")
         ),
         KeyEntry(
             name = "row1_8",
             lowercase = "𐰱",
             lowerCaseRomanization = "ÇI",
-            backgroundColorIndex_lowercase = 5,
+            buttonType_lowerCase = 5,
             uppercase = "𐰱",
             upperCaseRomanization = "Çİ",
-            backgroundColorIndex_uppercase = 5
+            buttonType_uppercase = 5
         ),
         KeyEntry(
             name = "row1_9",
@@ -117,12 +117,12 @@ object KeyboardLetters_Old {
             name = "row2_0",
             lowercase = "𐰀",
             lowerCaseRomanization = "A",
-            backgroundColorIndex_lowercase = 4,
+            buttonType_lowerCase = 4,
             lowerCaseAlternates = listOf("𐰁"),
             uppercase = "𐰝",
             upperCaseRomanization = "ÖK",
             upperCaseRomanization_Alt = "ÜK",
-            backgroundColorIndex_uppercase = 5,
+            buttonType_uppercase = 5,
             upperCaseAlternates = listOf("𐰰")
         ),
         KeyEntry(
@@ -145,10 +145,10 @@ object KeyboardLetters_Old {
             name = "row2_3",
             lowercase = "𐰦",
             lowerCaseRomanization = "NT",
-            backgroundColorIndex_lowercase = 5,
+            buttonType_lowerCase = 5,
             uppercase = "𐰦",
             upperCaseRomanization = "NT",
-            backgroundColorIndex_uppercase = 5
+            buttonType_uppercase = 5
         ),
         KeyEntry(
             name = "row2_4",
@@ -163,19 +163,19 @@ object KeyboardLetters_Old {
             name = "row2_5",
             lowercase = "𐱈",
             lowerCaseRomanization = "RT",
-            backgroundColorIndex_lowercase = 5,
+            buttonType_lowerCase = 5,
             uppercase = "𐱈",
             upperCaseRomanization = "RT",
-            backgroundColorIndex_uppercase = 5
+            buttonType_uppercase = 5
         ),
         KeyEntry(
             name = "row2_6",
             lowercase = "𐰡",
             lowerCaseRomanization = "LT",
-            backgroundColorIndex_lowercase = 5,
+            buttonType_lowerCase = 5,
             uppercase = "𐰡",
             upperCaseRomanization = "LT",
-            backgroundColorIndex_uppercase = 5
+            buttonType_uppercase = 5
         ),
         KeyEntry(
             name = "row2_7",
@@ -231,10 +231,10 @@ object KeyboardLetters_Old {
             name = "row3_3",
             lowercase = "𐰨",
             lowerCaseRomanization = "NÇ",
-            backgroundColorIndex_lowercase = 5,
+            buttonType_lowerCase = 5,
             uppercase = "𐰨",
             upperCaseRomanization = "NÇ",
-            backgroundColorIndex_uppercase = 5
+            buttonType_uppercase = 5
         ),
         KeyEntry(
             name = "row3_4",

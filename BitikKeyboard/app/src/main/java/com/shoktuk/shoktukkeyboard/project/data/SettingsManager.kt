@@ -171,6 +171,14 @@ object SettingsManager {
         get() = prefs().getEnum(Latin_Status.KEY, Latin_Status.On)
         set(v) = prefs().setEnum(Latin_Status.KEY, v)
 
+    var Context.mongolStatus: Mongol_Status
+        get() = prefs().getEnum(Mongol_Status.KEY, Mongol_Status.On)
+        set(v) = prefs().setEnum(Mongol_Status.KEY, v)
+
+    var Context.mongolVariant: Mongol_Variant
+        get() = prefs().getEnum(Mongol_Variant.KEY, Mongol_Variant.Mongolian)
+        set(v) = prefs().setEnum(Mongol_Variant.KEY, v)
+
     var Context.latinVariant: Latin_Variant
         get() = prefs().getEnum(Latin_Variant.KEY, Latin_Variant.minimal)
         set(v) = prefs().setEnum(Latin_Variant.KEY, v)
@@ -192,7 +200,7 @@ object SettingsManager {
         set(v) = prefs().setEnum(Latin_O.KEY, v)
 
     var Context.arabicStatus: Arabic_Status
-        get() = prefs().getEnum(Arabic_Status.KEY, Arabic_Status.Off)
+        get() = prefs().getEnum(Arabic_Status.KEY, Arabic_Status.On)
         set(v) = prefs().setEnum(Arabic_Status.KEY, v)
 
     var Context.kirilisaStatus: Kirilisa_Status

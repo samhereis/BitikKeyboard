@@ -161,6 +161,23 @@ enum class Arabic_Status(val id: String) {
     }
 }
 
+enum class Mongol_Status(val id: String) {
+    Off("Off"), On("On");
+
+    companion object {
+        const val KEY = "Mongol_Status"
+    }
+}
+
+/** Which of the Mongolian family of scripts the "Mongol" keyboard writes. */
+enum class Mongol_Variant(val id: String) {
+    Mongolian("Mongolian"), Todo("Todo"), OldUyghur("Old Uyghur");
+
+    companion object {
+        const val KEY = "Mongol_Variant"
+    }
+}
+
 enum class Kirilisa_Status(val id: String) {
     Off("Өчүк"), On("Жанык");
 
@@ -202,7 +219,7 @@ enum class Sounds(val id: String) {
 }
 
 enum class WritingSystem(val id: String) {
-    Bitik("Bitik"), Latin("latin"), Arab("arabic"), Kiril("kiril");
+    Bitik("Bitik"), Latin("latin"), Arab("arabic"), Kiril("kiril"), Mongol("mongol");
 
     companion object {
         const val KEY = "WritingSystem"

@@ -25,6 +25,10 @@ import com.shoktuk.shoktukkeyboard.project.data.Arabic_Status
 import com.shoktuk.shoktukkeyboard.project.data.BitikDialect
 import com.shoktuk.shoktukkeyboard.project.data.BitikVariant
 import com.shoktuk.shoktukkeyboard.project.data.Kirilisa_Status
+import com.shoktuk.shoktukkeyboard.project.data.Mongol_Status
+import com.shoktuk.shoktukkeyboard.project.data.Mongol_Variant
+import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.mongolStatus
+import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.mongolVariant
 import com.shoktuk.shoktukkeyboard.project.data.Latin_Status
 import com.shoktuk.shoktukkeyboard.project.data.Latin_Variant
 import com.shoktuk.shoktukkeyboard.project.data.LetterTranscription
@@ -198,6 +202,8 @@ open class MyKeyboardService : InputMethodService() {
 
     override fun onShowInputRequested(flags: Int, configChange: Boolean): Boolean = true
 
+    private var justCreated = false
+
     override fun onWindowShown() {
         super.onWindowShown()
 
@@ -206,9 +212,11 @@ open class MyKeyboardService : InputMethodService() {
         keyboardMode = KeyboardMode.Main
         MyKeyboardService.bottomPadding = null
 
-        if (currentLayout != null) {
+        // onCreateInputView has just built it in exactly this state, so only a later show needs a rebuild.
+        if (currentLayout != null && !justCreated) {
             reloadKeyboard()
         }
+        justCreated = false
         // The resets above wipe whatever onStartInputView decided, so decide again.
         lastCapWanted = false
         autoCapped = false
@@ -226,13 +234,18 @@ open class MyKeyboardService : InputMethodService() {
         MyKeyboardService.bottomPadding = null
 
         reloadKeyboard()
+        justCreated = true
 
         if (root != null) {
             applyInsetsNowAndOnChange(root!!)
         }
 
-        QuickJSLoader.init()
-        return inputHost ?: root
+        runCatching { QuickJSLoader.init() }
+        // The system installs what is returned here with setInputView, which throws if it still sits in an older input frame
+        // (the system rebuilds its frame on a configuration change and leaves the old view parked in the previous one).
+        val view = inputHost ?: root
+        ensureDetached(view)
+        return view
     }
 
     /** Latin and Cyrillic keyboards: lets the shift key follow [wantsCapital] (setting on, field takes normal text). Acts only when it changes. */
@@ -302,10 +315,14 @@ open class MyKeyboardService : InputMethodService() {
     }
 
     fun applyKeyboard() {
+        try { applyKeyboardImpl() } catch (e: Throwable) { android.util.Log.e("MyKeyboardService", "applyKeyboard failed", e) }
+    }
+
+    private fun applyKeyboardImpl() {
         context = this
 
         if (keyboardMode == KeyboardMode.Symbols) {
-            root = root_Symbols
+            root = symbolsRoot()
         } else if (keyboardMode == KeyboardMode.Emojis) {
             root = makeEmojiView()
         } else if (keyboardMode == KeyboardMode.SavedStrings) {
@@ -316,9 +333,9 @@ open class MyKeyboardService : InputMethodService() {
             root = makeResizeView()
         } else {
             if (isCaps) {
-                root = root_ShiftOn
+                root = shiftOnRoot()
             } else {
-                root = root_ShiftOff
+                root = shiftOffRoot()
             }
 
             if (keyboardMode == KeyboardMode.Main) {
@@ -362,7 +379,13 @@ open class MyKeyboardService : InputMethodService() {
         parent?.removeView(view)
     }
 
-    fun reloadKeyboard() = TypingBench.measure("reloadKeyboard") { reloadKeyboardImpl() }
+    /**
+     * Building the keyboard is the one thing whose failure would take the whole keyboard process down (and with it typing in
+     * every app), so a failure is logged and the keyboard that is already on screen stays.
+     */
+    fun reloadKeyboard() = TypingBench.measure("reloadKeyboard") {
+        try { reloadKeyboardImpl() } catch (e: Throwable) { android.util.Log.e("MyKeyboardService", "reloadKeyboard failed", e) }
+    }
 
     private fun reloadKeyboardImpl() {
         current_bitikVariant = context.keyboardVariant
@@ -396,6 +419,7 @@ open class MyKeyboardService : InputMethodService() {
         available.add(WritingSystem.Bitik)
         if (context.latinStatus == Latin_Status.On) available.add(WritingSystem.Latin)
         if (context.kirilisaStatus == Kirilisa_Status.On) available.add(WritingSystem.Kiril)
+        if (context.mongolStatus == Mongol_Status.On) available.add(WritingSystem.Mongol)
         return available
     }
 
@@ -435,6 +459,41 @@ open class MyKeyboardService : InputMethodService() {
         reloadKeyboard()
     }
 
+    private var rootBuildMode = KeyboardMode.Main
+
+    private fun buildLetterRoot(shifted: Boolean): LinearLayout = KeyboardViewBuilder.buildKeyboardView(
+        service = this,
+        layout = currentLayout!!,
+        shifted,
+        rootBuildMode,
+        maxButtonInOneRow,
+        onCapsChange = { isCaps = it; applyKeyboard() },
+        onModeChange = { onModeChange(it) })
+
+    fun shiftOnRoot(): LinearLayout = root_ShiftOn ?: buildLetterRoot(true).also { root_ShiftOn = it }
+
+    fun shiftOffRoot(): LinearLayout = root_ShiftOff ?: buildLetterRoot(false).also { root_ShiftOff = it }
+
+    fun symbolsRoot(): LinearLayout = root_Symbols ?: run {
+        val savedTranscription = current_letterTranscription
+        val savedMode = keyboardMode
+        keyboardMode = KeyboardMode.Symbols
+        current_letterTranscription = LetterTranscription.On
+        try {
+            KeyboardViewBuilder.buildKeyboardView(
+                service = this,
+                layout = KeyboardLayoutLoader.loadKeyboardLayout(this, keyboardMode, getLanguage()),
+                false,
+                keyboardMode,
+                maxKeyCount = 10,
+                onCapsChange = { isCaps = it; applyKeyboard() },
+                onModeChange = { onModeChange(it) })
+        } finally {
+            current_letterTranscription = savedTranscription
+            keyboardMode = savedMode
+        }
+    }.also { root_Symbols = it }
+
     private fun fillRoots() {
         root_Emojis = null  // rebuilt on the next open, so theme and size changes apply
         EmojisViewBuilder.warmUp(EmojisData.defaultCategories())
@@ -449,7 +508,7 @@ open class MyKeyboardService : InputMethodService() {
             // Latin and Kiril always get the suggestion bar (its Bitik chip hides itself when transcription is off).
             com.shoktuk.shoktukkeyboard.suggestions.SuggestionNeighbours.update(currentLayout!!)
             val suggestions = current_writingSystem == WritingSystem.Latin || current_writingSystem == WritingSystem.Kiril || current_writingSystem == WritingSystem.Arab
-            topBar_noTR = if (suggestions || context.bitikTranscriptionAlphabets == BitikTranscriptionAlphabets.On) {
+            topBar_noTR = if (suggestions || current_writingSystem == WritingSystem.Mongol || context.bitikTranscriptionAlphabets == BitikTranscriptionAlphabets.On) {
                 AlphabetTopRow.createTopRow(this, systemKeybHeight, TextTranscription.Off, onModeChange = { onModeChange(it) }, onAlphabetChange = { onAlphabetChange() })
             } else {
                 BitikTopRow.createTopRow(this, systemKeybHeight, TextTranscription.Off, onModeChange = { onModeChange(it) }, onAlphabetChange = { onAlphabetChange() })
@@ -457,39 +516,13 @@ open class MyKeyboardService : InputMethodService() {
             topBar = topBar_noTR
         }
 
-        var currentTamgaTranscription = current_letterTranscription
-        var currentMode = keyboardMode
-        keyboardMode = KeyboardMode.Symbols
-
-        current_letterTranscription = LetterTranscription.On
-        root_Symbols = KeyboardViewBuilder.buildKeyboardView(
-            service = this,
-            layout = KeyboardLayoutLoader.loadKeyboardLayout(this, keyboardMode, getLanguage()),
-            false,
-            keyboardMode,
-            maxKeyCount = 10,
-            onCapsChange = { isCaps = it; applyKeyboard() },
-            onModeChange = { onModeChange(it) })
-        current_letterTranscription = currentTamgaTranscription
-        keyboardMode = currentMode
-
-        root_ShiftOn = KeyboardViewBuilder.buildKeyboardView(
-            service = this,
-            layout = currentLayout!!,
-            true,
-            keyboardMode,
-            maxButtonInOneRow,
-            onCapsChange = { isCaps = it; applyKeyboard() },
-            onModeChange = { onModeChange(it) })
-
-        root_ShiftOff = KeyboardViewBuilder.buildKeyboardView(
-            service = this,
-            layout = currentLayout!!,
-            false,
-            keyboardMode,
-            maxButtonInOneRow,
-            onCapsChange = { isCaps = it; applyKeyboard() },
-            onModeChange = { onModeChange(it) })
+        // Each keyboard page is a full view tree that costs ~60 ms to build, so only the one on screen is built now; the
+        // others are built the first time they are asked for (see the getters below) and kept until the next reload.
+        rootBuildMode = keyboardMode
+        root_Symbols = null
+        root_ShiftOn = null
+        root_ShiftOff = null
+        if (isCaps) shiftOnRoot() else shiftOffRoot()
 
         TypedEvents.onTypedListener?.invoke()
     }
@@ -562,7 +595,7 @@ open class MyKeyboardService : InputMethodService() {
         return try {
             keyboardMode = KeyboardMode.Main  // the Main layout, not the plain one
             fillRoots()
-            val keyboard = root_ShiftOff ?: return null
+            val keyboard = shiftOffRoot()
             ensureDetached(keyboard)
             ensureDetached(topBar)
             topBar?.let { keyboard.addView(it, 0) }
@@ -675,6 +708,14 @@ open class MyKeyboardService : InputMethodService() {
             if (writingSystem == WritingSystem.Latin && context.latinVariant == Latin_Variant.full) {
                 maxButtonInOneRow = 12
                 return "latin_full"
+            }
+
+            if (current_writingSystem == WritingSystem.Mongol) {
+                return when (context.mongolVariant) {
+                    Mongol_Variant.Mongolian -> "mongol"
+                    Mongol_Variant.Todo -> "todo"
+                    Mongol_Variant.OldUyghur -> "uyghur_old"
+                }
             }
 
             return current_writingSystem.id

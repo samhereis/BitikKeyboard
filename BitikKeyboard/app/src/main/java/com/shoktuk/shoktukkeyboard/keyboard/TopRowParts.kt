@@ -11,6 +11,10 @@ import android.widget.LinearLayout
 import com.shoktuk.shoktukkeyboard.keyboard.MyKeyboardService.Companion.context
 import com.shoktuk.shoktukkeyboard.project.data.Arabic_Status
 import com.shoktuk.shoktukkeyboard.project.data.Kirilisa_Status
+import com.shoktuk.shoktukkeyboard.project.data.Mongol_Status
+import com.shoktuk.shoktukkeyboard.project.data.Mongol_Variant
+import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.mongolStatus
+import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.mongolVariant
 import com.shoktuk.shoktukkeyboard.project.data.Latin_Status
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.arabicStatus
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.kirilisaStatus
@@ -27,11 +31,12 @@ import com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme
 object TopRowParts {
     /** The face of the alphabet-switch button: the keyboard it switches to. */
     fun alphabetLabel(): String {
-        if (context.latinStatus == Latin_Status.Off && context.kirilisaStatus == Kirilisa_Status.Off && context.arabicStatus == Arabic_Status.Off) return "😎"
+        if (context.latinStatus == Latin_Status.Off && context.kirilisaStatus == Kirilisa_Status.Off && context.arabicStatus == Arabic_Status.Off && context.mongolStatus == Mongol_Status.Off) return "😎"
         return when (context.writingSystem) {
             WritingSystem.Latin -> "А"
             WritingSystem.Kiril -> "ж"
             WritingSystem.Arab -> "س"
+            WritingSystem.Mongol -> "ᠮ"
             else -> "𐰌"
         }
     }

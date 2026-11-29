@@ -45,6 +45,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.github.skydoves.colorpicker.compose.BrightnessSlider
@@ -56,6 +63,18 @@ import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.bottomOffset
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.keyboardHeightSetting
 import com.shoktuk.shoktukkeyboard.project.screens.settings.SliderSetting
 import com.shoktuk.shoktukkeyboard.project.systems.localization.Loc_Settings
+
+private val oldUyghurRuns = Regex("""[\x{10F70}-\x{10F89}]+""")
+private val oldUyghurTypeface = SpanStyle(fontFamily = FontFamily(Font(R.font.noto_serif_old_uyghur)))
+private val testKeyboardFontFallback = VisualTransformation { input ->
+    val styled = buildAnnotatedString {
+        append(input)
+        oldUyghurRuns.findAll(input.text).forEach { run ->
+            addStyle(oldUyghurTypeface, run.range.first, run.range.last + 1)
+        }
+    }
+    TransformedText(styled, OffsetMapping.Identity)
+}
 
 @Composable
 fun TestKeyboard_Screen() {
@@ -94,8 +113,9 @@ fun TestKeyboard_Screen() {
             TextField(
                 value = text,
                 onValueChange = { newValue -> text = newValue },
+                visualTransformation = testKeyboardFontFallback,
                 textStyle = LocalTextStyle.current.copy(
-                    fontFamily = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(R.font.zamanchak)),
+                    fontFamily = FontFamily(Font(R.font.zamanchak)),
                     // The first strong letter decides: Bitik and Arabic text runs from the right and sits at the right edge, Latin and Cyrillic from the left.
                     textDirection = androidx.compose.ui.text.style.TextDirection.Content
                 ),

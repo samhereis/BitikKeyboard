@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.mongolVariant
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
@@ -108,19 +109,25 @@ class KeyView(
 
     private fun applyStyle() {
         currentBackgroundColorIndex = if (isCaps) {
-            key.backgroundColorIndex_uppercase ?: 1
+            key.buttonType_uppercase ?: 1
         } else {
-            key.backgroundColorIndex_lowercase ?: 1
+            key.buttonType_lowerCase ?: 1
         }
+
+        val mark = if (context.coloring == Coloring.Off || MyKeyboardService.keyboardMode != KeyboardMode.Main) KeyMark.None else KeyMark.resolve(key, isCaps)
 
         if (context.coloring == Coloring.Off) {
             style = style.copy(fillColor = KeyboardTheme.getColor(1), textColor = KeyboardTheme.getColor(2))
         } else {
-            style = style.copy(fillColor = KeyboardTheme.getColor(currentBackgroundColorIndex))
+            style = style.copy(fillColor = KeyboardTheme.getColor(if (mark.keepsStandardFill) 1 else currentBackgroundColorIndex))
         }
 
         if (::visualContainer.isInitialized) {
-            visualContainer.background = KeyboardTheme.createDrawableFromStyle(context, style)
+            visualContainer.background = if (mark is KeyMark.None) {
+                KeyboardTheme.createDrawableFromStyle(context, style)
+            } else {
+                KeyMarkDrawable(mark, style.fillColor.toColorInt(), KeyboardTheme.dpToPx(context, style.cornerRadiusDp).toFloat(), resources.displayMetrics.density)
+            }
         }
     }
 
@@ -160,7 +167,7 @@ class KeyView(
             text = getCurrentMainText()?.markDisplay()
             setTextColor(style.textColor.toColorInt())
             setTextSize(TypedValue.COMPLEX_UNIT_PX, mainPx)
-            typeface = if (MyKeyboardService.current_writingSystem == WritingSystem.Bitik) KeyboardTheme.bitikTypeface(context) else null
+            typeface = if (MyKeyboardService.current_writingSystem == WritingSystem.Bitik) KeyboardTheme.bitikTypeface(context) else if (isOldUyghur()) KeyboardTheme.oldUyghurTypeface(context) else null
             maxLines = 1
             ellipsize = null
             includeFontPadding = false
@@ -241,7 +248,7 @@ class KeyView(
     private fun setupClickListeners() {
         setOnClickListener {
             val text = getCurrentMainText()?.replace("\uD803\\", "")
-            onKeyClick(text!!)
+            if (text != null) onKeyClick(text)
         }
     }
 
@@ -252,7 +259,7 @@ class KeyView(
                 isLongPressed = true
                 dismissOverlay()
                 Haptics.longPress(this)
-                picker = AlternatesPicker(this, alternates, currentAlternateHints(), lastRawX, lastRawY)
+                picker = AlternatesPicker(this, alternates, currentAlternateHints(), lastRawX, lastRawY, nothingSelectedAtFirst = opensOnTouch)
                 return@Runnable
             }
 
@@ -266,8 +273,10 @@ class KeyView(
                     lastRawX = event.rawX
                     lastRawY = event.rawY
                     isTouchInBounds = true
-                    handler.postDelayed(longPressRunnable, longPressDelay)
-                    showOverlay()
+                    if (opensOnTouch) longPressRunnable.run() else {
+                        handler.postDelayed(longPressRunnable, longPressDelay)
+                        showOverlay()
+                    }
                     true
                 }
 
@@ -296,8 +305,10 @@ class KeyView(
                         it.dismiss()
                         picker = null
                         handler.removeCallbacks(longPressRunnable)
-                        onKeyClick(chosen)
-                        TypedEvents.onTypedListener?.invoke()
+                        if (chosen != null) {
+                            onKeyClick(chosen)
+                            TypedEvents.onTypedListener?.invoke()
+                        }
                         resetState()
                         return@setOnTouchListener true
                     }
@@ -416,7 +427,7 @@ class KeyView(
 
             overlayMainText?.text = (main ?: "").markDisplay()
 
-            val index = if (isCaps) key.backgroundColorIndex_uppercase else key.backgroundColorIndex_lowercase
+            val index = if (isCaps) key.buttonType_uppercase else key.buttonType_lowerCase
             val colorToSet = KeyboardTheme.getColor(index ?: 1).toColorInt()
             popupWindow?.contentView?.setBackgroundColor(colorToSet)
         } catch (e: Throwable) {
@@ -425,6 +436,9 @@ class KeyView(
     }
 
     /** The picker lists only the key's *other* letters (its own is what a tap types); keys without any open nothing. */
+    /** The Bichig modifiers key opens its chooser the moment it is touched; releasing without picking types nothing. */
+    private val opensOnTouch: Boolean get() = key.name == "modifiers"
+
     private fun currentAlternates(): List<String> {
         if (key.name == "Shift" || key.name == "Del" || key.name.isNullOrEmpty()) return emptyList()
         val base = getCurrentMainText()
@@ -449,7 +463,7 @@ class KeyView(
 
     /** The strip shown above a held key: drag sideways to pick one of its variants, release to type it. */
     private inner class AlternatesPicker(
-        private val anchor: View, private val items: List<String>, private val hints: List<String>, holdRawX: Float, holdRawY: Float
+        private val anchor: View, private val items: List<String>, private val hints: List<String>, holdRawX: Float, holdRawY: Float, nothingSelectedAtFirst: Boolean = false
     ) {
         // Neutral backdrop so the highlighted cell stands out even on vowel keys, whose own fill matches the highlight.
         private val backdrop = KeyboardTheme.getLetterButtonStyle_Normal(context)
@@ -460,7 +474,7 @@ class KeyView(
         private val direction: Int
         private val originX = holdRawX
         private val originY = holdRawY
-        private var selected = 0
+        private var selected = if (nothingSelectedAtFirst) -1 else 0
         private val cells = arrayOfNulls<LinearLayout>(items.size)
         private val perRow: Int
         private val rows: Int
@@ -488,7 +502,7 @@ class KeyView(
                     gravity = Gravity.CENTER
                     addView(TextView(context).apply {
                         text = items[index].markDisplay()
-                        typeface = if (MyKeyboardService.current_writingSystem == WritingSystem.Bitik) (KeyboardTheme.bitikTypeface(context) ?: KeyboardTheme.zamanchakTypeface(context)) else null
+                        typeface = if (MyKeyboardService.current_writingSystem == WritingSystem.Bitik) (KeyboardTheme.bitikTypeface(context) ?: KeyboardTheme.zamanchakTypeface(context)) else if (isOldUyghur()) KeyboardTheme.oldUyghurTypeface(context) else null
                         gravity = Gravity.CENTER
                         setTextColor(backdrop.textColor.toColorInt())
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, style.textSizeSp)
@@ -563,7 +577,7 @@ class KeyView(
             }
         }
 
-        fun selectedText(): String = items[selected]
+        fun selectedText(): String? = items.getOrNull(selected)
 
         fun dismiss() {
             try {
@@ -572,6 +586,9 @@ class KeyView(
             }
         }
     }
+
+    private fun isOldUyghur(): Boolean =
+        MyKeyboardService.current_writingSystem == WritingSystem.Mongol && MyKeyboardService.context.mongolVariant == com.shoktuk.shoktukkeyboard.project.data.Mongol_Variant.OldUyghur
 
     private fun String.markDisplay(): String =
         if (isNotEmpty() && Character.getType(codePointAt(0)) == Character.NON_SPACING_MARK.toInt()) "\u25CC" + this else this

@@ -278,14 +278,14 @@ class KeyboardViewControllerBase : InputMethodService() {
             lowerCaseRomanization = entry.lowerCaseRomanization?.ifEmpty { null },
             lowerCaseRomanization2 = entry.lowerCaseRomanization_Alt?.ifEmpty { null },
             lowerCaseHold = entry.lowerCaseAlternates?.firstOrNull()?.ifEmpty { null },
-            backgroundColorIndexLowercase = entry.backgroundColorIndex_lowercase ?: 1,
-            backgroundColorIndexLowercaseHold = entry.backgroundColorIndex_lowercase ?: 1,
+            backgroundColorIndexLowercase = entry.buttonType_lowerCase ?: 1,
+            backgroundColorIndexLowercaseHold = entry.buttonType_lowerCase ?: 1,
             uppercase = entry.uppercase?.ifEmpty { entry.lowercase } ?: entry.lowercase,
             upperCaseRomanization = entry.upperCaseRomanization?.ifEmpty { null },
             upperCaseRomanization2 = entry.upperCaseRomanization_Alt?.ifEmpty { null },
             upperCaseHold = entry.upperCaseAlternates?.firstOrNull()?.ifEmpty { null },
-            backgroundColorIndexUppercase = entry.backgroundColorIndex_uppercase ?: 1,
-            backgroundColorIndexUppercaseHold = entry.backgroundColorIndex_uppercase ?: 1
+            backgroundColorIndexUppercase = entry.buttonType_uppercase ?: 1,
+            backgroundColorIndexUppercaseHold = entry.buttonType_uppercase ?: 1
         )
     }
 

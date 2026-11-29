@@ -20,7 +20,7 @@ class LayoutSwapsParityTest {
             row.filter { it.name != "Shift" && it.name != "Del" && it.name != "kg" }.forEachIndexed { i, k ->
                 out.append(listOf(
                     combo, layoutName, "row${r + 1}_$i", k.lowercase, k.uppercase ?: "", k.lowerCaseRomanization ?: "", k.upperCaseRomanization ?: "",
-                    k.lowerCaseRomanization_Alt ?: "", k.upperCaseRomanization_Alt ?: "", "${k.backgroundColorIndex_lowercase ?: 1}", "${k.backgroundColorIndex_uppercase ?: 1}",
+                    k.lowerCaseRomanization_Alt ?: "", k.upperCaseRomanization_Alt ?: "", "${k.buttonType_lowerCase ?: 1}", "${k.buttonType_uppercase ?: 1}",
                     k.lowerCaseAlternates.orEmpty().joinToString(","), k.upperCaseAlternates.orEmpty().joinToString(","),
                     k.lowerCaseAlternateHints.orEmpty().joinToString(","), k.upperCaseAlternateHints.orEmpty().joinToString(",")
                 ).joinToString("\t")).append('\n')

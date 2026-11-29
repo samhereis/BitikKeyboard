@@ -33,8 +33,7 @@ object TopRowButtons {
     /** A text or emoji glyph, centred on its ink (not on its font metrics), so letters and emoji sit on the same line as the icons. */
     fun text(service: InputMethodService, text: String, buttonHeight: Int, onClick: (() -> Unit)? = null, applyBitikFont: Boolean = false): View =
         container(service, buttonHeight, onClick).apply {
-            addView(GlyphView(service, text, glyphSize(buttonHeight), tint(service), KeyboardTheme.typefaceFor(service, text, Typeface.DEFAULT) ?: Typeface.DEFAULT),
-                FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            addView(GlyphView(service, text, glyphSize(buttonHeight), tint(service), KeyboardTheme.typefaceFor(service, text, Typeface.DEFAULT) ?: Typeface.DEFAULT), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
 
     fun drawable(service: InputMethodService, @DrawableRes drawableRes: Int, buttonHeight: Int, onClick: (() -> Unit)? = null): View =

@@ -56,7 +56,8 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        QuickJSLoader.init()
+        // A device the JS engine has no native library for still gets the app, just without Bitik transcription.
+        runCatching { QuickJSLoader.init() }
 
         if (savedInstanceState == null) {
             RateUsManager.onAppOpened(this)

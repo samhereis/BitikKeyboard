@@ -29,7 +29,7 @@ object SuggestionWorker {
         executor.execute {
             if (mine != latest) return@execute
             running = mine
-            val result = try { TypingBench.measure("worker lookup") { work() } } catch (e: Exception) { return@execute }
+            val result = try { TypingBench.measure("worker lookup") { work() } } catch (e: Throwable) { return@execute }
             if (mine != latest) return@execute
             main.post { if (mine == latest) TypingBench.measure("worker deliver") { deliver(result) } }
         }
@@ -44,12 +44,12 @@ object SuggestionWorker {
     fun idleWork(step: () -> Boolean) {
         if (warming) return
         warming = true
-        fun next() { main.postDelayed({ executor.execute { val more = try { step() } catch (_: Exception) { false }; if (more) next() else warming = false } }, 1500) }
+        fun next() { main.postDelayed({ executor.execute { val more = try { step() } catch (_: Throwable) { false }; if (more) next() else warming = false } }, 1500) }
         next()
     }
 
     /** Runs [work] on the worker with no result; it never counts as "newest" and is never skipped. */
     fun background(work: () -> Unit) {
-        executor.execute { try { TypingBench.measure("worker background") { work() } } catch (_: Exception) {} }
+        executor.execute { try { TypingBench.measure("worker background") { work() } } catch (_: Throwable) {} }
     }
 }

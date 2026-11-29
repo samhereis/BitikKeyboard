@@ -5,27 +5,31 @@ import com.shoktuk.shoktukkeyboard.keyboard.KeyboardLayout
 
 /** Arabic layout, mirrors iOS KeyboardLetters_Arab. */
 object KeyboardLetters_Arab {
+    // Highlight tap outputs that differ from the standard Arabic positions this layout is based on at the same position.
+    // Reference rows: ض ص ث ق ف غ ع ه خ ح ج / ش س ي ب ل ا ت ن م ك ة / ء ظ ط ذ د ز ر و ى.
     val row1: List<KeyEntry> = listOf(
         KeyEntry(
             name = "row1_0",
             lowercase = "ۇ",
             lowerCaseRomanization_Alt = "u",
-            backgroundColorIndex_lowercase = 4,
+            buttonType_lowerCase = 4,
             lowerCaseAlternates = listOf("ض", "ۆ", "ۈ", "ۊ"),
             lowerCaseAlternateHints = listOf("ḍ", "ö", "ü", "u"),
             uppercase = "ۇ",
             upperCaseRomanization_Alt = "u",
-            backgroundColorIndex_uppercase = 4,
+            buttonType_uppercase = 4,
             upperCaseAlternates = listOf("ض", "ۆ", "ۈ", "ۊ"),
             upperCaseAlternateHints = listOf("ḍ", "ö", "ü", "u")
         ),
         KeyEntry(
             name = "row1_1",
             lowercase = "پ",
+            buttonType_lowerCase = 5,
             lowerCaseRomanization_Alt = "p",
             lowerCaseAlternates = listOf("ص", "ݐ", "ڦ"),
             lowerCaseAlternateHints = listOf("ṣ", "p", "p"),
             uppercase = "پ",
+            buttonType_uppercase = 5,
             upperCaseRomanization_Alt = "p",
             upperCaseAlternates = listOf("ص", "ݐ", "ڦ"),
             upperCaseAlternateHints = listOf("ṣ", "p", "p")
@@ -34,12 +38,12 @@ object KeyboardLetters_Arab {
             name = "row1_2",
             lowercase = "ۉ",
             lowerCaseRomanization_Alt = "ü",
-            backgroundColorIndex_lowercase = 4,
+            buttonType_lowerCase = 4,
             lowerCaseAlternates = listOf("ث"),
             lowerCaseAlternateHints = listOf("ṯ"),
             uppercase = "ۉ",
             upperCaseRomanization_Alt = "ü",
-            backgroundColorIndex_uppercase = 4,
+            buttonType_uppercase = 4,
             upperCaseAlternates = listOf("ث"),
             upperCaseAlternateHints = listOf("ṯ")
         ),
@@ -68,10 +72,12 @@ object KeyboardLetters_Arab {
         KeyEntry(
             name = "row1_5",
             lowercase = "ڭ",
+            buttonType_lowerCase = 5,
             lowerCaseRomanization_Alt = "ñ",
             lowerCaseAlternates = listOf("غ", "ݣ"),
             lowerCaseAlternateHints = listOf("ġ", "ñ"),
             uppercase = "ڭ",
+            buttonType_uppercase = 5,
             upperCaseRomanization_Alt = "ñ",
             upperCaseAlternates = listOf("غ", "ݣ"),
             upperCaseAlternateHints = listOf("ġ", "ñ")
@@ -91,22 +97,24 @@ object KeyboardLetters_Arab {
             name = "row1_7",
             lowercase = "ە",
             lowerCaseRomanization_Alt = "e",
-            backgroundColorIndex_lowercase = 4,
+            buttonType_lowerCase = 4,
             lowerCaseAlternates = listOf("ه", "ھ", "ہ", "ۀ"),
             lowerCaseAlternateHints = listOf("h", "h", "h", "h"),
             uppercase = "ە",
             upperCaseRomanization_Alt = "e",
-            backgroundColorIndex_uppercase = 4,
+            buttonType_uppercase = 4,
             upperCaseAlternates = listOf("ه", "ھ", "ہ", "ۀ"),
             upperCaseAlternateHints = listOf("h", "h", "h", "h")
         ),
         KeyEntry(
             name = "row1_8",
             lowercase = "ۋ",
+            buttonType_lowerCase = 5,
             lowerCaseRomanization_Alt = "v",
             lowerCaseAlternates = listOf("خ", "ڤ", "ڥ"),
             lowerCaseAlternateHints = listOf("ḫ", "v", "v"),
             uppercase = "ۋ",
+            buttonType_uppercase = 5,
             upperCaseRomanization_Alt = "v",
             upperCaseAlternates = listOf("خ", "ڤ", "ڥ"),
             upperCaseAlternateHints = listOf("ḫ", "v", "v")
@@ -191,12 +199,10 @@ object KeyboardLetters_Arab {
             name = "row2_5",
             lowercase = "ا",
             lowerCaseRomanization_Alt = "a",
-            backgroundColorIndex_lowercase = 4,
             lowerCaseAlternates = listOf("أ", "إ", "آ", "ٱ", "ٲ", "ٳ"),
             lowerCaseAlternateHints = listOf("ʾa", "ʾi", "ʾā", "a", "a", "a"),
             uppercase = "ا",
             upperCaseRomanization_Alt = "a",
-            backgroundColorIndex_uppercase = 4,
             upperCaseAlternates = listOf("أ", "إ", "آ", "ٱ", "ٲ", "ٳ"),
             upperCaseAlternateHints = listOf("ʾa", "ʾi", "ʾā", "a", "a", "a")
         ),
@@ -243,10 +249,12 @@ object KeyboardLetters_Arab {
         KeyEntry(
             name = "row2_10",
             lowercase = "چ",
+            buttonType_lowerCase = 5,
             lowerCaseRomanization_Alt = "ç",
             lowerCaseAlternates = listOf("ة", "ڇ", "ڿ", "ݘ"),
             lowerCaseAlternateHints = listOf("ẗ", "ç", "c", "c"),
             uppercase = "چ",
+            buttonType_uppercase = 5,
             upperCaseRomanization_Alt = "ç",
             upperCaseAlternates = listOf("ة", "ڇ", "ڿ", "ݘ"),
             upperCaseAlternateHints = listOf("ẗ", "ç", "c", "c")
@@ -257,21 +265,23 @@ object KeyboardLetters_Arab {
         KeyEntry(
             name = "row3_0",
             lowercase = "َ",
-            backgroundColorIndex_lowercase = 6,
+            buttonType_lowerCase = 1,
             lowerCaseAlternates = listOf("ُ", "ِ", "ّ", "ْ", "ً", "ٌ", "ٍ", "ٰ", "ٓ"),
             lowerCaseAlternateHints = listOf("u", "i", "×2", "∅", "-an", "-un", "-in", "ā", "ʼā"),
             uppercase = "َ",
-            backgroundColorIndex_uppercase = 6,
+            buttonType_uppercase = 1,
             upperCaseAlternates = listOf("ُ", "ِ", "ّ", "ْ", "ً", "ٌ", "ٍ", "ٰ", "ٓ"),
             upperCaseAlternateHints = listOf("u", "i", "×2", "∅", "-an", "-un", "-in", "ā", "ʼā")
         ),
         KeyEntry(
             name = "row3_1",
             lowercase = "گ",
+            buttonType_lowerCase = 5,
             lowerCaseRomanization_Alt = "g",
             lowerCaseAlternates = listOf("ظ", "ڳ", "ڲ", "ڰ", "ڴ"),
             lowerCaseAlternateHints = listOf("ẓ", "g", "g", "g", "g"),
             uppercase = "گ",
+            buttonType_uppercase = 5,
             upperCaseRomanization_Alt = "g",
             upperCaseAlternates = listOf("ظ", "ڳ", "ڲ", "ڰ", "ڴ"),
             upperCaseAlternateHints = listOf("ẓ", "g", "g", "g", "g")
@@ -280,12 +290,12 @@ object KeyboardLetters_Arab {
             name = "row3_2",
             lowercase = "ۅ",
             lowerCaseRomanization_Alt = "ö",
-            backgroundColorIndex_lowercase = 4,
+            buttonType_lowerCase = 4,
             lowerCaseAlternates = listOf("ط"),
             lowerCaseAlternateHints = listOf("ṭ"),
             uppercase = "ۅ",
             upperCaseRomanization_Alt = "ö",
-            backgroundColorIndex_uppercase = 4,
+            buttonType_uppercase = 4,
             upperCaseAlternates = listOf("ط"),
             upperCaseAlternateHints = listOf("ṭ")
         ),
@@ -293,12 +303,12 @@ object KeyboardLetters_Arab {
             name = "row3_3",
             lowercase = "ئ",
             lowerCaseRomanization_Alt = "i",
-            backgroundColorIndex_lowercase = 4,
+            buttonType_lowerCase = 5,
             lowerCaseAlternates = listOf("ذ", "ء", "ٸ"),
             lowerCaseAlternateHints = listOf("ḏ", "ʾ", "ʾy"),
             uppercase = "ئ",
             upperCaseRomanization_Alt = "i",
-            backgroundColorIndex_uppercase = 4,
+            buttonType_uppercase = 5,
             upperCaseAlternates = listOf("ذ", "ء", "ٸ"),
             upperCaseAlternateHints = listOf("ḏ", "ʾ", "ʾy")
         ),
@@ -339,12 +349,10 @@ object KeyboardLetters_Arab {
             name = "row3_7",
             lowercase = "و",
             lowerCaseRomanization_Alt = "o",
-            backgroundColorIndex_lowercase = 4,
             lowerCaseAlternates = listOf("ؤ", "ٷ", "ٶ", "ۄ"),
             lowerCaseAlternateHints = listOf("ʾw", "u", "ö", "u"),
             uppercase = "و",
             upperCaseRomanization_Alt = "o",
-            backgroundColorIndex_uppercase = 4,
             upperCaseAlternates = listOf("ؤ", "ٷ", "ٶ", "ۄ"),
             upperCaseAlternateHints = listOf("ʾw", "u", "ö", "u")
         ),
@@ -352,12 +360,10 @@ object KeyboardLetters_Arab {
             name = "row3_8",
             lowercase = "ى",
             lowerCaseRomanization_Alt = "ı",
-            backgroundColorIndex_lowercase = 4,
             lowerCaseAlternates = listOf("ی", "ې"),
             lowerCaseAlternateHints = listOf("y", "e"),
             uppercase = "ى",
             upperCaseRomanization_Alt = "ı",
-            backgroundColorIndex_uppercase = 4,
             upperCaseAlternates = listOf("ی", "ې"),
             upperCaseAlternateHints = listOf("y", "e")
         )

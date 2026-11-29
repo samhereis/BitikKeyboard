@@ -119,7 +119,7 @@ object KeyboardViewBuilder {
         val delKey = row.find { it.name == "Del" }
         // On the symbols screen the free button is a system key that takes up the row's spare width.
         val freeKey = if (mode == KeyboardMode.Symbols || mode == KeyboardMode.Emojis) row.find { it.name == "kg" } else null
-        val middleKeys = row.filter { it.name != "Shift" && it.name != "Del" && it.name != "kgKey" && it != freeKey }
+        val middleKeys = row.filter { it.name != "Shift" && it.name != "modifiers" && it.name != "Del" && it.name != "kgKey" && it != freeKey }
 
         val isArab = MyKeyboardService.current_writingSystem == WritingSystem.Arab
 
@@ -139,6 +139,15 @@ object KeyboardViewBuilder {
             )
             view.layoutParams = params
 
+            rowLayout.addView(view)
+        }
+
+        // Bichig has no case: the shift slot holds the modifiers key (a chooser that opens on touch), as wide as a system key.
+        row.find { it.name == "modifiers" }?.let { key ->
+            val view = LetterKeyBuilder.createLetterKey(service, process(key, mode), isCaps, buttonHeight, systemKeybWidth, onKeyClick = { letter ->
+                onKeyPressed?.invoke(service.currentInputConnection, letter)
+            }, onLongPress = { })
+            view.layoutParams = LinearLayout.LayoutParams(systemKeybWidth, buttonHeight)
             rowLayout.addView(view)
         }
 
