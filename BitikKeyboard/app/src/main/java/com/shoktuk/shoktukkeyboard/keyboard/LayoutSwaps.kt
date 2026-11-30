@@ -155,7 +155,7 @@ object LayoutSwaps {
             // Variant specific letters (default shows O/U and OT as separate keys, modern folds OT into O).
             if (!classic) {
                 when (key.name) {
-                    "row1_8" -> k = if (defaultVariant) k.copy(lowercase = "𐰆", lowerCaseRomanization = "O / U", lowerCaseRomanization_Alt = "O / У")
+                    "row1_8" -> k = if (defaultVariant) k.copy(lowercase = "𐰆", lowerCaseRomanization = "U / O", lowerCaseRomanization_Alt = "У / O")
                     else k.copy(
                         lowercase = "𐰆", lowerCaseRomanization = "O", lowerCaseRomanization_Alt = "O", buttonType_lowerCase = 4,
                         lowerCaseAlternateHints = listOf("OT от")

@@ -116,7 +116,7 @@ class KeyMarkDrawable(
     private companion object {
         // The outline: thin and connected, right on the edge. With two colors they alternate in segments with no gaps between.
         const val DASH_WIDTH_DP = 1f
-        const val DASH_DP = 5f
+        const val DASH_DP = 10f
         const val GAP_DP = 0f
     }
 }

@@ -71,18 +71,13 @@ object KeyboardLetters_Old {
             upperCaseRomanization_Alt = "eJ"
         ),
         KeyEntry(
-            name = "row1_6",
-            lowercase = "𐰆",
-            lowerCaseRomanization = "U",
-            lowerCaseRomanization_Alt = "O",
-            buttonType_lowerCase = 4,
-            lowerCaseAlternates = listOf("𐱇"),
-            lowerCaseAlternateHints = listOf("OT"),
-            uppercase = "𐰈",
-            upperCaseRomanization = "Ü",
-            upperCaseRomanization_Alt = "Ö",
-            buttonType_uppercase = 4,
-            upperCaseAlternates = listOf("𐰇")
+            name = "row1_8",
+            lowercase = "𐰱",
+            lowerCaseRomanization = "ÇI",
+            buttonType_lowerCase = 5,
+            uppercase = "𐰱",
+            upperCaseRomanization = "Çİ",
+            buttonType_uppercase = 5
         ),
         KeyEntry(
             name = "row1_7",
@@ -95,13 +90,18 @@ object KeyboardLetters_Old {
             upperCaseAlternates = listOf("𐰄")
         ),
         KeyEntry(
-            name = "row1_8",
-            lowercase = "𐰱",
-            lowerCaseRomanization = "ÇI",
-            buttonType_lowerCase = 5,
-            uppercase = "𐰱",
-            upperCaseRomanization = "Çİ",
-            buttonType_uppercase = 5
+            name = "row1_6",
+            lowercase = "𐰆",
+            lowerCaseRomanization = "U",
+            lowerCaseRomanization_Alt = "O",
+            buttonType_lowerCase = 4,
+            lowerCaseAlternates = listOf("𐱇"),
+            lowerCaseAlternateHints = listOf("OT"),
+            uppercase = "𐰈",
+            upperCaseRomanization = "Ü",
+            upperCaseRomanization_Alt = "Ö",
+            buttonType_uppercase = 4,
+            upperCaseAlternates = listOf("𐰇")
         ),
         KeyEntry(
             name = "row1_9",

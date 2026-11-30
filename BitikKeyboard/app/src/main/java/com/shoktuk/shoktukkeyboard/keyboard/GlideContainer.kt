@@ -11,6 +11,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import com.shoktuk.shoktukkeyboard.project.data.WritingSystem
 import com.shoktuk.shoktukkeyboard.suggestions.WordSuggestionEngine
+import java.util.Locale
 import kotlin.math.hypot
 
 /**
@@ -230,7 +231,8 @@ class GlideContainer(context: Context, private val isMainLetters: Boolean) : Lin
     }
 
     private fun finish() {
-        if (MyKeyboardService.current_writingSystem == WritingSystem.Bitik) { finishBitik(); return }
+        val script = MyKeyboardService.current_writingSystem
+        if (script == WritingSystem.Bitik) { finishBitik(); return }
         val service = MyKeyboardService.context
         val ic = service.currentInputConnection ?: return
         val centres = keyCentres()
@@ -246,14 +248,24 @@ class GlideContainer(context: Context, private val isMainLetters: Boolean) : Lin
             configure()
             WordSuggestionEngine.glideMatches(points, centresForEngine, width, startLetter).firstOrNull()
         }) { best ->
-            if (best == null) return@submit
-            val word = if (MyKeyboardService.isCaps) best.replaceFirstChar { it.uppercase() } else best
-            ic.commitText("$word ", 1)
-            MyKeyboardService.markAutoSpace(ic)
+            if (best == null || service.currentInputConnection !== ic ||
+                MyKeyboardService.current_writingSystem != script || MyKeyboardService.keyboardMode != KeyboardMode.Main
+            ) return@submit
+            service.refreshAutoCaps()
+            val word = if (MyKeyboardService.isCaps) {
+                best.replaceFirstChar { first ->
+                    if (script == WritingSystem.Latin) first.toString().uppercase(Locale.forLanguageTag("tr"))
+                    else first.uppercase()
+                }
+            } else best
+            // Consume the shift before committing, just like a key tap. The commit can trigger a selection update.
             if (MyKeyboardService.isCaps) {
                 MyKeyboardService.isCaps = false
                 service.applyKeyboard()
             }
+            ic.commitText("$word ", 1)
+            MyKeyboardService.markAutoSpace(ic)
+            service.refreshAutoCaps()
             TypedEvents.onTypedListener.invoke()
         }
     }
