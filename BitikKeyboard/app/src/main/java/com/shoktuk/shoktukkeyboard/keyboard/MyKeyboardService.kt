@@ -22,6 +22,7 @@ import com.shoktuk.shoktukkeyboard.keyboard.onKeyPressed.InputText_Transcribed
 import com.shoktuk.shoktukkeyboard.keyboard.onKeyPressed.inputText_LastWord
 import com.shoktuk.shoktukkeyboard.keyboard.onKeyPressed.text_Original
 import com.shoktuk.shoktukkeyboard.project.data.Arabic_Status
+import com.shoktuk.shoktukkeyboard.project.data.Arabic_Variant
 import com.shoktuk.shoktukkeyboard.project.data.BitikDialect
 import com.shoktuk.shoktukkeyboard.project.data.BitikVariant
 import com.shoktuk.shoktukkeyboard.project.data.Kirilisa_Status
@@ -34,6 +35,7 @@ import com.shoktuk.shoktukkeyboard.project.data.Latin_Variant
 import com.shoktuk.shoktukkeyboard.project.data.LetterTranscription
 import com.shoktuk.shoktukkeyboard.project.data.NavBarPaddingSolution
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.arabicStatus
+import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.arabicVariant
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.autoCapitalize
 import com.shoktuk.shoktukkeyboard.project.data.BitikTranscriptionAlphabets
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.bitikDialect
@@ -708,6 +710,11 @@ open class MyKeyboardService : InputMethodService() {
             if (writingSystem == WritingSystem.Latin && context.latinVariant == Latin_Variant.full) {
                 maxButtonInOneRow = 12
                 return "latin_full"
+            }
+
+            if (current_writingSystem == WritingSystem.Arab && context.arabicVariant == Arabic_Variant.Qwerty) {
+                maxButtonInOneRow = 10
+                return "arabic_qwerty"
             }
 
             if (current_writingSystem == WritingSystem.Mongol) {

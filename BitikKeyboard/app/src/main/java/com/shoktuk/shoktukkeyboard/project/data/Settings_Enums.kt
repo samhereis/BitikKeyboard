@@ -161,6 +161,15 @@ enum class Arabic_Status(val id: String) {
     }
 }
 
+/** Which Arabic keyboard: the Arabic letter order, or the minimal Latin (QWERTY) key positions with the same letters. */
+enum class Arabic_Variant(val id: String) {
+    Arabic("Arabic"), Qwerty("Qwerty");
+
+    companion object {
+        const val KEY = "Arabic_Variant"
+    }
+}
+
 enum class Mongol_Status(val id: String) {
     Off("Off"), On("On");
 

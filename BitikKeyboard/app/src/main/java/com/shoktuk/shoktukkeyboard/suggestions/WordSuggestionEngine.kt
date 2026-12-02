@@ -68,22 +68,47 @@ object WordSuggestionEngine {
         companion object {
             private const val MAGIC = 0x42545631
 
-            fun write(file: File, entries: Array<Entry>) {
-                val texts = entries.map { (it.word + "\u0000" + it.key + "\u0000" + it.cyr).toByteArray(Charsets.UTF_8) }
+            /**
+             * Streams the file to disk one entry at a time: no copy of the whole shard in memory (a big letter used to need
+             * its text twice over plus one buffer as large as the file, which ran out of heap on small phones).
+             */
+            fun write(file: File, entries: Entries) {
                 val n = entries.size
-                val total = 8 + 4 * n + 4 * (n + 1) + texts.sumOf { it.size }
-                val out = java.nio.ByteBuffer.allocate(total)
-                out.putInt(MAGIC).putInt(n)
-                for (e in entries) out.putFloat(e.pct)
-                var at = 0
-                for (t in texts) { out.putInt(at); at += t.size }
-                out.putInt(at)
-                for (t in texts) out.put(t)
-                out.flip()
                 file.parentFile?.mkdirs()
                 val tmp = File(file.path + ".tmp")
-                java.io.FileOutputStream(tmp).use { it.channel.write(out) }
+                java.io.DataOutputStream(java.io.BufferedOutputStream(java.io.FileOutputStream(tmp), 1 shl 16)).use { out ->
+                    out.writeInt(MAGIC); out.writeInt(n)
+                    for (i in 0 until n) out.writeFloat(entries.pct(i))
+                    var at = 0
+                    for (i in 0 until n) { out.writeInt(at); at += utf8Length(entries[i]) }
+                    out.writeInt(at)
+                    for (i in 0 until n) {
+                        val e = entries[i]
+                        out.write(e.word.toByteArray(Charsets.UTF_8)); out.write(0)
+                        out.write(e.key.toByteArray(Charsets.UTF_8)); out.write(0)
+                        out.write(e.cyr.toByteArray(Charsets.UTF_8))
+                    }
+                }
                 tmp.renameTo(file)
+            }
+
+            /** Bytes of "word\0key\0cyr" in UTF-8, counted without making the bytes. */
+            private fun utf8Length(e: Entry): Int = utf8Length(e.word) + 1 + utf8Length(e.key) + 1 + utf8Length(e.cyr)
+
+            private fun utf8Length(s: String): Int {
+                var n = 0
+                var i = 0
+                while (i < s.length) {
+                    val c = s[i]
+                    n += when {
+                        c.code < 0x80 -> 1
+                        c.code < 0x800 -> 2
+                        Character.isHighSurrogate(c) && i + 1 < s.length && Character.isLowSurrogate(s[i + 1]) -> { i++; 4 }
+                        else -> 3
+                    }
+                    i++
+                }
+                return n
             }
 
             fun open(file: File, letter: Char): Entries? = try {
@@ -906,7 +931,7 @@ object WordSuggestionEngine {
         if (file != null) Entries.open(file, letter)?.let { return Shard(it) }
         val built = buildEntries(letter)
         if (file != null && built.entries.isNotEmpty()) {
-            Entries.write(file, Array(built.entries.size) { built.entries[it] })
+            Entries.write(file, built.entries)
             Entries.open(file, letter)?.let { return Shard(it) }
         }
         return built
@@ -922,7 +947,7 @@ object WordSuggestionEngine {
             val file = cacheFile(c) ?: return false
             if (file.exists()) continue
             val built = buildEntries(c)
-            if (built.entries.isNotEmpty()) Entries.write(file, Array(built.entries.size) { built.entries[it] })
+            if (built.entries.isNotEmpty()) Entries.write(file, built.entries)
             return true
         }
         return false
@@ -938,15 +963,18 @@ object WordSuggestionEngine {
             return Shard(Entries(emptyArray()))
         }
         val total = max(words.size, 1).toFloat()
-        val list = ArrayList<Entry>(words.size)
+        val list = arrayOfNulls<Entry>(words.size)
         com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("shard spell (${words.size})") {
             for ((i, w) in words.withIndex()) {
                 val word = if (cyrillic) w else spell(w, exceptions)
-                list.add(Entry(word, if (cyrillic) word else fold(word), i / total, word.length, w, (letter.code.toLong() shl 32) or (i + 1).toLong()))
+                list[i] = Entry(word, if (cyrillic) word else fold(word), i / total, word.length, w, (letter.code.toLong() shl 32) or (i + 1).toLong())
             }
         }
-        com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("shard sort") { list.sortBy { it.key } }
-        return Shard(Entries(list.toTypedArray()))
+        // Sorted in place (a stable sort, as before) so the entries are never copied into a second array.
+        @Suppress("UNCHECKED_CAST")
+        val sorted = list as Array<Entry>
+        com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("shard sort") { java.util.Arrays.sort(sorted) { x, y -> x.key.compareTo(y.key) } }
+        return Shard(Entries(sorted))
     }
 
     private fun fold(s: String): String = s.replace('q', 'k').replace('ğ', 'g').replace('ق', 'ك').replace('ع', 'گ')

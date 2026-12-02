@@ -21,6 +21,7 @@ object KeyboardLayoutLoader {
             "latin_full" -> KeyboardLetters_Latin_Full.layout()
             "kiril" -> KeyboardLetters_Kiril.layout()
             "arabic" -> KeyboardLetters_Arab.layout()
+            "arabic_qwerty" -> KeyboardLetters_Arab.qwerty()
             "mongol" -> KeyboardLetters_Mongol.mongolian()
             "todo" -> KeyboardLetters_Mongol.todo()
             "uyghur_old" -> KeyboardLetters_Mongol.oldUyghur()

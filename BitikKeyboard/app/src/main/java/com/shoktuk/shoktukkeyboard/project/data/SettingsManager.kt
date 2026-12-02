@@ -199,6 +199,10 @@ object SettingsManager {
         get() = prefs().getEnum(Latin_O.KEY, Latin_O.oUmlaut)
         set(v) = prefs().setEnum(Latin_O.KEY, v)
 
+    var Context.arabicVariant: Arabic_Variant
+        get() = prefs().getEnum(Arabic_Variant.KEY, Arabic_Variant.Arabic)
+        set(v) = prefs().setEnum(Arabic_Variant.KEY, v)
+
     var Context.arabicStatus: Arabic_Status
         get() = prefs().getEnum(Arabic_Status.KEY, Arabic_Status.On)
         set(v) = prefs().setEnum(Arabic_Status.KEY, v)

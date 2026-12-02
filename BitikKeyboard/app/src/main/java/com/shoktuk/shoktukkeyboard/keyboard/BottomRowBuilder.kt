@@ -37,7 +37,9 @@ import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.vibrations
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.wordSeparator
 import com.shoktuk.shoktukkeyboard.project.data.Vibrations
 import com.shoktuk.shoktukkeyboard.project.data.WordSeparator
+import com.shoktuk.shoktukkeyboard.project.data.Arabic_Variant
 import com.shoktuk.shoktukkeyboard.project.data.Mongol_Variant
+import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.arabicVariant
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.mongolVariant
 import com.shoktuk.shoktukkeyboard.project.data.WritingSystem
 import com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme
@@ -105,6 +107,10 @@ object BottomRowBuilder {
             WritingSystem.Latin -> listOf(
                 SubOption("Minimal", context.latinVariant == Latin_Variant.minimal) { context.latinVariant = Latin_Variant.minimal },
                 SubOption("Full", context.latinVariant == Latin_Variant.full) { context.latinVariant = Latin_Variant.full },
+            )
+            WritingSystem.Arab -> listOf(
+                SubOption("Arabic", context.arabicVariant == Arabic_Variant.Arabic) { context.arabicVariant = Arabic_Variant.Arabic },
+                SubOption("Qwerty", context.arabicVariant == Arabic_Variant.Qwerty) { context.arabicVariant = Arabic_Variant.Qwerty },
             )
             WritingSystem.Mongol -> listOf(
                 SubOption("Mongolian", context.mongolVariant == Mongol_Variant.Mongolian) { context.mongolVariant = Mongol_Variant.Mongolian },

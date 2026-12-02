@@ -46,6 +46,7 @@ import com.shoktuk.shoktukkeyboard.project.data.ANG_Letter_Variant
 import com.shoktuk.shoktukkeyboard.project.data.CLOUD_SYNC_ENABLED
 import com.shoktuk.shoktukkeyboard.project.data.AS_Letter_Variant
 import com.shoktuk.shoktukkeyboard.project.data.Arabic_Status
+import com.shoktuk.shoktukkeyboard.project.data.Arabic_Variant
 import com.shoktuk.shoktukkeyboard.project.data.BitikDialect
 import com.shoktuk.shoktukkeyboard.project.data.BitikFont
 import com.shoktuk.shoktukkeyboard.project.data.BitikVariant
@@ -70,6 +71,7 @@ import com.shoktuk.shoktukkeyboard.project.data.SettingScreens
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.ajVariant
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.angVariant
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.arabicStatus
+import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.arabicVariant
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.asVariant
 import com.shoktuk.shoktukkeyboard.project.data.BitikTranscriptionAlphabets
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.bitikDialect
@@ -123,6 +125,7 @@ fun OtherAlphabetsSettingsScreen() {
     var latinNG by remember { mutableStateOf(context.latinNG) }
     var latinO by remember { mutableStateOf(context.latinO) }
     var arabStatus by remember { mutableStateOf(context.arabicStatus) }
+    var arabicVariant by remember { mutableStateOf(context.arabicVariant) }
     var mongolStatus by remember { mutableStateOf(context.mongolStatus) }
     var mongolVariant by remember { mutableStateOf(context.mongolVariant) }
     var kirilisaStatus by remember { mutableStateOf(context.kirilisaStatus) }
@@ -246,6 +249,15 @@ fun OtherAlphabetsSettingsScreen() {
                         arabStatus = context.arabicStatus
                     }, modifier = Modifier.fillMaxWidth()
                 )
+
+                if (arabStatus == Arabic_Status.On) {
+                    CenteredDropdownPopup(
+                        label = "Arabic / Qwerty", selected = arabicVariant, options = Arabic_Variant.entries, onSelect = {
+                            context.arabicVariant = it
+                            arabicVariant = context.arabicVariant
+                        }, optionLabel = { it.id }, modifier = Modifier.fillMaxWidth()
+                    )
+                }
 
                 HorizontalDivider()
 
