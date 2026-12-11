@@ -72,7 +72,10 @@ object ScriptConverter {
             if (reads != null && reads.first.length == reads.second.length) {
                 // A Bitik word is shown as the transcriber reads it, letter for letter, with each letter's other reading.
                 latin.append(reads.first); latinAlt.append(reads.second)
-                val cm = BitikReadings.toCyrillic(reads.first); val ca = BitikReadings.toCyrillic(reads.second)
+                // Bitik has no э, я, ю, ё: when the word list has this very word spelled with them, that spelling is shown (as on the keyboard).
+                val (cm, ca) = com.shoktuk.shoktukkeyboard.keyboard.BitikSuggestionStrip.withCyrillicLetters(
+                    plain(BitikReadings.toCyrillic(reads.first)), plain(BitikReadings.toCyrillic(reads.second)), dictionaryWords(ctx, token)
+                )
                 cyrillic.append(cm); cyrillicAlt.append(ca)
             } else {
                 latin.append(lat); latinAlt.append(lat)
@@ -82,6 +85,24 @@ object ScriptConverter {
             bitik.append(if (bitikGiven) token else toBitikText(ctx, cyr))
         }
         Result(bitik.toString(), latin.toString(), arabic.toString(), cyrillic.toString(), latinAlt.toString(), cyrillicAlt.toString())
+    }
+
+    /** Without the invisible direction marks the transcriber puts around Bitik text. */
+    private fun plain(text: String) = text.filter { Character.getType(it) != Character.FORMAT.toInt() }
+
+    /** The dictionary words the Bitik glyphs of [word] can stand for (the keyboard's suggestions for it). */
+    private fun dictionaryWords(ctx: Context, word: String): List<String> {
+        // Direction marks around Bitik text are not letters.
+        val glyphs = word.codePoints().toArray().filter { Character.getType(it) != Character.FORMAT.toInt() }.map { String(Character.toChars(it)) }
+        if (glyphs.isEmpty() || glyphs.size > 24) return emptyList()
+        return try {
+            val readings = glyphs.map { BitikReadings.of(ctx, it) }
+            if (readings.any { it.isEmpty() }) return emptyList()
+            with(com.shoktuk.shoktukkeyboard.project.data.SettingsManager) {
+                WordSuggestionEngine.configure(ctx, cyrillic = true, zh = ctx.latinZH.id, ch = ctx.latinCH.id, ng = ctx.latinNG.id, o = ctx.latinO.id)
+            }
+            WordSuggestionEngine.bitikCompletions(readings, 12).map { it.cyr }
+        } catch (e: Exception) { emptyList() }
     }
 
     /** The text with every finished word (one followed by a space or punctuation) written in Bitik; the word still being typed stays as typed. */

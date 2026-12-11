@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -191,7 +192,15 @@ fun TestKeyboard_Screen() {
     var result by remember { mutableStateOf(ScriptConverter.Result("", "", "", "")) }
 
     // The conversion runs off the main thread, a moment after the last key.
-    LaunchedEffect(text) {
+    // A setting changed meanwhile (the keyboard's quick settings, say): the rows are read again with it.
+    var settingsVersion by remember { mutableStateOf(0) }
+    DisposableEffect(Unit) {
+        val prefs = context.getSharedPreferences("settings_prefs", android.content.Context.MODE_PRIVATE)
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> settingsVersion++ }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    LaunchedEffect(text, settingsVersion) {
         delay(120)
         result = withContext(Dispatchers.Default) { ScriptConverter.convert(context, text) }
     }

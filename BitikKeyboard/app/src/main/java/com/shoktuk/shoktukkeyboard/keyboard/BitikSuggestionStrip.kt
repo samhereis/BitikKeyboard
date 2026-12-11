@@ -191,10 +191,14 @@ object BitikSuggestionStrip {
             // 1. The literal Latin reading, as the old read-out showed it: each letter with its other reading above.
             // It is the "text transcription" setting's read-out, so it goes away when that setting is off.
             if (showLiteral) {
-                val literal = literalView(container.context, inScript(ctx, typed), inScript(ctx, typedAlt), sp, cardHeight)
+                // The Bitik letters have no э, я, ю, ё: when a suggestion is this very word spelled with them, the reading says so (Cyrillic only).
+                val words = if (cyrillicBelow) cards.map { it.first.cyr } else emptyList()
+                val (shown, shownAlt) = withCyrillicLetters(inScript(ctx, typed), inScript(ctx, typedAlt), words)
+                val literal = literalView(container.context, shown, shownAlt, sp, cardHeight)
                 // What is typed, read in the suggestions' script: tapping it replaces the Bitik word with that reading.
                 strip.addCard(cardHeight, literal) {
-                    MyKeyboardService.replaceWord(ic, raw.length, readingText(ctx, typed, text_Original.dropLast(raw.length)))
+                    val reading = readingText(ctx, typed, text_Original.dropLast(raw.length))
+                    MyKeyboardService.replaceWord(ic, raw.length, withCyrillicLetters(reading, reading, words).first)
                 }
             }
 
@@ -207,6 +211,40 @@ object BitikSuggestionStrip {
             }
             TopRowParts.showSideButtons(strip.row.childCount == 0)
         }
+    }
+
+    /**
+     * Bitik has no letters of its own for э, я, ю, ё (and ц): the reading says е, йа, йу, йо (тс). When the word list has the
+     * very word spelled with those letters (the best-ranked spelling that fits wins, the plain reading included), the reading takes that spelling; [alt] (the
+     * other reading of each letter, same length as [main]) follows, a merged pair showing as the one letter.
+     */
+    fun withCyrillicLetters(mainIn: String, altIn: String, words: List<String>): Pair<String, String> {
+        // The transcriber puts invisible direction marks around Bitik text; they are no letters.
+        fun plain(t: String) = t.filter { Character.getType(it) != Character.FORMAT.toInt() }
+        val main = if (mainIn.length == altIn.length) mainIn.filterIndexed { i, c -> Character.getType(c) != Character.FORMAT.toInt() && Character.getType(altIn[i]) != Character.FORMAT.toInt() } else plain(mainIn)
+        val alt = if (mainIn.length == altIn.length) altIn.filterIndexed { i, c -> Character.getType(c) != Character.FORMAT.toInt() && Character.getType(mainIn[i]) != Character.FORMAT.toInt() } else plain(altIn)
+        val lower = main.lowercase()
+        if (words.isEmpty() || alt.length != main.length) return main to alt
+        for (w in words) {
+            val out = StringBuilder(); val outAlt = StringBuilder()
+            var i = 0; var ok = true
+            for (c in w) {
+                val take = when {
+                    c == 'э' && lower.getOrNull(i) == 'е' -> 1
+                    (c == 'я' || c == 'ю' || c == 'ё') && lower.getOrNull(i) == 'й' && lower.getOrNull(i + 1) == (when (c) { 'я' -> 'а'; 'ю' -> 'у'; else -> 'о' }) -> 2
+                    c == 'ц' && lower.getOrNull(i) == 'т' && lower.getOrNull(i + 1) == 'с' -> 2
+                    lower.getOrNull(i) == c -> 0
+                    else -> { ok = false; break }
+                }
+                if (take == 0) { out.append(main[i]); outAlt.append(alt[i]); i++ }
+                else {
+                    val letter = if (main[i].isUpperCase()) c.uppercaseChar() else c
+                    out.append(letter); outAlt.append(letter); i += take
+                }
+            }
+            if (ok && i == lower.length) return out.toString() to outAlt.toString()
+        }
+        return main to alt
     }
 
     /** The literal Latin reading of what is typed: each letter at the main size, or, when it has another reading, both at half size in two floors (as iOS's TwoFloorText). */
