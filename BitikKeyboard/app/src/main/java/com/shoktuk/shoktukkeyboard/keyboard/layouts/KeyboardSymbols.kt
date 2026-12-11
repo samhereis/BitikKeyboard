@@ -20,24 +20,24 @@ object KeyboardSymbols {
         KeyEntry(
             name = "row1_1",
             lowercase = "2",
-            lowerCaseRomanization = "#",
+            lowerCaseRomanization = "@",
             buttonType_lowerCase = 5,
-            lowerCaseAlternates = listOf("#"),
+            lowerCaseAlternates = listOf("@"),
             uppercase = "2",
-            upperCaseRomanization = "#",
+            upperCaseRomanization = "@",
             buttonType_uppercase = 5,
-            upperCaseAlternates = listOf("#")
+            upperCaseAlternates = listOf("@")
         ),
         KeyEntry(
             name = "row1_2",
             lowercase = "3",
-            lowerCaseRomanization = "@",
+            lowerCaseRomanization = "#",
             buttonType_lowerCase = 5,
-            lowerCaseAlternates = listOf("@"),
+            lowerCaseAlternates = listOf("#"),
             uppercase = "3",
-            upperCaseRomanization = "\$",
+            upperCaseRomanization = "#",
             buttonType_uppercase = 5,
-            upperCaseAlternates = listOf("\$")
+            upperCaseAlternates = listOf("#")
         ),
         KeyEntry(
             name = "row1_3",

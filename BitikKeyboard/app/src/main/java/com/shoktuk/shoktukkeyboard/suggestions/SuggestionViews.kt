@@ -18,12 +18,12 @@ object SuggestionViews {
     /** A horizontal strip whose cards fade out at both ends. Add cards to [Strip.row]. */
     class Strip(val scroll: HorizontalScrollView, val row: LinearLayout) {
         /** Adds a card holding one word (in the Bitik font when [bitik]) with an optional transcription; returns it. */
-        fun addWord(height: Int, word: String, bitik: Boolean = false, transcription: String? = null, onClick: () -> Unit): View =
-            wordCard(row.context, height, word, bitik, transcription, onClick).also { row.addView(it) }
+        fun addWord(height: Int, word: String, bitik: Boolean = false, transcription: String? = null, onHold: ((String) -> Unit)? = null, onClick: () -> Unit): View =
+            wordCard(row.context, height, word, bitik, transcription, onHold, onClick).also { row.addView(it) }
 
         /** Adds a card holding any [main] view (the typed word's two-floor reading); returns it. */
         fun addCard(height: Int, main: View, onClick: () -> Unit): View =
-            card(row.context, height, main, null, onClick).also { row.addView(it) }
+            card(row.context, height, main, null, onClick = onClick).also { row.addView(it) }
     }
 
     /** True when [text] has something to see: not only whitespace and invisible format characters. */
@@ -96,8 +96,8 @@ object SuggestionViews {
         container.post { fit() }
     }
 
-    /** The two sizes every suggestion card uses, as on iOS: the main word 17 and the transcription 9 (dp, so the system font scale never changes them). */
-    const val MAIN_DP = 17f
+    /** The two sizes every suggestion card uses, as on iOS: the main word 16 and the transcription 9 (dp, so the system font scale never changes them). */
+    const val MAIN_DP = 16f
     const val SUB_DP = 9f
     /** The main word's box is this many times its size tall, and the baseline sits this many times its size from the box's top (as a Latin line measures). */
     private const val MAIN_BOX = 1.17f
@@ -124,7 +124,7 @@ object SuggestionViews {
      * transcription under it, two lines stacked with no gap or overlap and centred in the card. With no transcription there is no
      * second line, so the main word is simply centred. Nothing else: no scaling, no per-script offsets.
      */
-    fun card(context: Context, height: Int, main: View, transcription: String?, onClick: () -> Unit): FrameLayout {
+    fun card(context: Context, height: Int, main: View, transcription: String?, onHold: ((String) -> Unit)? = null, onClick: () -> Unit): FrameLayout {
         val density = context.resources.displayMetrics.density
         return FrameLayout(context).apply {
             clipChildren = false
@@ -163,10 +163,14 @@ object SuggestionViews {
                 marginEnd = (4 * density).toInt()
             }
             setOnClickListener { onClick() }
+            // Holding a card that has a transcription inserts that (the small second line) instead of the main word.
+            if (onHold != null && !transcription.isNullOrEmpty()) {
+                setOnLongClickListener { performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onHold(transcription); true }
+            }
         }
     }
 
     /** A card holding one word at the main size (in the Bitik font when [bitik]), with an optional transcription. */
-    fun wordCard(context: Context, height: Int, word: String, bitik: Boolean = false, transcription: String? = null, onClick: () -> Unit) =
-        card(context, height, text(context, word, mainPx(context), bitik), transcription, onClick)
+    fun wordCard(context: Context, height: Int, word: String, bitik: Boolean = false, transcription: String? = null, onHold: ((String) -> Unit)? = null, onClick: () -> Unit) =
+        card(context, height, text(context, word, mainPx(context), bitik), transcription, onHold, onClick)
 }

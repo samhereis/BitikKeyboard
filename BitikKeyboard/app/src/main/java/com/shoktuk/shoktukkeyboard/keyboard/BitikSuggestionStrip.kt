@@ -55,6 +55,12 @@ object BitikReadings {
         'R' to 'р', 'S' to 'с', 'Ş' to 'ш', 'T' to 'т', 'U' to 'у', 'Ü' to 'ү', 'Y' to 'й', 'Z' to 'з', 'Ç' to 'ч',
     )
 
+    /** The transcriber's capital Latin letters as Cyrillic (letters without a Cyrillic reading stay as they are). */
+    fun toCyrillic(latin: CharSequence): String {
+        val tr = java.util.Locale.forLanguageTag("tr")
+        return latin.map { c -> cyrillicOf[c.toString().uppercase(tr).first()] ?: c }.joinToString("")
+    }
+
     /** Every Cyrillic spelling [glyph] can have, read from the transcription file of the current variant. */
     fun of(ctx: Context, glyph: String): List<String> {
         val name = if (ctx.keyboardVariant == BitikVariant.CLASSIC) "transcriber_old.js" else "transcriber_modern.js"
@@ -96,11 +102,21 @@ object BitikReadings {
  * each letter with its other reading above); after it come cards with the Bitik word and its Latin spelling below.
  */
 object BitikSuggestionStrip {
-    /** The ★ and ⚙ buttons of the current Bitik row: hidden while the strip holds more than three items. */
-    var sideButtons: List<View> = emptyList()
-
     private var alphabetTranscriber: JSTranscriber_Alphabet? = null
     private var alphabetKey = ""
+
+    /** What the transcriber read, in the script the suggestions are spelled in (Latin, or Cyrillic). */
+    fun inScript(ctx: Context, latin: CharSequence): String =
+        if (ctx.suggestionTranscriptionScript == "kiril") BitikReadings.toCyrillic(latin) else latin.toString()
+
+    /** The reading as plain text to put in the field: lower case, capital only at the start of a sentence ([before] is the text in front of the word). */
+    fun readingText(ctx: Context, latin: CharSequence, before: String): String {
+        val tr = java.util.Locale.forLanguageTag("tr")
+        val text = inScript(ctx, latin).lowercase(tr)
+        val last = before.lastOrNull { !it.isWhitespace() || it == '\n' }
+        val startsSentence = last == null || last == '\n' || last in ".!?⸮·"
+        return if (startsSentence && text.isNotEmpty()) text.substring(0, 1).uppercase(tr) + text.substring(1) else text
+    }
 
     fun separator(): String = when (context.wordSeparator) {
         WordSeparator.NoSpace -> "⁚"
@@ -135,7 +151,7 @@ object BitikSuggestionStrip {
 
         if (text_Original.isEmpty() || inputText_LastWord.isEmpty() || !MyKeyboardService.canSuggest()) {
             container.removeAllViews()
-            sideButtons.forEach { it.visibility = View.VISIBLE }
+            TopRowParts.showSideButtons(true)
             return
         }
 
@@ -175,19 +191,21 @@ object BitikSuggestionStrip {
             // 1. The literal Latin reading, as the old read-out showed it: each letter with its other reading above.
             // It is the "text transcription" setting's read-out, so it goes away when that setting is off.
             if (showLiteral) {
-                val literal = literalView(container.context, typed, typedAlt, sp, cardHeight)
-                // What is already typed: tapping only ends the word.
+                val literal = literalView(container.context, inScript(ctx, typed), inScript(ctx, typedAlt), sp, cardHeight)
+                // What is typed, read in the suggestions' script: tapping it replaces the Bitik word with that reading.
                 strip.addCard(cardHeight, literal) {
-                    ic?.commitText(separator(), 1)
-                    TypedEvents.onTypedListener.invoke()
+                    MyKeyboardService.replaceWord(ic, raw.length, readingText(ctx, typed, text_Original.dropLast(raw.length)))
                 }
             }
 
             // 2. Cards: the Bitik word with its Latin spelling below.
             for ((w, bitik) in cards) {
-                strip.addWord(cardHeight, bitik, bitik = true, transcription = if (showTranscription) (if (cyrillicBelow) w.cyr else w.latin) else null) { com.shoktuk.shoktukkeyboard.suggestions.LearnedWords.learn(w.cyr); MyKeyboardService.replaceWord(ic, raw.length, bitik + separator(), autoSpace = true) }
+                strip.addWord(cardHeight, bitik, bitik = true, transcription = if (showTranscription) (if (cyrillicBelow) w.cyr else w.latin) else null, onHold = { second ->
+                    com.shoktuk.shoktukkeyboard.suggestions.LearnedWords.learn(w.cyr)
+                    MyKeyboardService.replaceWord(ic, raw.length, second + separator(), autoSpace = true)
+                }) { com.shoktuk.shoktukkeyboard.suggestions.LearnedWords.learn(w.cyr); MyKeyboardService.replaceWord(ic, raw.length, bitik + separator(), autoSpace = true) }
             }
-            sideButtons.forEach { it.visibility = if (strip.row.childCount == 0) View.VISIBLE else View.GONE }
+            TopRowParts.showSideButtons(strip.row.childCount == 0)
         }
     }
 

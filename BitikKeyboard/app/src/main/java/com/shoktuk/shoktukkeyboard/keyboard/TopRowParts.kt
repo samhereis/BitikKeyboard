@@ -24,6 +24,19 @@ import com.shoktuk.shoktukkeyboard.project.data.WritingSystem
 import com.shoktuk.shoktukkeyboard.project.screens.settings.loadSavedStrings
 import com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme
 
+/** Tells the top row's Auto Bitik button, the suggestion glow and the settings switch that the setting changed. */
+object onBitikModeChanged {
+    private val listeners = mutableListOf<(Boolean) -> Unit>()
+
+    fun addListener(listener: (Boolean) -> Unit) {
+        listeners.add(listener)
+    }
+
+    fun invoke(isActive: Boolean) {
+        listeners.forEach { it(isActive) }
+    }
+}
+
 /**
  * What every top row shares, once: the row itself, the label of the alphabet switch, the six buttons and the order they sit in,
  * the saved-strings row and the last-word container. [BitikTopRow] and [AlphabetTopRow] only decide what goes in the centre.
@@ -41,8 +54,8 @@ object TopRowParts {
         }
     }
 
-    class SideButtons(val switchLanguage: View, val star: View, val emoji: View, val resize: View, val gear: View, val language: View) {
-        val all: List<View> get() = listOf(switchLanguage, star, emoji, resize, gear, language)
+    class SideButtons(val switchLanguage: View, val star: View, val emoji: View, val resize: View, val gear: View) {
+        val all: List<View> get() = listOf(switchLanguage, star, emoji, resize, gear)
     }
 
     fun sideButtons(service: InputMethodService, buttonHeight: Int, onModeChange: (KeyboardMode) -> Unit, onAlphabetChange: () -> Unit): SideButtons {
@@ -52,12 +65,30 @@ object TopRowParts {
         // Resize mode (keyboard height and position), just left of the settings key.
         val resize = TopRowButtons.drawable(service = service, drawableRes = com.shoktuk.shoktukkeyboard.R.drawable.ic_key_resize, buttonHeight = buttonHeight, onClick = { onModeChange(KeyboardMode.Resize) })
         val gear = TopRowButtons.drawable(service = service, drawableRes = com.shoktuk.shoktukkeyboard.R.drawable.ic_key_settings, buttonHeight = buttonHeight, onClick = { onModeChange(KeyboardMode.Settings) })
-        val language = TopRowButtons.drawable(service, com.shoktuk.shoktukkeyboard.R.drawable.ic_key_language, buttonHeight, onClick = {
-            val imm = service.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            imm.showInputMethodPicker()
-            TypedEvents.onTypedListener.invoke()
-        })
-        return SideButtons(switchLanguage, star, emoji, resize, gear, language)
+        return SideButtons(switchLanguage, star, emoji, resize, gear)
+    }
+
+    /** A finished top row: the row itself, the five buttons and Auto Bitik, with the centre in the middle. */
+    class Built(val row: LinearLayout, val buttons: SideButtons, val autoBitik: View) {
+        /** Every button but the centre. */
+        val sideButtons: List<View> get() = buttons.all + autoBitik
+    }
+
+    /** The buttons that step aside while a suggestion strip holds items (empty when the row has no strip). */
+    var hideable: List<View> = emptyList()
+
+    fun showSideButtons(show: Boolean) {
+        hideable.forEach { it.visibility = if (show) View.VISIBLE else View.GONE }
+    }
+
+    /** The one way to put a top row together: the shared buttons in their order, Auto Bitik right after the emoji button, [centre] among them. */
+    fun build(service: InputMethodService, buttonHeight: Int, onModeChange: (KeyboardMode) -> Unit, onAlphabetChange: () -> Unit, centre: View): Built {
+        val row = row(service, buttonHeight)
+        val buttons = sideButtons(service, buttonHeight, onModeChange, onAlphabetChange)
+        assemble(row, buttons, centre)
+        val autoBitik = TopRowButtons.autoBitik(service, buttonHeight)
+        row.addView(autoBitik, row.indexOfChild(centre))
+        return Built(row, buttons, autoBitik)
     }
 
     fun row(service: InputMethodService, buttonHeight: Int): LinearLayout = LinearLayout(service).apply {
@@ -72,7 +103,7 @@ object TopRowParts {
         }
     }
 
-    /** The buttons and the centre in their one order: switch, star, emoji, centre, resize, settings, keyboard picker. */
+    /** The buttons and the centre in their one order: switch, star, emoji, centre, resize, settings. */
     fun assemble(row: LinearLayout, buttons: SideButtons, centre: View) {
         row.addView(buttons.switchLanguage)
         row.addView(buttons.star)
@@ -80,7 +111,6 @@ object TopRowParts {
         row.addView(centre)
         row.addView(buttons.resize)
         row.addView(buttons.gear)
-        row.addView(buttons.language)
     }
 
     /** The row of the user's saved strings, one button each. */

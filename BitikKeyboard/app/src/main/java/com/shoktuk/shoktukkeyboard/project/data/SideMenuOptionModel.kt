@@ -19,6 +19,7 @@ enum class SettingScreens(val id: String) {
     OtherAlphabets("otherAlphabets"),
     Suggestions("suggestions"),
     PersonalizedT9("personalizedT9"),
+    PersonalDictionary("personalDictionary"),
     Other("other"),
     Cloud("cloud");
 }

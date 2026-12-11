@@ -223,6 +223,7 @@ object WordSuggestionEngine {
     fun configure(context: Context, cyrillic: Boolean, zh: String = "j", ch: String = "ç", ng: String = "ñ", o: String = "ö", arabic: Boolean = false) {
         if (!configured) {
             LearnedWords.attach(context.applicationContext)
+            CustomWords.attach(context.applicationContext)
             diskCache = File(context.applicationContext.cacheDir, "shards")
             cacheTag = try {
                 val info = context.applicationContext.packageManager.getPackageInfo(context.packageName, 0)
@@ -287,7 +288,58 @@ object WordSuggestionEngine {
     fun completions(prefix: String, limit: Int = 40, neighbours: Set<Long> = emptySet()): List<Suggestion> {
         val result = rawCompletions(prefix, limit, neighbours)
         if (!configured || prefix.isEmpty()) return result
-        return applyLearned(result, prefix, if (cyrillic) prefix.lowercase() else fold(prefix.lowercase()), limit)
+        val lower = if (cyrillic) prefix.lowercase() else fold(prefix.lowercase())
+        return applyCustom(applyLearned(result, prefix, lower, limit), prefix, lower, limit)
+    }
+
+    /** Whether [word] starts with the [typed] letters (as the engine matches them, so q/k and the like count as the same). */
+    fun startsWithTyped(word: String, typed: String): Boolean {
+        val a = word.lowercase(); val b = typed.lowercase()
+        return if (cyrillic) a.startsWith(b) else fold(a).startsWith(fold(b))
+    }
+
+    /** Levenshtein distance of [a] and [b], or more than [max] as soon as it is clear it exceeds it. */
+    private fun editDistance(a: String, b: String, max: Int): Int {
+        if (kotlin.math.abs(a.length - b.length) > max) return max + 1
+        var prev = IntArray(b.length + 1) { it }
+        for (i in 1..a.length) {
+            val cur = IntArray(b.length + 1)
+            cur[0] = i
+            var rowMin = cur[0]
+            for (j in 1..b.length) {
+                cur[j] = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+                rowMin = minOf(rowMin, cur[j])
+            }
+            if (rowMin > max) return max + 1
+            prev = cur
+        }
+        return prev[b.length]
+    }
+
+    /** The user's own words that start with what is typed (a letter or two off is fine), ahead of everything else. */
+    private fun applyCustom(result: List<Suggestion>, prefix: String, lower: String, limit: Int): List<Suggestion> {
+        val custom = CustomWords.snapshot()
+        if (custom.isEmpty()) return result
+        val own = ArrayList<Suggestion>()
+        val near = ArrayList<Pair<Int, Suggestion>>()
+        // Typos count as in the built-in list: a word whose start differs from the typed letters by a letter or two (3+ letters typed).
+        val allowed = if (lower.length >= 6) 2 else if (lower.length >= 3) 1 else 0
+        for (w in custom) {
+            val key = if (cyrillic) w.lowercase() else fold(w.lowercase())
+            val shown = applyCase(prefix, w)
+            if (key.length > lower.length && key.startsWith(lower)) { own.add(Suggestion(shown, shown, shown)); continue }
+            if (allowed == 0 || key.length < lower.length - 1) continue
+            var best = allowed + 1
+            for (len in (lower.length - 1)..(lower.length + 1)) {
+                if (len < 1 || len > key.length) continue
+                best = minOf(best, editDistance(lower, key.substring(0, len), allowed))
+            }
+            if (best <= allowed && key != lower) near.add(best to Suggestion(shown, shown, shown))
+        }
+        own.addAll(near.sortedBy { it.first }.map { it.second }.take(2))
+        if (own.isEmpty()) return result
+        val seen = own.mapTo(HashSet()) { it.word }
+        return (own + result.filter { it.word !in seen }).take(limit)
     }
 
     private fun rawCompletions(prefix: String, limit: Int, neighbours: Set<Long>): List<Suggestion> {
@@ -484,6 +536,8 @@ object WordSuggestionEngine {
         if (!configured) return null
         val lower = if (cyrillic) typed.lowercase() else fold(typed.lowercase())
         val first = lower.firstOrNull() ?: return null
+        // The personal dictionary counts too (Cyrillic words, where the typed word is its own spelling).
+        if (cyrillic && CustomWords.snapshot().any { it.lowercase() == lower }) return lower
         for (letter in lettersFor(first) ?: return null) {
             val entries = shard(letter).entries
             var low = 0
@@ -495,6 +549,18 @@ object WordSuggestionEngine {
             if (low < entries.size && entries[low].key == lower) return entries[low].cyr
         }
         return null
+    }
+
+    /**
+     * A word was taken through a card (a suggestion, the Bitik spelling, or a reading): count its Cyrillic form as used
+     * when the dictionary (the built-in list or the personal one) knows it. [cyr] is Cyrillic, [typed] is what was typed
+     * on this keyboard, either of which may be unknown (null).
+     */
+    fun learnTaken(typed: String?, cyr: String? = null) {
+        if (!configured) return
+        val spelling = cyr?.let { c -> if (cyrillic) cyrillicSpelling(c) else c.takeIf { LearnedWords.normalized(it) != null } }
+            ?: typed?.takeIf { it.length >= 2 && it.all { c -> c.isLetter() } }?.let { cyrillicSpelling(it) }
+        spelling?.let { LearnedWords.learn(it) }
     }
 
     /** A word typed on the keyboard has been finished: count it as used once more. */

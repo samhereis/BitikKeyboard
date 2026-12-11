@@ -588,13 +588,9 @@ object BottomRowBuilder {
         var isLeftSide = isBitik || MyKeyboardService.current_writingSystem == WritingSystem.Arab
         var comma = if (isLeftSide) "⹁ " else ", "
         var comma_alt = if (isLeftSide) ", " else "⹁ "
-        var dot = if (isBitik) "· " else ". "
-        var dot_alt = if (isBitik) ". " else "· "
         // Every alphabet follows the usual order: comma left of space, dot right.
         val leftKey = comma
         val leftAlt = comma_alt
-        val rightKey = dot
-        val rightAlt = dot_alt
 
         val enterIcon = KeyboardTheme.enterIconFor(KeyboardTheme.enterAction(service.currentInputEditorInfo?.imeOptions ?: 0))
 
@@ -896,12 +892,24 @@ object BottomRowBuilder {
             bottomRow.addView(separatorKey)
         }
 
+        // The dot: hold it for the comma, or drag to the other common text symbols. Its hints show what it holds.
+        val dotChar = if (isBitik) "·" else "."
+        val commaChar = if (isLeftSide) "⹁" else ","
+        // The other dot (centred on Bitik, plain on the rest) is one drag away.
+        val otherDot = if (isBitik) "." else "·"
+        val textSymbols = listOf(commaChar, otherDot, "!", "?", ";", "'")
+        val dotKey = KeyEntry(
+            name = "dot",
+            lowercase = dotChar, lowerCaseRomanization = commaChar, lowerCaseRomanization_Alt = "?!", lowerCaseAlternates = textSymbols,
+            uppercase = dotChar, upperCaseRomanization = commaChar, upperCaseRomanization_Alt = "?!", upperCaseAlternates = textSymbols,
+        )
+        val dotWidth = (KeyboardTheme.getSystemButtonWidth(service) * PUNCTUATION_WIDTH).toInt()
         bottomRow.addView(
-            narrowPunctuation(SystemKeyBuilder.systemButton_Text(service, rightKey, buttonHeight, style = KeyboardTheme.getLetterButtonStyle_Normal(service), onClick = {
-                onKeyPressed?.invoke(service.currentInputConnection, rightKey, true)
-            }, onLongClick = {
-                onKeyPressed?.invoke(service.currentInputConnection, rightAlt, true)
-            }))
+            KeyView(
+                context = service, key = dotKey, isCaps = false, buttonHeight = buttonHeight, buttonWidth = dotWidth,
+                onKeyClick = { typed -> onKeyPressed?.invoke(service.currentInputConnection, if (typed == "'") typed else "$typed ", true) },
+                onLongPress = {}, alwaysShowHints = true, plainFont = true
+            )
         )
 
         returnView = SystemKeyBuilder.systemButton_Icon(

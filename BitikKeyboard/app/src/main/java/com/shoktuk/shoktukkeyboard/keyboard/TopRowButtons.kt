@@ -16,7 +16,7 @@ import androidx.core.graphics.toColorInt
 import com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme
 
 /**
- * The one builder for every button of the top row (language switch, ★, emoji, resize, settings, keyboard picker):
+ * The one builder for every button of the top row (language switch, ★, emoji, resize, settings):
  * the same size, the same tint and the same optical centring whether the glyph is text or an icon, and no key background.
  */
 object TopRowButtons {
@@ -52,6 +52,40 @@ object TopRowButtons {
                     FrameLayout.LayoutParams(size, size, android.view.Gravity.CENTER))
             }
         }
+
+    /**
+     * Auto Bitik, one tap from the top row: a plain icon while it is off, the same rotating rainbow ring the Bitik suggestion gets
+     * while it is on. Follows the setting whoever changes it (this button or the settings panel).
+     */
+    fun autoBitik(service: InputMethodService, buttonHeight: Int): View {
+        val glow = NewGlowDrawable().apply {
+            cornerRadius = 100f  // a circle on a square view
+            innerGlowWidth = 4f
+            innerGlowBlur = 14
+            refreshFilters()
+        }
+        val button = container(service, buttonHeight, null)
+        val ringSize = (glyphSize(buttonHeight) * 1.7f).toInt()
+        button.addView(View(service).apply { background = glow }, FrameLayout.LayoutParams(ringSize, ringSize, android.view.Gravity.CENTER))
+        val tinted = DrawableCompat.wrap(ContextCompat.getDrawable(service, com.shoktuk.shoktukkeyboard.R.drawable.ic_key_auto_bitik)!!).mutate()
+        DrawableCompat.setTint(tinted, tint(service))
+        val iconSize = glyphSize(buttonHeight).toInt()
+        button.addView(ImageView(service).apply { setImageDrawable(tinted) }, FrameLayout.LayoutParams(iconSize, iconSize, android.view.Gravity.CENTER))
+
+        fun sync(animate: Boolean) {
+            if (MyKeyboardService.isAutoBitik) {
+                glow.startRotating()
+                if (animate) glow.animateAlpha(1f, 400L, null) else glow.setVisibleAlpha(1f)
+            } else if (animate) glow.animateAlpha(0f, 400L) { glow.stopRotating() } else { glow.setVisibleAlpha(0f); glow.stopRotating() }
+        }
+        sync(false)
+        onBitikModeChanged.addListener { button.post { sync(true) } }
+        button.setOnClickListener {
+            MyKeyboardService.isAutoBitik = !MyKeyboardService.isAutoBitik
+            onBitikModeChanged.invoke(MyKeyboardService.isAutoBitik)
+        }
+        return button
+    }
 
     class GlyphView(context: android.content.Context, private val label: String, sizePx: Float, color: Int, face: Typeface) : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = sizePx; this.color = color; typeface = face }

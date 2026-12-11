@@ -40,7 +40,11 @@ class KeyView(
     private val buttonHeight: Int,
     private val buttonWidth: Int,
     private val onKeyClick: (String) -> Unit,
-    private val onLongPress: (String?) -> Unit
+    private val onLongPress: (String?) -> Unit,
+    /** Show the key's hints even when letter transcription is off (the dot key's "?!" and ","). */
+    private val alwaysShowHints: Boolean = false,
+    /** Keep the default font on Bitik keyboards (punctuation keys are not tamgas). */
+    private val plainFont: Boolean = false
 ) : FrameLayout(context) {
 
     private val handler = Handler(Looper.getMainLooper())
@@ -167,7 +171,7 @@ class KeyView(
             text = getCurrentMainText()?.markDisplay()
             setTextColor(style.textColor.toColorInt())
             setTextSize(TypedValue.COMPLEX_UNIT_PX, mainPx)
-            typeface = if (MyKeyboardService.current_writingSystem == WritingSystem.Bitik) KeyboardTheme.bitikTypeface(context) else if (isOldUyghur()) KeyboardTheme.oldUyghurTypeface(context) else null
+            typeface = if (MyKeyboardService.current_writingSystem == WritingSystem.Bitik && !plainFont) KeyboardTheme.bitikTypeface(context) else if (isOldUyghur()) KeyboardTheme.oldUyghurTypeface(context) else null
             maxLines = 1
             ellipsize = null
             includeFontPadding = false
@@ -238,7 +242,7 @@ class KeyView(
             )
         }
 
-        if (!MyKeyboardService.showLetterTranscription) {
+        if (!MyKeyboardService.showLetterTranscription && !alwaysShowHints) {
             subText_top.text = ""
             subText_bottom.text = ""
             mainText.setTextSize(TypedValue.COMPLEX_UNIT_SP, mainTextSize)
@@ -502,7 +506,7 @@ class KeyView(
                     gravity = Gravity.CENTER
                     addView(TextView(context).apply {
                         text = items[index].markDisplay()
-                        typeface = if (MyKeyboardService.current_writingSystem == WritingSystem.Bitik) (KeyboardTheme.bitikTypeface(context) ?: KeyboardTheme.zamanchakTypeface(context)) else if (isOldUyghur()) KeyboardTheme.oldUyghurTypeface(context) else null
+                        typeface = if (MyKeyboardService.current_writingSystem == WritingSystem.Bitik && !plainFont) (KeyboardTheme.bitikTypeface(context) ?: KeyboardTheme.zamanchakTypeface(context)) else if (isOldUyghur()) KeyboardTheme.oldUyghurTypeface(context) else null
                         gravity = Gravity.CENTER
                         setTextColor(backdrop.textColor.toColorInt())
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, style.textSizeSp)

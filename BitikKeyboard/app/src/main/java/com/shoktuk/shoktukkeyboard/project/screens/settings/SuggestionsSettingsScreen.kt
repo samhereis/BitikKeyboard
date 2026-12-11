@@ -44,7 +44,7 @@ import com.shoktuk.shoktukkeyboard.project.systems.localization.Loc_Settings
 
 /** The T9 page, laid out like the other settings pages: a bordered card per topic, each setting a bordered switch row. */
 @Composable
-fun SuggestionsSettingsScreen(onOpenLearnedWords: (() -> Unit)? = null) {
+fun SuggestionsSettingsScreen(onOpenLearnedWords: (() -> Unit)? = null, onOpenDictionary: (() -> Unit)? = null) {
     val context = LocalContext.current
     Column(
         Modifier
@@ -61,6 +61,16 @@ fun SuggestionsSettingsScreen(onOpenLearnedWords: (() -> Unit)? = null) {
                 onSelect = { personalize = it; context.personalizeT9 = it },
                 extraContent = {
                     Text(Loc_Settings.personalizeT9Note.localizedTitle(context), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (onOpenDictionary != null) {
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(Loc_Settings.personalDictionary.localizedTitle(context), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                            FilledTonalButton(onClick = onOpenDictionary, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+                                Text(Loc_Settings.personalDictionary.localizedTitle(context), style = MaterialTheme.typography.titleMedium)
+                                Spacer(Modifier.width(6.dp))
+                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(20.dp))
+                            }
+                        }
+                    }
                     if (onOpenLearnedWords != null) {
                         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(Loc_Settings.personalizedT9.localizedTitle(context), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)

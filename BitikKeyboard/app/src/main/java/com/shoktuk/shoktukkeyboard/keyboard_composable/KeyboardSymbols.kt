@@ -3,8 +3,8 @@ package com.shoktuk.shoktukkeyboard.keyboard
 object KeyboardSymbols {
     val row1: List<KeyboardKey> = listOf(
         KeyboardKey(name = "1", lowercase = "1", lowerCaseRomanization = "|", lowerCaseHold = "|", backgroundColorIndexLowercase = 5, uppercase = "1", upperCaseRomanization = "|", upperCaseHold = "|", backgroundColorIndexUppercase = 5),
-        KeyboardKey(name = "2", lowercase = "2", lowerCaseRomanization = "#", lowerCaseHold = "#", backgroundColorIndexLowercase = 5, uppercase = "2", upperCaseRomanization = "#", upperCaseHold = "#", backgroundColorIndexUppercase = 5),
-        KeyboardKey(name = "3", lowercase = "3", lowerCaseRomanization = "@", lowerCaseHold = "@", backgroundColorIndexLowercase = 5, uppercase = "3", upperCaseRomanization = "$", upperCaseHold = "$", backgroundColorIndexUppercase = 5),
+        KeyboardKey(name = "2", lowercase = "2", lowerCaseRomanization = "@", lowerCaseHold = "@", backgroundColorIndexLowercase = 5, uppercase = "2", upperCaseRomanization = "@", upperCaseHold = "@", backgroundColorIndexUppercase = 5),
+        KeyboardKey(name = "3", lowercase = "3", lowerCaseRomanization = "#", lowerCaseHold = "#", backgroundColorIndexLowercase = 5, uppercase = "3", upperCaseRomanization = "#", upperCaseHold = "#", backgroundColorIndexUppercase = 5),
         KeyboardKey(name = "4", lowercase = "4", lowerCaseRomanization = "%", lowerCaseHold = "%", backgroundColorIndexLowercase = 5, uppercase = "4", upperCaseRomanization = "%", upperCaseHold = "%", backgroundColorIndexUppercase = 5),
         KeyboardKey(name = "5", lowercase = "5", lowerCaseRomanization = "&", lowerCaseHold = "&", backgroundColorIndexLowercase = 5, uppercase = "5", upperCaseRomanization = "&", upperCaseHold = "&", backgroundColorIndexUppercase = 5),
         KeyboardKey(name = "6", lowercase = "6", lowerCaseRomanization = "*", lowerCaseHold = "*", backgroundColorIndexLowercase = 5, uppercase = "6", upperCaseRomanization = "*", upperCaseHold = "*", backgroundColorIndexUppercase = 5),

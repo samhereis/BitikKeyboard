@@ -73,6 +73,12 @@ open class MyKeyboardService : InputMethodService() {
 
         var isCaps: Boolean = false
         var isAutoWriteBitikMode: Boolean = false
+        /** The Bitik keyboard's own switch: replace each finished Bitik word with its Latin / Cyrillic reading. */
+        var isAutoReadBitikMode: Boolean = false
+        /** The switch of the keyboard in use (the top-row button): Auto Bitik on the alphabets, auto reading on the Bitik keyboard. */
+        var isAutoBitik: Boolean
+            get() = if (current_writingSystem == WritingSystem.Bitik) isAutoReadBitikMode else isAutoWriteBitikMode
+            set(value) { if (current_writingSystem == WritingSystem.Bitik) isAutoReadBitikMode = value else isAutoWriteBitikMode = value }
 
         /** False while the field is a password, e-mail, web address, number or other field where suggestions must not show or be learned. */
         var fieldAllowsSuggestions: Boolean = true
@@ -771,7 +777,13 @@ open class MyKeyboardService : InputMethodService() {
             if (token.length >= 2 && token.all { it.isLetter() }) com.shoktuk.shoktukkeyboard.suggestions.SuggestionWorker.background { com.shoktuk.shoktukkeyboard.suggestions.WordSuggestionEngine.learnTyped(token) }
         }
 
-        if (isAutoWriteBitikMode && isSys) {
+        if (current_writingSystem == WritingSystem.Bitik && isAutoReadBitikMode && isSys && BitikTopRow.transcriber != null) {
+            // Auto reading: the finished Bitik word is replaced by its Latin / Cyrillic reading, the Bitik punctuation by the usual one.
+            val raw = LastWord.readBitik(ic, BitikTopRow.transcriber!!)
+            val reading = BitikSuggestionStrip.readingText(context, InputText_Transcribed, text_Original.dropLast(raw.length))
+            toPasteAfter = toPasteAfter.replace("⁚", " ").replace("⸮", "?").replace("·", ".").replace("⹁", ",").replace("  ", " ")
+            replaceWord(ic, raw.length, reading + toPasteAfter)
+        } else if (isAutoWriteBitikMode && isSys && current_writingSystem != WritingSystem.Bitik) {
             toPasteAfter = toPasteAfter.replace("  ", " ").replace("?", "⸮ ").replace("!", "! ").let { if (afterDigit) it else it.replace(".", "·").replace(",", "⹁") }
 
             if (toPasteAfter == " ") {

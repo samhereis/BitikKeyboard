@@ -84,6 +84,7 @@ import com.shoktuk.shoktukkeyboard.project.screens.settings.MainSettingsScreen
 import com.shoktuk.shoktukkeyboard.project.screens.settings.OtherAlphabetsSettingsScreen
 import com.shoktuk.shoktukkeyboard.project.screens.settings.SuggestionsSettingsScreen
 import com.shoktuk.shoktukkeyboard.project.screens.settings.PersonalizedT9Screen
+import com.shoktuk.shoktukkeyboard.project.screens.settings.PersonalDictionaryScreen
 import com.shoktuk.shoktukkeyboard.project.screens.settings.OtherSettingsScreen
 import com.shoktuk.shoktukkeyboard.project.screens.settings.SavedStringsScreen
 import com.shoktuk.shoktukkeyboard.project.screens.settings.SettingsScreen
@@ -370,7 +371,8 @@ fun SideMenuView(
                 composable(SettingScreens.MainSettings.id) { MainSettingsScreen() }
                 composable(SettingScreens.Appearance.id) { AppearanceSettingsScreen() }
                 composable(SettingScreens.OtherAlphabets.id) { OtherAlphabetsSettingsScreen() }
-                composable(SettingScreens.Suggestions.id) { SuggestionsSettingsScreen(onOpenLearnedWords = { navController.navigate(SettingScreens.PersonalizedT9.id) }) }
+                composable(SettingScreens.Suggestions.id) { SuggestionsSettingsScreen(onOpenLearnedWords = { navController.navigate(SettingScreens.PersonalizedT9.id) }, onOpenDictionary = { navController.navigate(SettingScreens.PersonalDictionary.id) }) }
+                composable(SettingScreens.PersonalDictionary.id) { PersonalDictionaryScreen() }
                 composable(SettingScreens.PersonalizedT9.id) { PersonalizedT9Screen() }
                 composable(SettingScreens.Other.id) {
                     OtherSettingsScreen(

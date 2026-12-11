@@ -13,6 +13,29 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Slider
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalLayoutDirection
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+import com.shoktuk.shoktukkeyboard.suggestions.ScriptConverter
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -67,8 +90,9 @@ import com.shoktuk.shoktukkeyboard.project.systems.localization.Loc_Settings
 private val oldUyghurRuns = Regex("""[\x{10F70}-\x{10F89}]+""")
 private val oldUyghurTypeface = SpanStyle(fontFamily = FontFamily(Font(R.font.noto_serif_old_uyghur)))
 private val testKeyboardFontFallback = VisualTransformation { input ->
+    // The Bitik comma (U+2E41) is in neither of the fonts, so it would show as nothing: draw it as the ordinary comma (same length, the text stays as typed).
     val styled = buildAnnotatedString {
-        append(input)
+        append(input.text.replace('\u2E41', ','))
         oldUyghurRuns.findAll(input.text).forEach { run ->
             addStyle(oldUyghurTypeface, run.range.first, run.range.last + 1)
         }
@@ -76,55 +100,150 @@ private val testKeyboardFontFallback = VisualTransformation { input ->
     TransformedText(styled, OffsetMapping.Identity)
 }
 
+/** One slider squeezed into a single line: label (with the standard value beside it), slider with a mark at the standard value, value (tap it to put the standard back). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CompactSlider(label: String, value: Int, range: ClosedFloatingPointRange<Float>, default: Int, onChange: (Int) -> Unit) {
+    val markColor = MaterialTheme.colorScheme.primary
+    Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.width(150.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            Text("  ·  $default", fontSize = 11.sp, color = MaterialTheme.colorScheme.outline, maxLines = 1)
+        }
+        Box(Modifier.weight(1f)) {
+            Slider(value = value.toFloat(), onValueChange = { onChange(it.roundToInt()) }, valueRange = range, thumb = { SliderDefaults.TickSize })
+            Canvas(Modifier.matchParentSize()) {
+                val fraction = (default - range.start) / (range.endInclusive - range.start)
+                val x = fraction.coerceIn(0f, 1f) * size.width
+                drawLine(markColor, Offset(x, size.height * 0.2f), Offset(x, size.height * 0.8f), strokeWidth = 2.dp.toPx())
+            }
+        }
+        Text(
+            value.toString(), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End,
+            modifier = Modifier.width(40.dp).clickable { onChange(default) }
+        )
+    }
+}
+
+/** One result row: the script's name above, the text below (hold to select, tap to copy). */
+@Composable
+private fun ResultRow(label: String, text: String, font: FontFamily?, rtl: Boolean = false) {
+    val clipboard = LocalClipboardManager.current
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f))
+            .clickable(enabled = text.isNotEmpty()) { clipboard.setText(AnnotatedString(text)) }.padding(horizontal = 10.dp, vertical = 6.dp)
+    ) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        CompositionLocalProvider(LocalLayoutDirection provides (if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr)) {
+            Text(
+                text.ifEmpty { " " }, fontFamily = font, fontSize = 20.sp, modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Start,
+            )
+        }
+    }
+}
+
+/** A row where a letter with two readings shows both, one above the other (the same two floors as the keyboard's reading card). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FloorsRow(label: String, main: String, alt: String) {
+    val clipboard = LocalClipboardManager.current
+    val size = 20.sp
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f))
+            .clickable(enabled = main.isNotEmpty()) { clipboard.setText(AnnotatedString(main)) }.padding(horizontal = 10.dp, vertical = 6.dp)
+    ) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (main.isEmpty()) { Text(" ", fontSize = size); return@Column }
+        val altText = if (alt.length == main.length) alt else main
+        // Lines, then words (a word never breaks in the middle), then letters.
+        var index = 0
+        for (line in main.split("\n")) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                for (word in line.split(" ")) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        for ((i, letter) in word.withIndex()) {
+                            val other = altText[index + i]
+                            if (other == letter) Text(letter.toString(), fontSize = size)
+                            else Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(other.toString(), fontSize = size / 2, lineHeight = size / 2)
+                                Text(letter.toString(), fontSize = size / 2, lineHeight = size / 2)
+                            }
+                        }
+                    }
+                    index += word.length + 1
+                }
+            }
+            // `index` already stepped over the line's trailing separator (the space after the last word stands for the new line).
+        }
+    }
+}
+
+/** A text transcriptor: whatever is typed (in any script) is shown in Bitik on top, then Latin, Arabic and Cyrillic below. */
 @Composable
 fun TestKeyboard_Screen() {
     val context = LocalContext.current
 
-    var text by remember { mutableStateOf(com.shoktuk.shoktukkeyboard.MainActivity.screenshotText ?: "𐰖𐰁𐰕𐰃𐰯 𐰛𐰇𐰼𐰈𐰭𐰈𐰕 ") }
+    var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(com.shoktuk.shoktukkeyboard.MainActivity.screenshotText ?: "")) }
+    val text = field.text
     var buttonHeight by remember(com.shoktuk.shoktukkeyboard.project.data.ResizeSync.tick) { mutableStateOf(context.keyboardHeightSetting) }
     var bottomOffset by remember(com.shoktuk.shoktukkeyboard.project.data.ResizeSync.tick) { mutableStateOf(context.bottomOffset) }
+    var result by remember { mutableStateOf(ScriptConverter.Result("", "", "", "")) }
 
-    LocalFocusManager.current
+    // The conversion runs off the main thread, a moment after the last key.
+    LaunchedEffect(text) {
+        delay(120)
+        result = withContext(Dispatchers.Default) { ScriptConverter.convert(context, text) }
+    }
 
-    Box(
+    val zamanchak = remember { FontFamily(Font(R.font.zamanchak)) }
+
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 10.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        CompactSlider(Loc_Settings.buttonHeight.localizedTitle(context), buttonHeight, 30f..230f, com.shoktuk.shoktukkeyboard.project.data.SettingsManager.DEFAULT_KEYBOARD_HEIGHT_SETTING) {
+            buttonHeight = it
+            context.keyboardHeightSetting = buttonHeight
+            onSettingChanged.invokeDebounced()
+        }
+        CompactSlider(Loc_Settings.bottomOffset.localizedTitle(context), bottomOffset, -200f..200f, com.shoktuk.shoktukkeyboard.project.data.SettingsManager.DEFAULT_BOTTOM_OFFSET) {
+            bottomOffset = it
+            context.bottomOffset = bottomOffset
+            onSettingChanged.invokeDebounced()
+        }
 
+        // The input is the Bitik row itself: whatever is typed turns into Bitik word by word.
         Column(
-            modifier = Modifier.align(Alignment.TopCenter)
+            Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                .border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 6.dp)
         ) {
-            SliderSetting(
-                modifier = Modifier.padding(bottom = 15.dp), label = Loc_Settings.buttonHeight.localizedTitle(context), value = buttonHeight, valueRange = 30f..230f, defaultValue = com.shoktuk.shoktukkeyboard.project.data.SettingsManager.DEFAULT_KEYBOARD_HEIGHT_SETTING, onValueChange = {
-                    buttonHeight = it
-                    context.keyboardHeightSetting = buttonHeight
-                    onSettingChanged.invokeDebounced()
-                })
-
-            SliderSetting(
-                modifier = Modifier.padding(bottom = 15.dp), label = Loc_Settings.bottomOffset.localizedTitle(context), value = bottomOffset, valueRange = -200f..200f, defaultValue = com.shoktuk.shoktukkeyboard.project.data.SettingsManager.DEFAULT_BOTTOM_OFFSET, onValueChange = {
-                    bottomOffset = it
-                    context.bottomOffset = bottomOffset
-                    onSettingChanged.invokeDebounced()
-                })
-
-            TextField(
-                value = text,
-                onValueChange = { newValue -> text = newValue },
+            Text("Bitik", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            androidx.compose.foundation.text.BasicTextField(
+                value = field,
+                onValueChange = { newValue ->
+                    val normalized = ScriptConverter.bitikNormalized(context, newValue.text)
+                    // A word that turned into Bitik changes the text's length: the cursor goes to the end, where the typing is.
+                    field = if (normalized == newValue.text) newValue
+                    else androidx.compose.ui.text.input.TextFieldValue(normalized, androidx.compose.ui.text.TextRange(normalized.length))
+                },
                 visualTransformation = testKeyboardFontFallback,
                 textStyle = LocalTextStyle.current.copy(
-                    fontFamily = FontFamily(Font(R.font.zamanchak)),
-                    // The first strong letter decides: Bitik and Arabic text runs from the right and sits at the right edge, Latin and Cyrillic from the left.
+                    fontFamily = zamanchak, fontSize = 22.sp, color = MaterialTheme.colorScheme.onSurface,
                     textDirection = androidx.compose.ui.text.style.TextDirection.Content
                 ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(250.dp)
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 90.dp, max = 140.dp)
             )
         }
 
+        FloorsRow("Latin", result.latin, result.latinAlt)
+        ResultRow("العربية", result.arabic, null, rtl = true)
+        FloorsRow("Кирилл", result.cyrillic, result.cyrillicAlt)
     }
 }
 

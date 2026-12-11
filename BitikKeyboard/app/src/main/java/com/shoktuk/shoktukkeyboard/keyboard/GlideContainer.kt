@@ -62,7 +62,8 @@ class GlideContainer(context: Context, private val isMainLetters: Boolean) : Lin
         fun walk(v: View) {
             if (v is KeyView) {
                 val lower = v.key.lowercase
-                if (lower.isNotEmpty() && lower.codePointCount(0, lower.length) == 1 && v.width > 0) {
+                // Only letter keys take part: not the dot, the comma or any other symbol key.
+                if (lower.isNotEmpty() && lower.codePointCount(0, lower.length) == 1 && Character.isLetter(lower.codePointAt(0)) && v.width > 0) {
                     v.getLocationOnScreen(loc)
                     out[lower] = PointF(loc[0] + v.width / 2f, loc[1] + v.height / 2f)
                 }
