@@ -17,11 +17,11 @@ object KeyboardLetters_Latin {
             lowercase = "ş",
             buttonType_lowerCase = 5,
             lowerCaseRomanization = "w",
-            lowerCaseAlternates = listOf("w", "š"),
+            lowerCaseAlternates = listOf("w", "š", "ʃ"),
             uppercase = "Ş",
             buttonType_uppercase = 5,
             upperCaseRomanization = "W",
-            upperCaseAlternates = listOf("W", "Š")
+            upperCaseAlternates = listOf("W", "Š", "Ʃ")
         ),
         KeyEntry(
             name = "row1_2",

@@ -36,10 +36,10 @@ object KeyboardLetters_Latin_Full {
                 name = "row2_9",
                 lowercase = "ş",
                 buttonType_lowerCase = 5,
-                lowerCaseAlternates = listOf("š"),
+                lowerCaseAlternates = listOf("š", "ʃ"),
                 uppercase = "Ş",
                 buttonType_uppercase = 5,
-                upperCaseAlternates = listOf("Š")
+                upperCaseAlternates = listOf("Š", "Ʃ")
             ),
             KeyEntry(
                 name = "row3_1",
