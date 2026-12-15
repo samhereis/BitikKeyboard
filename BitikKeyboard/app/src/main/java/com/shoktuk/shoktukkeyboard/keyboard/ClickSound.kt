@@ -1,5 +1,6 @@
 package com.shoktuk.shoktukkeyboard.keyboard;
 
+import Haptics
 import android.view.HapticFeedbackConstants
 import android.view.SoundEffectConstants
 import android.view.View
@@ -7,9 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.sounds
-import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.vibrations
 import com.shoktuk.shoktukkeyboard.project.data.Sounds
-import com.shoktuk.shoktukkeyboard.project.data.Vibrations
 
 object ClickSounds {
     fun click(view: View) {
@@ -49,9 +48,7 @@ fun rememberKeyFeedback(): () -> Unit {
             if (ctx.sounds == Sounds.On) {
                 view.playSoundEffect(SoundEffectConstants.CLICK)
             }
-            if (ctx.vibrations == Vibrations.On) {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            }
+            Haptics.vibrate(ctx, HapticFeedbackConstants.KEYBOARD_TAP)
         }
     }
 }

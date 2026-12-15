@@ -610,7 +610,7 @@ object BottomRowBuilder {
 
         var returnView = SystemKeyBuilder.systemButton_Text(service, if (mode == KeyboardMode.Main) "⓬😀" else "🅰😀", buttonHeight, onClick = {
             try {
-                if (MyKeyboardService.context.vibrations == Vibrations.On) {
+                if (MyKeyboardService.context.vibrations != Vibrations.Off) {
                     Haptics.perform(bottomRow, HapticFeedbackConstants.KEYBOARD_TAP)
                 }
             } catch (e: Exception) {

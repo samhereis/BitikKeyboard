@@ -248,7 +248,7 @@ object SystemKeyBuilder {
     private fun wireShift(root: View, onCapsChange: (Boolean) -> Unit) {
         root.setOnClickListener {
             try {
-                if (MyKeyboardService.context.vibrations == Vibrations.On) {
+                if (MyKeyboardService.context.vibrations != Vibrations.Off) {
                     Haptics.perform(root, HapticFeedbackConstants.KEYBOARD_TAP)
                 }
             } catch (e: Exception) {
@@ -278,7 +278,7 @@ object SystemKeyBuilder {
                 MyKeyboardService.deleteHeld = true
                 performDelete(service)
                 try {
-                    if (MyKeyboardService.context.vibrations == Vibrations.On) {
+                    if (MyKeyboardService.context.vibrations != Vibrations.Off) {
                         Haptics.perform(root, HapticFeedbackConstants.KEYBOARD_TAP)
                     }
                 } catch (e: Exception) {
@@ -291,7 +291,7 @@ object SystemKeyBuilder {
             when (e.action) {
                 MotionEvent.ACTION_DOWN -> {
                     try {
-                        if (MyKeyboardService.context.vibrations == Vibrations.On) {
+                        if (MyKeyboardService.context.vibrations != Vibrations.Off) {
                             Haptics.perform(root, HapticFeedbackConstants.KEYBOARD_TAP)
                         }
                     } catch (e: Exception) {

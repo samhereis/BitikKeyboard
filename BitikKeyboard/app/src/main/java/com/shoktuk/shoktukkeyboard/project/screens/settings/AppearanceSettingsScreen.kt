@@ -97,6 +97,7 @@ import com.shoktuk.shoktukkeyboard.project.data.WritingSystem
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.textTranscription
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.vibrations
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.sounds
+import Haptics
 import com.shoktuk.shoktukkeyboard.project.data.Sounds
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.wordSeparator
 import com.shoktuk.shoktukkeyboard.project.data.TextTranscription
@@ -188,11 +189,17 @@ fun AppearanceSettingsScreen() {
                     }
                 )
 
-                EnumSwitchSetting(
-                    label = Loc_Settings.vibration.localizedTitle(LocalContext.current), selected = vibrations, optionOn = Vibrations.On, optionOff = Vibrations.Off, onSelect = {
-                        context.vibrations = if (it == Vibrations.On) Vibrations.On else Vibrations.Off
-                        vibrations = context.vibrations
-                    }, modifier = Modifier.fillMaxWidth()
+                CenteredDropdownPopup(
+                    label = Loc_Settings.vibration.localizedTitle(LocalContext.current),
+                    options = Vibrations.entries,
+                    selected = vibrations,
+                    onSelect = { choice ->
+                        vibrations = choice
+                        context.vibrations = choice
+                        Haptics.play(context, choice)  // lets the user feel the strength just picked
+                    },
+                    optionLabel = { it.id.localized("settings", context) },
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 // Sound and vibration are separate settings, as on iOS.

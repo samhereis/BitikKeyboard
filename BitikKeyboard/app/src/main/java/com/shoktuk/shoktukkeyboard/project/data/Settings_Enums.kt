@@ -195,8 +195,9 @@ enum class Kirilisa_Status(val id: String) {
     }
 }
 
+/** Key-tap vibration: off or one of three strengths (like iOS №1–№3). `On` is the first strength: it keeps the value saved by older versions. */
 enum class Vibrations(val id: String) {
-    Off("Өчүк"), On("Жанык");
+    Off("setting_off"), On("№1"), Second("№2"), Third("№3");
 
     companion object {
         const val KEY = "Vibrations"
