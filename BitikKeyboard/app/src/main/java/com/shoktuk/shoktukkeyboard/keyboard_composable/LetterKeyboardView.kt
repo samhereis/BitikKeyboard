@@ -20,6 +20,7 @@ fun LetterKeyboardView(
     onShiftLongPress: () -> Unit = {}
 ) {
     val keyWidth = KeyboardStyle.keyWidth()
+    val gapShrink = letterGapShrink()
 
     FixedKeyboardRow(keys = row1, keyWidth = keyWidth, onKeyPress = onKeyPress, isShiftEnabled = isShiftEnabled)
     FixedKeyboardRow(keys = row2, keyWidth = keyWidth, onKeyPress = onKeyPress, isShiftEnabled = isShiftEnabled)
@@ -59,9 +60,9 @@ fun LetterKeyboardView(
                 modifier = if (fills) Modifier.weight(1f) else Modifier,
                 key = key,
                 isSystem = false,
-                width = if (fills) null else keyWidth - LetterGapShrink * 2 + 0.33.dp,
-                sidePaddingLeft = KeyboardStyle.keySidePadding + LetterGapShrink,
-                sidePaddingRight = KeyboardStyle.keySidePadding + LetterGapShrink,
+                width = if (fills) null else keyWidth - gapShrink * 2 + 0.33.dp,
+                sidePaddingLeft = KeyboardStyle.keySidePadding + gapShrink,
+                sidePaddingRight = KeyboardStyle.keySidePadding + gapShrink,
                 backgroundColorIndex = if (isShiftEnabled.value) key.backgroundColorIndexUppercase ?: 1 else key.backgroundColorIndexLowercase ?: 1,
                 previewOnTap = true,
                 isShiftEnabled = isShiftEnabled,
@@ -96,6 +97,7 @@ fun FixedKeyboardRow(
     onKeyPress: (String) -> Unit,
     isShiftEnabled: MutableState<Boolean>
 ) {
+    val gapShrink = letterGapShrink()
     Row(
         modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center
     ) {
@@ -104,9 +106,9 @@ fun FixedKeyboardRow(
             KeyButton(
                 key = key,
                 isSystem = false,
-                width = keyWidth - LetterGapShrink * 2 + 0.33.dp,
-                sidePaddingLeft = KeyboardStyle.keySidePadding + LetterGapShrink,
-                sidePaddingRight = KeyboardStyle.keySidePadding + LetterGapShrink,
+                width = keyWidth - gapShrink * 2 + 0.33.dp,
+                sidePaddingLeft = KeyboardStyle.keySidePadding + gapShrink,
+                sidePaddingRight = KeyboardStyle.keySidePadding + gapShrink,
                 backgroundColorIndex = if (isShiftEnabled.value) key.backgroundColorIndexUppercase ?: 1 else key.backgroundColorIndexLowercase ?: 1,
                 previewOnTap = true,
                 isShiftEnabled = isShiftEnabled,
@@ -123,5 +125,9 @@ fun FixedKeyboardRow(
     }
 }
 
-/** The old keyboard's letter keys are ~2.3dp narrower with that much more gap between them (same pitch): each side takes 1.15dp from the key. */
-private val LetterGapShrink = 1.0.dp
+
+
+
+/** The old keyboard's gap between letter keys: 6dp on a ten-key row, 4dp on an eleven-key row (same pitch, so the keys take the rest). Each side gives/takes this much. */
+@Composable
+private fun letterGapShrink(): Dp = if (KeyboardViewControllerBase.maxRowElementsCount - 1.25 >= 11) 0.dp else 1.0.dp

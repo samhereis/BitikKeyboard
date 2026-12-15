@@ -46,7 +46,7 @@ object KeyboardStyle {
     val rowSpacingDp: Dp = 0.dp
     val keyTopPadding: Dp = 6.dp
     val keySidePadding: Dp = 2.dp
-    val buttonCornerRadius: Dp = 9.dp
+    val buttonCornerRadius: Dp = 10.dp
     val buttonFont: TextStyle = TextStyle(fontSize = 20.sp)
 
     @Composable
@@ -85,7 +85,10 @@ object KeyboardStyle {
     fun keyWidth(): Dp {
         val cfg = LocalConfiguration.current
         val w = cfg.screenWidthDp.dp
-        return w / KeyboardViewControllerBase.maxRowElementsCount.toFloat()
+        // The old keyboard's key pitch is the screen over the most keys a row holds (a pixel less on a ten-key row);
+        // each Compose key adds ~4.33dp of padding and spacing around its width.
+        val keys = (KeyboardViewControllerBase.maxRowElementsCount - 1.25).toFloat()
+        return w / keys - (if (keys == 10f) 0.33.dp else 0.dp) - 4.33.dp
     }
 
     // Sync with the old solution: resolve the exact same palette used by the

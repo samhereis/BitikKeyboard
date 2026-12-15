@@ -61,10 +61,12 @@ fun BottomRowView(
     val screenDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.toFloat()
     val unit = screenDp / 10f
     val gap = screenDp * 0.0095f
-    val switchWidth = (unit * 1.49f - gap).dp
+    // Bitik's bottom row has the word separator key too: the old keyboard makes its outer keys 23px (~7.7dp) narrower there.
+    val bitikTrim = if (KeyboardViewControllerBase.writingSystemState.value == WritingSystem.Bitik) 7.67f else 0f
+    val switchWidth = (unit * 1.49f - gap - bitikTrim).dp
     val punctWidth = 35.dp   // measured on the old keyboard: 105 px wide on a 3x screen
     val extraGap = 2.dp      // the old gaps between the keys are ~2dp wider than the Compose key padding alone gives
-    val enterWidth = (unit * 1.47f - gap + 1f).dp
+    val enterWidth = (unit * 1.47f - gap + 1f - bitikTrim).dp
     val ctx = LocalContext.current
 
     val keyboardMode = KeyboardViewControllerBase.keyboardModeState.value
