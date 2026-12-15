@@ -124,6 +124,9 @@ class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
         val suggestionTick = mutableStateOf(0)
         fun refreshKeyHeight() { keyHeightPx.value = com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.getButtonHeight() }
         val bottomPaddingState = mutableStateOf(0)
+        /** How the Compose top bar hears that the suggestion strips are empty or not (installed into the shared strips while this keyboard is the active one). */
+        var alphabetHook: ((Boolean) -> Unit)? = null
+        var stripHook: ((Boolean) -> Unit)? = null
         var maxRowElementsCount: Double = 10.5
         var autoDisableShift: Boolean = false
     }
@@ -217,6 +220,9 @@ class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        // The suggestion strips are shared singletons: take their hooks back from the old keyboard (same process).
+        alphabetHook?.let { AlphabetTopRow.onButtonsVisible = it }
+        stripHook?.let { BitikSuggestionStrip.onEmptyChanged = it }
         refreshKeyHeight()
         imeActionState.value = com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.enterAction(info?.imeOptions ?: 0)
         TypingRules.fieldAllowsSuggestions = TypingRules.allowsSuggestions(info)

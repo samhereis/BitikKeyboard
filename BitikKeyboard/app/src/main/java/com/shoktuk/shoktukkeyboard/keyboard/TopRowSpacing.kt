@@ -15,7 +15,6 @@ object TopRowSpacing {
     /**
      * @param centre the slot that sits among the buttons (a child of [row]).
      * @param content the view whose children are the slot's content; it counts as empty when it has no child, or only blank text.
-     * @param forceActive true while the slot must stay (e.g. the Auto Bitik glow is drawn on it).
      * @return a function that re-evaluates the layout, for changes [content]'s children don't show (the glow turning on or off).
      */
     /** True when [view] draws something: non-blank text, an image, or a descendant that does. */
@@ -29,7 +28,7 @@ object TopRowSpacing {
     /** Gboard-style top row: the buttons keep their glyphs but lose their key background. */
     fun flatten(vararg buttons: View) = buttons.forEach { it.background = null }
 
-    fun spreadEvenly(row: LinearLayout, centre: View, content: ViewGroup, forceActive: () -> Boolean = { false }): () -> Unit {
+    fun spreadEvenly(row: LinearLayout, centre: View, content: ViewGroup): () -> Unit {
         val items = (0 until row.childCount).map { row.getChildAt(it) }
         val centreIndex = items.indexOf(centre)
         if (centreIndex < 0) return {}
@@ -43,10 +42,8 @@ object TopRowSpacing {
         }
         gaps.add(spacer().also { row.addView(it) })
 
-        fun hasContent(): Boolean {
-            if (forceActive()) return true
-            return shows(content)
-        }
+        // The slot only exists while it has something to show (and then the side buttons are hidden): the buttons are never split into two groups.
+        fun hasContent(): Boolean = shows(content)
 
         fun apply() {
             val active = hasContent()

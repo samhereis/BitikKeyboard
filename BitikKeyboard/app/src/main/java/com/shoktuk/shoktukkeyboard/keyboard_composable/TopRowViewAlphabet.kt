@@ -64,7 +64,8 @@ fun TopRowView_Alphabet(
             // While empty the view takes no room, so it never sits over the buttons.
             modifier = if (buttonsShown) Modifier.width(1.dp).fillMaxHeight() else Modifier.fillMaxSize(),
             factory = {
-                AlphabetTopRow.onButtonsVisible = { shown -> buttonsShown = shown }
+                KeyboardViewControllerBase.alphabetHook = { shown -> buttonsShown = shown }
+                AlphabetTopRow.onButtonsVisible = KeyboardViewControllerBase.alphabetHook!!
                 TopRowParts.lastWordContainer(KeyboardViewControllerBase.context, heightPx, leftToRight = true).also {
                     it.layoutParams = android.view.ViewGroup.LayoutParams(-1, -1)
                 }

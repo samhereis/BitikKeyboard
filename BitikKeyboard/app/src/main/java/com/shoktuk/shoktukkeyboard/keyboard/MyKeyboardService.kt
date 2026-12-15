@@ -224,6 +224,9 @@ open class MyKeyboardService : InputMethodService(), KeyboardHost {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        // The Compose keyboard (same process) may have replaced these hooks: the View top row hides its own buttons itself.
+        AlphabetTopRow.onButtonsVisible = { TopRowParts.showSideButtons(it) }
+        BitikSuggestionStrip.onEmptyChanged = { TopRowParts.showSideButtons(it) }
         TypingRules.fieldAllowsSuggestions = TypingRules.allowsSuggestions(info)
         autoCaps.reset()
         refreshAutoCaps()

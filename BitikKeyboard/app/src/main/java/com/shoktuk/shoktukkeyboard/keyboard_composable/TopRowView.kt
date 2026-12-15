@@ -212,7 +212,8 @@ fun TopRowView(
                 modifier = Modifier.then(if (stripEmpty) Modifier.width(1.dp) else Modifier.fillMaxWidth()).height(heightDp),
                 factory = { c ->
                     val service = KeyboardViewControllerBase.context
-                    BitikSuggestionStrip.onEmptyChanged = { empty -> stripEmpty = empty }
+                    KeyboardViewControllerBase.stripHook = { empty -> stripEmpty = empty }
+                    BitikSuggestionStrip.onEmptyChanged = KeyboardViewControllerBase.stripHook!!
                     BitikSuggestionStrip.createContainer(service, with(density) { heightDp.roundToPx() }).also { it.layoutParams = android.view.ViewGroup.LayoutParams(-1, with(density) { heightDp.roundToPx() }) }
                 },
                 update = { strip ->
