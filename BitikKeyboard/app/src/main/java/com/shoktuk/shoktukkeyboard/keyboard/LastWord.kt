@@ -7,7 +7,7 @@ import android.view.inputmethod.InputConnection
 import android.widget.TextView
 import androidx.core.graphics.toColorInt
 import JSTranscriber
-import com.shoktuk.shoktukkeyboard.keyboard.MyKeyboardService.Companion.context
+import com.shoktuk.shoktukkeyboard.keyboard.core.KeyboardRuntime.context
 import com.shoktuk.shoktukkeyboard.keyboard.onKeyPressed.InputText_Transcribed
 import com.shoktuk.shoktukkeyboard.keyboard.onKeyPressed.InputText_Transcribed_Alt
 import com.shoktuk.shoktukkeyboard.keyboard.onKeyPressed.inputText_LastWord

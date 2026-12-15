@@ -41,6 +41,21 @@
                 android:resource="@xml/method" />
         </service>
 
+        <!-- The Compose keyboard, installed next to the old one so the two can be compared on the same build. -->
+        <service
+            android:name=".keyboard.KeyboardViewControllerBase"
+            android:label="@string/keyboard_label_compose"
+            android:exported="true"
+            android:permission="android.permission.BIND_INPUT_METHOD"
+            android:theme="@style/Theme.ShoktuKeyboard">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/method" />
+        </service>
+
     </application>
 
 </manifest>

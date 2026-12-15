@@ -8,7 +8,7 @@ import com.shoktuk.shoktukkeyboard.project.data.Vibrations
 object Haptics {
     fun perform(view: View, type: Int, force: Boolean = false) {
         ClickSounds.click(view)
-        if (MyKeyboardService.context.vibrations == Vibrations.On) {
+        if (view.context.vibrations == Vibrations.On) {
             view.performHapticFeedback(type)
         }
     }

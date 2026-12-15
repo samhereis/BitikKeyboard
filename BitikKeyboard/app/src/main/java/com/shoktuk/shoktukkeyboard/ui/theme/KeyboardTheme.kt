@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.toColorInt
 import com.shoktuk.shoktukkeyboard.R
-import com.shoktuk.shoktukkeyboard.keyboard.MyKeyboardService
+import com.shoktuk.shoktukkeyboard.keyboard.core.KeyboardRuntime
 import com.shoktuk.shoktukkeyboard.project.data.BitikFont
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.keyboardHeight
 import com.shoktuk.shoktukkeyboard.project.data.WritingSystem
@@ -59,7 +59,6 @@ object KeyboardTheme {
 
     private val BASE_LETTER_TEXT_SIZE_SP = 19
     private val BASE_LETTER_TEXT_SIZE_SP_NOHINT = 21
-    private val BASE_HINT_TEXT_SIZE_SP = 9.5f
     private val BASE_SYSTEM_TEXT_SIZE_SP = 17
 
     const val SHIFT_ICON_FILE = "icons/shift_icon.png"
@@ -156,7 +155,7 @@ object KeyboardTheme {
         return cachedPalette!!
     }
 
-    fun getDynamicColorPalette(isDark: Boolean, context: Context = MyKeyboardService.context): List<String> {
+    fun getDynamicColorPalette(isDark: Boolean, context: Context = KeyboardRuntime.context): List<String> {
         val isS = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
 
         val scheme = when {
@@ -203,7 +202,7 @@ object KeyboardTheme {
 
     fun Int.toHexColorString(): String = String.format("#%08X", this or 0xFF000000.toInt())
 
-    private fun isNight(): Boolean = (MyKeyboardService.context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    private fun isNight(): Boolean = (KeyboardRuntime.context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
     fun getColorInt(index: Int): Int = getColor(index).toColorInt()
 
@@ -230,12 +229,12 @@ object KeyboardTheme {
     }
 
     fun getButtonHeight(): Int {
-        var setting = MyKeyboardService.context.keyboardHeight
-        var settingDP = dpToPx(MyKeyboardService.context, setting)
-        var screenHeight = MyKeyboardService.context.resources.displayMetrics.heightPixels
+        var setting = KeyboardRuntime.context.keyboardHeight
+        var settingDP = dpToPx(KeyboardRuntime.context, setting)
+        var screenHeight = KeyboardRuntime.context.resources.displayMetrics.heightPixels
 
         if (settingDP > screenHeight / 2) {
-            var neededHeight = pxToDp(MyKeyboardService.context, screenHeight / 3)
+            var neededHeight = pxToDp(KeyboardRuntime.context, screenHeight / 3)
             return neededHeight
         } else {
             return setting
@@ -252,10 +251,14 @@ object KeyboardTheme {
         return BASE_LETTER_TEXT_SIZE_SP_NOHINT * scaleFactor
     }
 
-    fun getHintButtonTextSize(context: Context): Float {
-        val scaleFactor = getScaleFactor(context)
-        return BASE_HINT_TEXT_SIZE_SP * scaleFactor
-    }
+    /**
+     * The hints (the small reading in a key's corners) keep one size in dp, whatever the screen width or the system font size is:
+     * the keys grow with the screen, the hints must not follow them. The old and the Compose keyboard both use this.
+     */
+    const val HINT_TEXT_SIZE_DP = 9.5f
+
+    @Suppress("UNUSED_PARAMETER")
+    fun getHintButtonTextSize(context: Context): Float = HINT_TEXT_SIZE_DP
 
     private fun getSystemButtonTextSize(context: Context): Float {
         val scaleFactor = getScaleFactor(context)
@@ -289,7 +292,7 @@ object KeyboardTheme {
     }
 
     fun getLetterButtonStyle_Normal(context: Context, showTranscription: Boolean = false): ButtonStyle {
-        val textSizeSp = if (!showTranscription || MyKeyboardService.current_writingSystem == WritingSystem.Latin) getLetterButtonTextSize_NoTranscription(context)
+        val textSizeSp = if (!showTranscription || KeyboardRuntime.writingSystem == WritingSystem.Latin) getLetterButtonTextSize_NoTranscription(context)
         else getLetterButtonTextSize(context)
 
         return ButtonStyle(
@@ -298,10 +301,10 @@ object KeyboardTheme {
     }
 
     fun getLetterButtonStyle_UpperCase(context: Context, showTranscription: Boolean = false): ButtonStyle {
-        val textSizeSp = if (!showTranscription || MyKeyboardService.current_writingSystem == WritingSystem.Latin) getLetterButtonTextSize_NoTranscription(context)
+        val textSizeSp = if (!showTranscription || KeyboardRuntime.writingSystem == WritingSystem.Latin) getLetterButtonTextSize_NoTranscription(context)
         else getLetterButtonTextSize(context)
 
-        val textColorHex = if (MyKeyboardService.current_writingSystem == WritingSystem.Latin) getColor(2)
+        val textColorHex = if (KeyboardRuntime.writingSystem == WritingSystem.Latin) getColor(2)
         else getColor(3)
 
         return ButtonStyle(

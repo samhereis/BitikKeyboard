@@ -267,7 +267,7 @@ object WordSuggestionEngine {
      * Reads the writing system and Latin letter settings from the keyboard service (call on the main thread) and returns
      * the call that applies them; run that on the [SuggestionWorker] before looking anything up.
      */
-    fun configurator(service: com.shoktuk.shoktukkeyboard.keyboard.MyKeyboardService): () -> Unit {
+    fun configurator(service: android.content.Context): () -> Unit {
         val system = com.shoktuk.shoktukkeyboard.keyboard.MyKeyboardService.current_writingSystem
         // Bitik suggestions match the Cyrillic words, so they use the Cyrillic files.
         val kiril = system == com.shoktuk.shoktukkeyboard.project.data.WritingSystem.Kiril || system == com.shoktuk.shoktukkeyboard.project.data.WritingSystem.Bitik

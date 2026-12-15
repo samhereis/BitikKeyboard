@@ -71,13 +71,14 @@ object KeyboardStyle {
     )
 
     @Composable
-    fun hintFontSize(scale: Float = 1f): TextUnit = nonScaledSp(8.5f * scale)
+    fun hintFontSize(scale: Float = 1f): TextUnit = nonScaledSp(com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.HINT_TEXT_SIZE_DP * scale)
 
     @Composable
     fun rowHeight(): Dp {
-        val cfg = LocalConfiguration.current
-        val h = cfg.screenHeightDp.dp
-        return (h / 4f) / 4.5f
+        // The same key height as the old keyboard: the height setting (see KeyboardTheme.getButtonHeight), in px.
+        val px = KeyboardViewControllerBase.keyHeightPx.value
+        return if (px > 0) with(LocalDensity.current) { px.toDp() }
+        else (LocalConfiguration.current.screenHeightDp.dp / 4f) / 4.5f
     }
 
     @Composable

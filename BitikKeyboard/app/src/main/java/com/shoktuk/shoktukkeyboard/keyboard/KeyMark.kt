@@ -38,9 +38,9 @@ sealed class KeyMark {
          * The theme colour for a thin outline: fully opaque, and lifted (dark mode) or deepened (light mode), because the
          * wallpaper-derived palette is muted and a 1 dp line of it reads dim on the dark keyboard. The hue still follows the phone's theme.
          */
-        private fun vivid(color: Int): Int {
+        fun vivid(color: Int): Int {
             val opaque = color or 0xFF000000.toInt()
-            val night = (MyKeyboardService.context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            val night = (com.shoktuk.shoktukkeyboard.keyboard.core.KeyboardRuntime.context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
                 android.content.res.Configuration.UI_MODE_NIGHT_YES
             val hsv = FloatArray(3)
             android.graphics.Color.colorToHSV(opaque, hsv)

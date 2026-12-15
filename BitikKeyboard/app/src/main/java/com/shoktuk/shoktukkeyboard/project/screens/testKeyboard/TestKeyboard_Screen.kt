@@ -163,13 +163,21 @@ private fun FloorsRow(label: String, main: String, alt: String) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 for (word in line.split(" ")) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        for ((i, letter) in word.withIndex()) {
-                            val other = altText[index + i]
-                            if (other == letter) Text(letter.toString(), fontSize = size)
+                        // Whole characters, not UTF-16 units: an emoji (a surrogate pair, maybe with a tone and joiners) must not be split.
+                        val breaks = java.text.BreakIterator.getCharacterInstance()
+                        breaks.setText(word)
+                        var start = breaks.first()
+                        var end = breaks.next()
+                        while (end != java.text.BreakIterator.DONE) {
+                            val letter = word.substring(start, end)
+                            val other = altText.substring(index + start, index + end)
+                            if (other == letter) Text(letter, fontSize = size)
                             else Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(other.toString(), fontSize = size / 2, lineHeight = size / 2)
-                                Text(letter.toString(), fontSize = size / 2, lineHeight = size / 2)
+                                Text(other, fontSize = size / 2, lineHeight = size / 2)
+                                Text(letter, fontSize = size / 2, lineHeight = size / 2)
                             }
+                            start = end
+                            end = breaks.next()
                         }
                     }
                     index += word.length + 1

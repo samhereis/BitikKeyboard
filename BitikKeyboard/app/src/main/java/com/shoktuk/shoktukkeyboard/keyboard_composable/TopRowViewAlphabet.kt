@@ -16,7 +16,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,127 +43,42 @@ import com.shoktuk.shoktukkeyboard.ui.theme.ShoktukKeyboardTheme
 
 @Composable
 fun TopRowView_Alphabet(
-    onAlphabetChange: () -> Unit = {}
+    onAlphabetChange: () -> Unit = {},
+    onModeChange: (KeyboardState) -> Unit = {}
 ) {
-    val isBitikMode = KeyboardViewControllerBase.isAutoWriteBitikMode
-    val transcription = KeyboardViewControllerBase.alphabetTranscriptionState.value
-
-    val infinite = rememberInfiniteTransition(label = "glowRot")
-    val rotation by if (isBitikMode.value) {
-        infinite.animateFloat(
-            initialValue = 0f, targetValue = 360f, animationSpec = infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "angle"
-        )
-    } else {
-        remember { mutableFloatStateOf(0f) }
-    }
-
-    val glowBrush = Brush.sweepGradient(
-        listOf(
-            Color.Red, Color(0xFFFF9800), Color.Yellow, Color(0xFF4CAF50), Color.Cyan, Color(0xFF2196F3), Color(0xFF9C27B0), Color(0xFFFF4081), Color.Red
-        )
-    )
-
-    val pillPressed = remember { mutableStateOf(false) }
-    val keyFeedback = rememberKeyFeedback()
+    // The suggestion strip of the Latin / Cyrillic / Arabic keyboards is the old keyboard's own View, hosted here: the same
+    // cards (the Bitik reading with the aurora, the word completions, "add this word"), the same search.
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val heightDp = KeyboardStyle.rowHeight() / 1.5f
+    val heightPx = with(density) { heightDp.roundToPx() }
+    var buttonsShown by remember { mutableStateOf(true) }
+    val tick = KeyboardViewControllerBase.suggestionTick.value
 
     TopRowFrame(
         alphabetLabel = KeyboardViewControllerBase.alphabetLabelState.value,
         onAlphabetChange = onAlphabetChange,
-        centerModifier = Modifier.pointerInput(Unit) {
-            detectTapGestures {
-                keyFeedback()
-                KeyboardViewControllerBase.isAutoWriteBitikMode.value = !KeyboardViewControllerBase.isAutoWriteBitikMode.value
-                KeyboardViewControllerBase.context.refreshTranscription()
-            }
-        }
+        onModeChange = onModeChange,
+        showButtons = buttonsShown
     ) {
-        if (!isBitikMode.value) {
-            Text(
-                text = "👆",
-                style = MaterialTheme.typography.titleMedium,
-                color = KeyboardStyle.getColor(2).copy(alpha = 0.4f),
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = 8.dp)
-            )
-        }
-
-        if (transcription.isNotEmpty()) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .height(28.dp)
-                    .widthIn(min = 28.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(KeyboardStyle.getColor(6))
-                    .graphicsLayer {
-                        scaleX = if (pillPressed.value) 0.9f else 1f
-                        scaleY = if (pillPressed.value) 0.9f else 1f
-                    }
-                    .pointerInput(Unit) {
-                        detectTapGestures(onPress = {
-                            pillPressed.value = true
-                            tryAwaitRelease()
-                            pillPressed.value = false
-                            keyFeedback()
-                            KeyboardViewControllerBase.context.replaceWithBitikTranscription()
-                        })
-                    }
-                    .padding(horizontal = 12.dp)
-            ) {
-                Text(
-                    text = transcription, color = KeyboardStyle.getColor(2), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), fontFamily = KeyboardStyle.bitikFontFamily(alwaysBitik = true), maxLines = 1
-                )
-            }
-        }
-
-        GlowOverlay(
-            rotation = rotation, active = isBitikMode.value, corner = 12.dp, brush = glowBrush, innerWidth = 15f, innerBlur = 15.dp, innerOpacity = 0.9f, outerWidth = 3f, outerBlur = 3.dp
-        )
-    }
-}
-
-@Composable
-private fun GlowOverlay(
-    rotation: Float, active: Boolean, corner: Dp, brush: Brush, innerWidth: Float, innerBlur: Dp, innerOpacity: Float, outerWidth: Float, outerBlur: Dp
-) {
-    val ai = if (active) innerOpacity else 0.01f
-    val ao = if (active) 1f else 0.01f
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer { rotationZ = rotation }) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .clip(RoundedCornerShape(corner))
-                .borderBlur(brush, outerWidth, outerBlur, ao)
-        )
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .clip(RoundedCornerShape(corner))
-                .borderBlur(brush, innerWidth, innerBlur, ai)
-        )
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .clip(RoundedCornerShape(corner))
-                .borderBlur(brush, 2f, 0.dp, if (active) 1f else 0.01f)
-        )
-    }
-}
-
-private fun Modifier.borderBlur(brush: Brush, width: Float, blur: Dp, alpha: Float) = this
-    .drawWithStroke(brush, width, alpha)
-    .blur(blur, BlurredEdgeTreatment.Unbounded)
-
-private fun Modifier.drawWithStroke(brush: Brush, width: Float, alpha: Float) = this.composed {
-    drawBehind {
-        drawRoundRect(
-            brush = brush, style = Stroke(width), alpha = alpha, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.minDimension / 12f)
-        )
+        androidx.compose.ui.viewinterop.AndroidView(
+            // While empty the view takes no room, so it never sits over the buttons.
+            modifier = if (buttonsShown) Modifier.width(1.dp).fillMaxHeight() else Modifier.fillMaxSize(),
+            factory = {
+                AlphabetTopRow.onButtonsVisible = { shown -> buttonsShown = shown }
+                TopRowParts.lastWordContainer(KeyboardViewControllerBase.context, heightPx, leftToRight = true).also {
+                    it.layoutParams = android.view.ViewGroup.LayoutParams(-1, -1)
+                }
+            },
+            update = { strip ->
+                tick.hashCode()
+                strip.post {
+                    val service = KeyboardViewControllerBase.context
+                    AlphabetTopRow.updateLastWord(
+                        service.currentInputConnection, service.alphabetTranscriber, strip as android.widget.LinearLayout,
+                        com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.getSystemButtonStyle(service)
+                    )
+                }
+            })
     }
 }
 

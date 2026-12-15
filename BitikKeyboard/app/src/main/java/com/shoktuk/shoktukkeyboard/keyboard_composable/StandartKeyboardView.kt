@@ -3,7 +3,9 @@ package com.shoktuk.shoktukkeyboard.keyboard
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,19 +30,26 @@ fun StandardKeyboardView(
     onModeChange: (KeyboardState) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val isShiftEnabled = remember { mutableStateOf(false) }
+    val isShiftEnabled = KeyboardViewControllerBase.isCapsState
     val isSymbolsEnabled = remember { mutableStateOf(false) }
 
     val keyboardMode = KeyboardViewControllerBase.keyboardModeState.value
     val writingSystem = KeyboardViewControllerBase.writingSystemState.value
-    val bottomPaddingPx = KeyboardViewControllerBase.bottomPaddingState.value.absoluteValue
+    // The resize view draws the space under the keyboard itself.
+    val bottomPaddingPx = if (keyboardMode == KeyboardState.Resize) 0 else KeyboardViewControllerBase.bottomPaddingState.value.absoluteValue
     val bottomPaddingDp = with(LocalDensity.current) { bottomPaddingPx.toDp() }
+
+    fun goTo(mode: KeyboardState) {
+        KeyboardViewControllerBase.keyboardMode = mode
+        onModeChange(mode)
+    }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(bottom = bottomPaddingDp)
-            .background(KeyboardStyle.getColor(0)),
+            // Background first, so the bottom offset / navigation-bar space is painted too instead of showing the app through.
+            .background(KeyboardStyle.getColor(0))
+            .padding(bottom = bottomPaddingDp),
         verticalArrangement = Arrangement.spacedBy(KeyboardStyle.rowSpacingDp)
     ) {
         when (keyboardMode) {
@@ -58,22 +67,28 @@ fun StandardKeyboardView(
                 )
             }
 
-            KeyboardState.SavedStrings -> {
-                if (writingSystem == WritingSystem.Bitik) {
-                    TopRowView(onKeyPress = onKeyPress, onAlphabetChange = onAlphabetChange)
-                } else {
-                    TopRowView_Alphabet(onAlphabetChange = onAlphabetChange)
+            KeyboardState.Resize -> ResizeModeView(onDone = { goTo(KeyboardState.Main) })
+
+            KeyboardState.Settings -> {
+                // The same settings panel the old keyboard shows, one keyboard high.
+                val height = KeyboardStyle.rowHeight() * 4 + KeyboardStyle.rowHeight() / 1.5f
+                Box(Modifier.fillMaxWidth().height(height)) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        com.shoktuk.shoktukkeyboard.project.screens.settings.LocalInlinePickers provides true
+                    ) { KeyboardSettingsPanel(onClose = { goTo(KeyboardState.Main) }) }
                 }
+            }
 
-                HorizontalDivider()
-
+            KeyboardState.SavedStrings -> {
                 SavedStringsView(
                     stringsInit = emptyList(),
                     onKeyPress = onKeyPress,
+                    onBack = { goTo(KeyboardState.Main) },
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 BottomRowView(
+                    onAlphabetChange = onAlphabetChange,
                     isSymbolsEnabled = isSymbolsEnabled,
                     isShiftEnabled = isShiftEnabled,
                     onKeyPress = onKeyPress,
@@ -90,9 +105,9 @@ fun StandardKeyboardView(
 
             else -> {
                 if (writingSystem == WritingSystem.Bitik) {
-                    TopRowView(onKeyPress = onKeyPress, onAlphabetChange = onAlphabetChange)
+                    TopRowView(onKeyPress = onKeyPress, onAlphabetChange = onAlphabetChange, onModeChange = ::goTo)
                 } else {
-                    TopRowView_Alphabet(onAlphabetChange = onAlphabetChange)
+                    TopRowView_Alphabet(onAlphabetChange = onAlphabetChange, onModeChange = ::goTo)
                 }
 
                 key(KeyboardViewControllerBase.reloadGenerationState.value) {
@@ -102,6 +117,7 @@ fun StandardKeyboardView(
                             isShiftEnabled = isShiftEnabled
                         )
                     } else {
+                        Column(Modifier.glideTyping(enabled = com.shoktuk.shoktukkeyboard.keyboard.core.GlideCore.supports(writingSystem))) {
                         LetterKeyboardView(
                             row1 = rowsModel.row1,
                             row2 = rowsModel.row2,
@@ -120,10 +136,12 @@ fun StandardKeyboardView(
                                 onModeChange(KeyboardState.SavedStrings)
                             }
                         )
+                        }
                     }
                 }
 
                 BottomRowView(
+                    onAlphabetChange = onAlphabetChange,
                     isSymbolsEnabled = isSymbolsEnabled,
                     isShiftEnabled = isShiftEnabled,
                     onKeyPress = onKeyPress,

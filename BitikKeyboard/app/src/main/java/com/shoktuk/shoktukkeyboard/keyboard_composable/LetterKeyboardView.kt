@@ -1,5 +1,6 @@
 package com.shoktuk.shoktukkeyboard.keyboard
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,10 +24,21 @@ fun LetterKeyboardView(
     FixedKeyboardRow(keys = row1, keyWidth = keyWidth, onKeyPress = onKeyPress, isShiftEnabled = isShiftEnabled)
     FixedKeyboardRow(keys = row2, keyWidth = keyWidth, onKeyPress = onKeyPress, isShiftEnabled = isShiftEnabled)
 
+    // Arabic has no case: no shift. The first key of the row (the diacritics key) and delete share the free width equally.
+    val isArab = KeyboardViewControllerBase.writingSystemState.value == com.shoktuk.shoktukkeyboard.project.data.WritingSystem.Arab
+
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
 
-        KeyButton(
-            modifier = Modifier.weight(1f),
+        // The old keyboard: shift and delete are fixed-width (a little wider than a letter) at the edges, the letters stay centred
+        // and the free width sits between them. Arabic keeps its wide diacritics key instead.
+        val screenDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.toFloat()
+        // Each key also carries its side padding outside its width.
+        val padDp = KeyboardStyle.keySidePadding.value * 2f
+        val roomDp = (screenDp - row3.size * (keyWidth.value + padDp)) / 2f - padDp - 1f
+        val sideKeyWidth = minOf(screenDp * 0.105f, roomDp).coerceAtLeast(30f).dp
+        if (!isArab) KeyButton(
+            modifier = Modifier,
+            width = sideKeyWidth,
             icon = {
                 AssetIcon(
                     assetPath = if (isShiftEnabled.value) "icons/shiftfilled_icon.png" else "icons/shift_icon.png",
@@ -40,11 +52,14 @@ fun LetterKeyboardView(
             onLongPress = onShiftLongPress
         )
 
-        row3.forEach { key ->
+        if (!isArab) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+        row3.forEachIndexed { index, key ->
+            val fills = isArab && index == 0
             KeyButton(
+                modifier = if (fills) Modifier.weight(1f) else Modifier,
                 key = key,
                 isSystem = false,
-                width = keyWidth,
+                width = if (fills) null else keyWidth,
                 backgroundColorIndex = if (isShiftEnabled.value) key.backgroundColorIndexUppercase ?: 1 else key.backgroundColorIndexLowercase ?: 1,
                 previewOnTap = true,
                 isShiftEnabled = isShiftEnabled,
@@ -58,14 +73,16 @@ fun LetterKeyboardView(
             )
         }
 
+        if (!isArab) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
         KeyButton(
-            modifier = Modifier.weight(1f),
+            modifier = if (isArab) Modifier.weight(1f) else Modifier,
+            width = if (isArab) null else sideKeyWidth,
             icon = { AssetIcon(assetPath = "icons/delete_icon.png", tint = KeyboardStyle.getColor(2)) },
             isSystem = true,
             backgroundColorIndex = 6,
             isShiftEnabled = isShiftEnabled,
-            onKeyPress = { onKeyPress("delete") },
-            whilePressing = { onKeyPress("delete") }
+            onKeyPress = { MyKeyboardService.deleteHeld = false; onKeyPress("delete") },
+            whilePressing = { MyKeyboardService.deleteHeld = true; onKeyPress("delete") }
         )
     }
 }

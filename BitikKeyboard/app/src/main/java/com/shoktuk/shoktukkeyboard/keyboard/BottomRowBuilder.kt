@@ -49,7 +49,7 @@ object BottomRowBuilder {
     private const val SPACE_HOLD_MILLIS = 400L
     private var carousel: LanguageCarousel? = null
 
-    private fun keyboardLabel(system: WritingSystem) = when (system) {
+    internal fun keyboardLabel(system: WritingSystem) = when (system) {
         WritingSystem.Bitik -> "𐰌𐰄𐱆𐰚"
         WritingSystem.Latin -> "Latin"
         WritingSystem.Kiril -> "Кирил"
@@ -87,10 +87,11 @@ object BottomRowBuilder {
     }
 
     /** A choice shown above a carousel item: Bitik's dialects, Latin's minimal / full layouts. */
-    private class SubOption(val label: String, val isCurrent: Boolean, val children: List<SubOption> = emptyList(), val apply: () -> Unit)
+    internal class SubOption(val label: String, val isCurrent: Boolean, val children: List<SubOption> = emptyList(), val apply: () -> Unit)
 
-    private fun subOptionsFor(system: WritingSystem): List<SubOption> {
-        val context = MyKeyboardService.context
+    internal fun subOptionsFor(system: WritingSystem): List<SubOption> {
+        // The shared runtime context, so the Compose keyboard (which is not a MyKeyboardService) can use this too.
+        val context = com.shoktuk.shoktukkeyboard.keyboard.core.KeyboardRuntime.context
         return when (system) {
             WritingSystem.Bitik -> {
                 // Third floor: every dialect offers the keyboard variants (original / default / modern).
@@ -184,7 +185,7 @@ object BottomRowBuilder {
         }
     }
 
-    private class LanguageCarousel(
+    internal class LanguageCarousel(
         service: InputMethodService, private val anchor: View, private val systems: List<WritingSystem>, start: Int, private val textColor: Int, private val fill: Int, fingerX: Float
     ) {
         private val density = service.resources.displayMetrics.density

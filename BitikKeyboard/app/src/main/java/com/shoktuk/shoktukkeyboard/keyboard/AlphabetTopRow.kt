@@ -15,7 +15,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.toColorInt
-import com.shoktuk.shoktukkeyboard.keyboard.MyKeyboardService.Companion.context
+import com.shoktuk.shoktukkeyboard.keyboard.core.KeyboardRuntime
 import com.shoktuk.shoktukkeyboard.keyboard.onKeyPressed.InputText_Transcribed
 import com.shoktuk.shoktukkeyboard.keyboard.onKeyPressed.inputText_LastWord
 import com.shoktuk.shoktukkeyboard.keyboard.onKeyPressed.text_Original
@@ -40,6 +40,11 @@ import com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme
 
 /** The top row of the Latin, Kiril and Arab keyboards: the shared row and buttons around the Auto-Bitik glow slot that holds the suggestion strip. */
 object AlphabetTopRow {
+    /** The shared runtime context, so the strip also works under the Compose keyboard (which is not a MyKeyboardService). */
+    private val context: Context get() = KeyboardRuntime.context
+
+    /** Called with true when the top row's own buttons should show, false when the strip takes the whole row. The old top row shows/hides its views; Compose sets this. */
+    var onButtonsVisible: (Boolean) -> Unit = { TopRowParts.showSideButtons(it) }
     /** The Auto Bitik glow: round the whole centre slot when there is no suggestion strip, otherwise round the Bitik card only. */
     private var slotGlow: NewGlowDrawable? = null
     private val cardGlow = NewGlowDrawable().apply {
@@ -153,11 +158,11 @@ object AlphabetTopRow {
         }
 
         // Password, e-mail and similar fields get nothing here at all (not even the Bitik read-out of what is typed).
-        if (!MyKeyboardService.canSuggest()) { container.removeAllViews(); TopRowParts.showSideButtons(true); glowOnStrip = false; applyGlow(false); return }
+        if (!MyKeyboardService.canSuggest()) { container.removeAllViews(); onButtonsVisible(true); glowOnStrip = false; applyGlow(false); return }
         val suggests = (context.writingSystem == WritingSystem.Latin || context.writingSystem == WritingSystem.Kiril || context.writingSystem == WritingSystem.Arab) && context.suggestionsEnabled(context.writingSystem)
         if (!suggests) {
             container.removeAllViews()
-            TopRowParts.showSideButtons(true)
+            onButtonsVisible(true)
             glowOnStrip = false
             applyGlow(false)
             // Suggestions off: just the Bitik spelling, in the same card every suggestion uses; tapping it replaces the typed word.
@@ -219,7 +224,7 @@ object AlphabetTopRow {
                 }
             }
             // Any suggestion, even just the first word, takes the whole row.
-            TopRowParts.showSideButtons(firstCards + words.size + (if (offersAdd) 1 else 0) == 0)
+            onButtonsVisible(firstCards + words.size + (if (offersAdd) 1 else 0) == 0)
         }
 
         // Only the trailing letters are a word being typed ("." and "," stay in the text).

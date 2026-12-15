@@ -1,6 +1,7 @@
 package com.shoktuk.shoktukkeyboard.keyboard
 
 import Haptics
+import JSTranscriber
 import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
 import android.view.HapticFeedbackConstants
@@ -17,6 +18,12 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnAttach
 import com.shoktuk.shoktukkeyboard.bench.TypingBench
 import com.shoktuk.shoktukkeyboard.emoji.EmojisData
+import com.shoktuk.shoktukkeyboard.keyboard.core.AutoCaps
+import com.shoktuk.shoktukkeyboard.keyboard.core.KeyPressHandler
+import com.shoktuk.shoktukkeyboard.keyboard.core.KeyboardRuntime
+import com.shoktuk.shoktukkeyboard.keyboard.core.KeyboardHost
+import com.shoktuk.shoktukkeyboard.keyboard.core.LayoutChoice
+import com.shoktuk.shoktukkeyboard.keyboard.core.TypingRules
 import com.shoktuk.shoktukkeyboard.emoji.EmojisViewBuilder
 import com.shoktuk.shoktukkeyboard.keyboard.onKeyPressed.InputText_Transcribed
 import com.shoktuk.shoktukkeyboard.keyboard.onKeyPressed.inputText_LastWord
@@ -59,13 +66,18 @@ import com.shoktuk.shoktukkeyboard.project.data.WritingSystem
 import com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme
 import com.whl.quickjs.android.QuickJSLoader
 
-open class MyKeyboardService : InputMethodService() {
+open class MyKeyboardService : InputMethodService(), KeyboardHost {
     companion object {
-        lateinit var context: MyKeyboardService
+        private lateinit var _context: MyKeyboardService
+        var context: MyKeyboardService
+            get() = _context
+            set(value) { _context = value; KeyboardRuntime.context = value }
 
         var current_bitikVariant: BitikVariant = BitikVariant.Modern
         var current_bitikDialect: BitikDialect = BitikDialect.Altay
-        var current_writingSystem: WritingSystem = WritingSystem.Bitik
+        var current_writingSystem: WritingSystem
+            get() = KeyboardRuntime.writingSystem
+            set(value) { KeyboardRuntime.writingSystem = value }
         var current_letterTranscription: LetterTranscription = LetterTranscription.On
         var current_textTranscription: TextTranscription = TextTranscription.On
 
@@ -80,86 +92,23 @@ open class MyKeyboardService : InputMethodService() {
             get() = if (current_writingSystem == WritingSystem.Bitik) isAutoReadBitikMode else isAutoWriteBitikMode
             set(value) { if (current_writingSystem == WritingSystem.Bitik) isAutoReadBitikMode = value else isAutoWriteBitikMode = value }
 
-        /** False while the field is a password, e-mail, web address, number or other field where suggestions must not show or be learned. */
-        var fieldAllowsSuggestions: Boolean = true
-            private set
+        /** Whether suggestions may show / be learned in the current field (the rule itself lives in [TypingRules]). */
+        val fieldAllowsSuggestions: Boolean get() = TypingRules.fieldAllowsSuggestions
+        fun canSuggest(): Boolean = TypingRules.canSuggest()
 
-        /** Whether suggestions may show / be learned in the current field. */
-        fun canSuggest(): Boolean = fieldAllowsSuggestions
-
-        /** The shift key is on because of auto-capitalization (so it can go off again when the sentence start is gone). */
-        private var autoCapped = false
         /** True while backspace is held down. */
         @JvmStatic var deleteHeldAt = 0L
         /** Backspace counts as held only while it keeps ticking, so a lost key-up can never leave auto-capital switched off. */
         @JvmStatic var deleteHeld: Boolean = false
             get() = field && android.os.SystemClock.uptimeMillis() - deleteHeldAt < 700
             set(v) { field = v; if (v) deleteHeldAt = android.os.SystemClock.uptimeMillis() }
-        private var lastCapWanted = false
 
-        /** True when the next letter starts a text or a sentence: nothing typed yet, a new line, or a sentence end followed by a space. */
-        fun wantsCapital(before: String): Boolean {
-            var sawSpace = false
-            for (ch in before.reversed()) {
-                if (ch == '\n') return true
-                if (ch.isWhitespace()) { sawSpace = true; continue }
-                return sawSpace && ".!?⸮…".indexOf(ch) >= 0
-            }
-            return true
-        }
-
-        /** The tail of the text after the keyboard added a trailing space itself; a space the user typed never matches it. */
-        private var autoSpaceTail: String? = null
-
-        fun markAutoSpace(ic: InputConnection?) {
-            val before = ic?.getTextBeforeCursor(30, 0)?.toString() ?: ""
-            autoSpaceTail = if (before.endsWith(" ")) before else null
-        }
-
-        /** At most [wanted] units, and never more than the word (letters, Bitik glyphs) really before the cursor. */
-        fun safeWordLength(ic: InputConnection, wanted: Int): Int {
-            val before = ic.getTextBeforeCursor(wanted, 0)?.toString() ?: return 0
-            var n = 0
-            for (c in before.reversed()) { if (c.isLetter() || Character.isSurrogate(c) || Character.getType(c) == Character.NON_SPACING_MARK.toInt()) n++ else break }
-            return n
-        }
-
-        /**
-         * THE way a typed word is replaced (a suggestion, the Bitik reading, the read-out): deletes the last [typedLength] units of the
-         * word before the cursor (never more than the word really there), commits [text], optionally marks the space after it as the
-         * keyboard's own ([autoSpace]), and refreshes the bar.
-         */
-        fun replaceWord(ic: InputConnection?, typedLength: Int, text: String, autoSpace: Boolean = false) {
-            ic ?: return
-            try {
-                ic.beginBatchEdit()
-                if (typedLength > 0) ic.deleteSurroundingText(safeWordLength(ic, typedLength), 0)
-                ic.commitText(text, 1)
-            } catch (_: Exception) {
-            } finally {
-                ic.endBatchEdit()
-            }
-            if (autoSpace) markAutoSpace(ic)
-            TypedEvents.onTypedListener.invoke()
-        }
-
-        fun ownsTrailingSpace(before: String): Boolean {
-            val tail = autoSpaceTail ?: return false
-            return before.endsWith(" ") && before.takeLast(30) == tail
-        }
-
-        fun allowsSuggestions(info: EditorInfo?): Boolean {
-            val type = info?.inputType ?: return true
-            if (type == 0) return true
-            if (type and android.text.InputType.TYPE_MASK_CLASS != android.text.InputType.TYPE_CLASS_TEXT) return false
-            if (type and android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0) return false
-            return when (type and android.text.InputType.TYPE_MASK_VARIATION) {
-                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD, android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
-                android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD, android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
-                android.text.InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS, android.text.InputType.TYPE_TEXT_VARIATION_URI -> false
-                else -> true
-            }
-        }
+        fun wantsCapital(before: String): Boolean = TypingRules.wantsCapital(before)
+        fun markAutoSpace(ic: InputConnection?) = TypingRules.markAutoSpace(ic)
+        fun safeWordLength(ic: InputConnection, wanted: Int): Int = TypingRules.safeWordLength(ic, wanted)
+        fun replaceWord(ic: InputConnection?, typedLength: Int, text: String, autoSpace: Boolean = false) = TypingRules.replaceWord(ic, typedLength, text, autoSpace)
+        fun ownsTrailingSpace(before: String): Boolean = TypingRules.ownsTrailingSpace(before)
+        fun allowsSuggestions(info: EditorInfo?): Boolean = TypingRules.allowsSuggestions(info)
 
         val buttonMargin: Int = KeyboardTheme.KEY_MARGIN_DP
 
@@ -226,8 +175,7 @@ open class MyKeyboardService : InputMethodService() {
         }
         justCreated = false
         // The resets above wipe whatever onStartInputView decided, so decide again.
-        lastCapWanted = false
-        autoCapped = false
+        autoCaps.reset()
         refreshAutoCaps()
 
         onSettingChanged.addListener {
@@ -256,37 +204,28 @@ open class MyKeyboardService : InputMethodService() {
         return view
     }
 
-    /** Latin and Cyrillic keyboards: lets the shift key follow [wantsCapital] (setting on, field takes normal text). Acts only when it changes. */
-    private var lastCapContext = ""
+    private val autoCaps = AutoCaps(this)
 
-    fun refreshAutoCaps() {
-        if (deleteHeld) return
-        val ws = current_writingSystem
-        var wanted = false
-        var ctx = ""
-        if (autoCapitalize && (ws == WritingSystem.Latin || ws == WritingSystem.Kiril) && fieldAllowsSuggestions && keyboardMode == KeyboardMode.Main) {
-            val before = currentInputConnection?.getTextBeforeCursor(100, 0)?.toString() ?: return
-            ctx = before
-            wanted = wantsCapital(before)
-        }
-        // The text changed and a capital is wanted but shift is off (e.g. everything was erased after a stale read): switch it on again.
-        val stale = wanted && lastCapWanted && !isCaps && ctx != lastCapContext
-        lastCapContext = ctx
-        if (wanted == lastCapWanted && !stale) return
-        lastCapWanted = wanted
-        if (wanted) {
-            if (!isCaps) { isCaps = true; autoCapped = true; applyKeyboard() }
-        } else if (autoCapped) {
-            autoCapped = false
-            if (isCaps) { isCaps = false; applyKeyboard() }
-        }
-    }
+    fun refreshAutoCaps() = autoCaps.refresh()
+
+    // --- KeyboardHost: what the shared typing logic (keyboard/core) needs from this service ---
+    override val ctx: android.content.Context get() = this
+    override val inputConnection: InputConnection? get() = currentInputConnection
+    override val currentWritingSystem: WritingSystem get() = current_writingSystem
+    override var isCaps: Boolean
+        get() = Companion.isCaps
+        set(value) { Companion.isCaps = value }
+    override val isLettersPage: Boolean get() = keyboardMode == KeyboardMode.Main
+    override val autoWriteBitik: Boolean get() = isAutoWriteBitikMode
+    override val autoReadBitik: Boolean get() = isAutoReadBitikMode
+    override val bitikTranscriber: JSTranscriber? get() = BitikTopRow.transcriber
+    override val isDeleteHeld: Boolean get() = Companion.deleteHeld
+    override fun feedbackView(): View? = root
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        fieldAllowsSuggestions = allowsSuggestions(info)
-        lastCapWanted = false
-        autoCapped = false
+        TypingRules.fieldAllowsSuggestions = TypingRules.allowsSuggestions(info)
+        autoCaps.reset()
         refreshAutoCaps()
         run {
             val configure = com.shoktuk.shoktukkeyboard.suggestions.WordSuggestionEngine.configurator(this)
@@ -322,7 +261,7 @@ open class MyKeyboardService : InputMethodService() {
         super.onWindowHidden()
     }
 
-    fun applyKeyboard() {
+    override fun applyKeyboard() {
         try { applyKeyboardImpl() } catch (e: Throwable) { android.util.Log.e("MyKeyboardService", "applyKeyboard failed", e) }
     }
 
@@ -417,19 +356,10 @@ open class MyKeyboardService : InputMethodService() {
         keyboardMode = mode
         applyKeyboard()
         // Back from the symbols page (or emojis, settings): the text may now call for a capital again.
-        if (mode == KeyboardMode.Main) { lastCapWanted = false; autoCapped = false; refreshAutoCaps() }
+        if (mode == KeyboardMode.Main) { autoCaps.reset(); refreshAutoCaps() }
     }
 
-    fun availableWritingSystems(): List<WritingSystem> {
-        // Order: Arabic, Bitik, Latin, Kiril. Bitik is the default and is always available.
-        val available = mutableListOf<WritingSystem>()
-        if (context.arabicStatus == Arabic_Status.On) available.add(WritingSystem.Arab)
-        available.add(WritingSystem.Bitik)
-        if (context.latinStatus == Latin_Status.On) available.add(WritingSystem.Latin)
-        if (context.kirilisaStatus == Kirilisa_Status.On) available.add(WritingSystem.Kiril)
-        if (context.mongolStatus == Mongol_Status.On) available.add(WritingSystem.Mongol)
-        return available
-    }
+    fun availableWritingSystems(): List<WritingSystem> = LayoutChoice.availableWritingSystems(context)
 
     fun switchAlphabetTo(system: WritingSystem) {
         if (system == context.writingSystem || system !in availableWritingSystems()) return
@@ -712,126 +642,17 @@ open class MyKeyboardService : InputMethodService() {
     }
 
     fun getLanguage(): String {
-        if (current_writingSystem != WritingSystem.Bitik) {
-            if (writingSystem == WritingSystem.Latin && context.latinVariant == Latin_Variant.full) {
-                maxButtonInOneRow = 12
-                return "latin_full"
-            }
-
-            if (current_writingSystem == WritingSystem.Arab && context.arabicVariant == Arabic_Variant.Qwerty) {
-                maxButtonInOneRow = 10
-                return "arabic_qwerty"
-            }
-
-            if (current_writingSystem == WritingSystem.Mongol) {
-                return when (context.mongolVariant) {
-                    Mongol_Variant.Mongolian -> "mongol"
-                    Mongol_Variant.Todo -> "todo"
-                    Mongol_Variant.OldUyghur -> "uyghur_old"
-                }
-            }
-
-            return current_writingSystem.id
-        }
-
-        return if (keyboardVariant == BitikVariant.CLASSIC) {
-            "enesay_old"
-        } else if (keyboardVariant == BitikVariant.Modern) {
-            "enesay_modern"
-        } else {
-            "enesay"
-        }
+        val choice = LayoutChoice.resolve(context, current_writingSystem)
+        choice.maxButtonsInRow?.let { maxButtonInOneRow = it }
+        return choice.language
     }
 
-    val listOfAlwaysSyss: Set<String> = setOf("?", "⸮", "!")
+    val listOfAlwaysSyss: Set<String> = KeyPressHandler.alwaysSystemKeys
     fun handleKeyPress(ic: InputConnection, key: String, isSystemKey: Boolean) {
-        com.shoktuk.shoktukkeyboard.bench.TypingBench.count("handleKeyPress")
-        val isSys = isSystemKey || listOfAlwaysSyss.contains(key)
-        var toPasteAfter = key.replace("sys", "")
-
-        // Smart punctuation (like Gboard): only a space the keyboard added itself is taken back before punctuation,
-        // a space the user typed stays ("Hello !"); "5.12" keeps together; a letter after "7." brings the space back.
-        val before = TypingBench.measure("getTextBefore") { ic.getTextBeforeCursor(30, 0)?.toString() } ?: ""
-        val first = toPasteAfter.firstOrNull()
-        val isPunctuation = first != null && ".,!?⸮⹁·;:".indexOf(first) >= 0
-        var afterDigit = false
-        var tookBackSpace = false
-        var autoSpaced = false
-        if (isPunctuation) {
-            if (ownsTrailingSpace(before)) {
-                val beforeSpace = before.dropLast(1).lastOrNull()
-                if (beforeSpace != null && !beforeSpace.isWhitespace() && beforeSpace != '⁚') { ic.deleteSurroundingText(1, 0); tookBackSpace = true }
-            } else if (isSys && (first == '.' || first == ',' || first == '·' || first == '⹁') && before.lastOrNull()?.let { it in '0'..'9' } == true) {
-                afterDigit = true
-                toPasteAfter = first.toString()
-            }
-        } else if (!isSys && first != null && first.isLetter() && before.length >= 2 &&
-            before.last() in ".,·⹁" && before[before.length - 2] in '0'..'9') {
-            ic.commitText(" ", 1)
-        }
-
-        // A space or punctuation ends the word being typed: it counts as used once more.
-        if (current_writingSystem != WritingSystem.Bitik && canSuggest() && toPasteAfter.firstOrNull()?.isLetter() == false) {
-            // Only a piece made of letters alone counts ("abc123", "me@mail.com" or "don't" never do).
-            val token = text_Original.split(Regex("\\s+")).lastOrNull().orEmpty()
-            if (token.length >= 2 && token.all { it.isLetter() }) com.shoktuk.shoktukkeyboard.suggestions.SuggestionWorker.background { com.shoktuk.shoktukkeyboard.suggestions.WordSuggestionEngine.learnTyped(token) }
-        }
-
-        if (current_writingSystem == WritingSystem.Bitik && isAutoReadBitikMode && isSys && BitikTopRow.transcriber != null) {
-            // Auto reading: the finished Bitik word is replaced by its Latin / Cyrillic reading, the Bitik punctuation by the usual one.
-            val raw = LastWord.readBitik(ic, BitikTopRow.transcriber!!)
-            val reading = BitikSuggestionStrip.readingText(context, InputText_Transcribed, text_Original.dropLast(raw.length))
-            toPasteAfter = toPasteAfter.replace("⁚", " ").replace("⸮", "?").replace("·", ".").replace("⹁", ",").replace("  ", " ")
-            replaceWord(ic, raw.length, reading + toPasteAfter)
-        } else if (isAutoWriteBitikMode && isSys && current_writingSystem != WritingSystem.Bitik) {
-            toPasteAfter = toPasteAfter.replace("  ", " ").replace("?", "⸮ ").replace("!", "! ").let { if (afterDigit) it else it.replace(".", "·").replace(",", "⹁") }
-
-            if (toPasteAfter == " ") {
-                toPasteAfter = when (context.wordSeparator) {
-                    WordSeparator.NoSpace -> "⁚"
-                    WordSeparator.SpaceBefore -> "⁚ "
-                    WordSeparator.ArroundSpace -> " ⁚ "
-                    WordSeparator.Off -> " "
-                }
-            }
-
-            replaceText(ic, InputText_Transcribed + toPasteAfter)
-        } else {
-            // "!" and "?" from the symbols page end a sentence like the dot key does, so a space follows (not after a space, nor in e-mail/URL/password fields).
-            var out = if (afterDigit) toPasteAfter else key
-            if (out.length == 1 && out[0] in "!?⸮" && fieldAllowsSuggestions) {
-                val prev = (if (tookBackSpace) before.dropLast(1) else before).lastOrNull()
-                if (prev != null && !prev.isWhitespace() && prev != '⁚') { out += " "; autoSpaced = true }
-            }
-            when {
-                current_writingSystem == WritingSystem.Bitik -> {
-                    TypingBench.measure("commitText") { ic.commitText(out, 1) }
-                }
-
-                else -> {
-                    // Shift goes off before the text goes in: a field in this process reports the change from inside commitText, and auto-capital may switch shift on again from there.
-                    if (isCaps) {
-                        isCaps = false
-                        TypingBench.measure("applyKeyboard") { applyKeyboard() }
-                    }
-                    TypingBench.measure("commitText") { ic.commitText(out, 1) }
-                }
-            }
-
-            TypedEvents.onTypedListener?.invoke()
-        }
-
-        if (isPunctuation && (autoSpaced || (isSys && toPasteAfter.endsWith(" ")))) markAutoSpace(ic)
-
+        KeyPressHandler.handle(this, ic, key, isSystemKey)
         TypingBench.measure("autoCaps") { refreshAutoCaps() }
-
-        try {
-            // Haptics.perform gates sound (Sounds setting) and vibration (Vibrations
-            // setting) independently, so play it on every key regardless of vibration.
-            TypingBench.measure("haptics") { Haptics.perform(root as View, HapticFeedbackConstants.KEYBOARD_TAP) }
-        } catch (e: Exception) {
-            print(e.message)
-        }
+        // Haptics.perform gates sound (Sounds setting) and vibration (Vibrations setting) independently, so it runs on every key.
+        KeyPressHandler.feedback(this)
     }
 
     /** Replaces the word being typed with [toPasteAfter]. */

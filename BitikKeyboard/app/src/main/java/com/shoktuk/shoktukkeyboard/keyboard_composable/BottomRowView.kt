@@ -1,5 +1,10 @@
 package com.shoktuk.shoktukkeyboard.keyboard
 
+import Haptics
+import kotlinx.coroutines.withTimeoutOrNull
+import com.shoktuk.shoktukkeyboard.keyboard.SpaceCarouselPicker
+import androidx.compose.ui.graphics.toArgb
+import android.view.View
 import android.view.inputmethod.EditorInfo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -11,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -21,7 +27,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import com.shoktuk.shoktukkeyboard.keyboard.core.LayoutChoice
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -37,24 +49,39 @@ fun BottomRowView(
     lastButton_WhileHolding: (String) -> Unit = {},
     onSwitcherClick: () -> Unit = {},
     onSwitcherHold: () -> Unit = {},
+    onAlphabetChange: () -> Unit = {},
     switcherTitle: String = "🅰😀",
     switcherTitle_Alt: String = "⓬😀",
     lastButton: String = "arrow.turn.down.left",
     onAdjustCursor: (Int) -> Unit = {}
 ) {
-    val keyWidth = KeyboardStyle.keyWidth()
+    // The old keyboard's bottom row does not depend on how many letters a row has (an 11-key Arabic page keeps the same bottom row):
+    // its keys are fixed shares of a tenth of the screen, space takes the rest. Each key here also carries ~1% of the screen in gaps.
+    val screenDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.toFloat()
+    val unit = screenDp / 10f
+    val gap = screenDp * 0.0095f
+    val switchWidth = (unit * 1.49f - gap).dp
+    val punctWidth = (unit * 0.93f - gap).dp
+    val enterWidth = (unit * 1.47f - gap).dp
+    val ctx = LocalContext.current
 
     val keyboardMode = KeyboardViewControllerBase.keyboardModeState.value
-    val isBitikMain = keyboardMode == KeyboardState.Main &&
-            KeyboardViewControllerBase.current_writingSystem == WritingSystem.Bitik
-    val density = LocalDensity.current
+    val writingSystem = KeyboardViewControllerBase.writingSystemState.value
+    // Like the old keyboard: Bitik (and Arabic) read right to left, so the comma sits on the other side and is the Bitik one.
+    val isBitik = writingSystem == WritingSystem.Bitik
+    val isBitikMain = keyboardMode == KeyboardState.Main && isBitik
+    val isLeftSide = isBitik || writingSystem == WritingSystem.Arab
     val keyFeedback = rememberKeyFeedback()
+
+    val comma = if (isLeftSide) "⹁" else ","
+    val commaAlt = if (isLeftSide) "," else "⹁"
+    val tint = KeyboardStyle.getColor(2)
 
     Row {
         KeyButton(
             title = if (isSymbolsEnabled.value) switcherTitle else switcherTitle_Alt,
             isSystem = true,
-            width = keyWidth * 1.5f,
+            width = switchWidth,
             backgroundColorIndex = 6,
             circular = true,
             isShiftEnabled = isShiftEnabled,
@@ -62,25 +89,41 @@ fun BottomRowView(
             onLongPress = { onSwitcherHold() }
         )
 
+        // Comma on the left of the space, dot on the right (every alphabet); hold for the other comma.
         KeyButton(
-            title = if (isBitikMain) "·" else ".",
+            title = comma,
             isSystem = true,
-            width = keyWidth,
+            width = punctWidth,
             backgroundColorIndex = 1,
             isShiftEnabled = isShiftEnabled,
-            onKeyPress = {
-                onKeyPress(if (isBitikMain) "sys·" else "sys.")
+            onKeyPress = { onKeyPress("sys$comma ") },
+            onLongPress = { onKeyPress("sys$commaAlt ") }
+        )
+
+        // The keyboard switcher again, just before the space bar, where Gboard has its globe.
+        KeyButton(
+            icon = {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    AssetIcon(assetPath = com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.LANGUAGE_ICON_FILE, tint = tint, modifier = Modifier.size(20.dp))
+                }
             },
-            onLongPress = {
-                onKeyPress(if (isBitikMain) "sys." else "sys·")
+            isSystem = true,
+            width = punctWidth,
+            backgroundColorIndex = 6,
+            isShiftEnabled = isShiftEnabled,
+            onKeyPress = {
+                (ctx.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                    .showInputMethodPicker()
             }
         )
 
+        val canSwitchKeyboard = LayoutChoice.availableWritingSystems(ctx).size > 1
         SpaceButton(
             modifier = Modifier.weight(1f),
-            isBitikMain = isBitikMain,
-            isShiftEnabled = isShiftEnabled,
+            label = KeyboardViewControllerBase.context.switcherLabel(writingSystem),
+            showArrows = canSwitchKeyboard,
             onSpace = { keyFeedback(); onKeyPress("sys ") },
+            canSwitchKeyboard = canSwitchKeyboard,
             onCursorMove = { delta ->
                 try {
                     KeyboardViewControllerBase.context.moveCursor(delta)
@@ -88,7 +131,7 @@ fun BottomRowView(
             }
         )
 
-        if (isBitikMain && KeyboardViewControllerBase.context.wordSeparator != WordSeparator.Off) {
+        if (isBitik && KeyboardViewControllerBase.context.wordSeparator != WordSeparator.Off) {
             val ws = when (KeyboardViewControllerBase.context.wordSeparator) {
                 WordSeparator.NoSpace -> "⁚"
                 WordSeparator.SpaceBefore -> "⁚ "
@@ -96,6 +139,7 @@ fun BottomRowView(
                 WordSeparator.Off -> "⁚"
             }
             KeyButton(
+                modifier = Modifier.weight(1f),
                 title = "⁚",
                 isSystem = true,
                 backgroundColorIndex = 1,
@@ -104,18 +148,21 @@ fun BottomRowView(
             )
         }
 
+        // The dot: hold it for the comma. Its hints show what it holds.
+        val dotChar = if (isBitik) "·" else "."
+        val otherDot = if (isBitik) "." else "·"
+        val dotKey = KeyboardKey(
+            name = "dot", lowercase = dotChar, lowerCaseRomanization = comma, lowerCaseRomanization2 = "?!", lowerCaseHold = otherDot,
+            uppercase = dotChar, upperCaseRomanization = comma, upperCaseRomanization2 = "?!", upperCaseHold = otherDot,
+        )
         KeyButton(
-            title = if (isBitikMain) "⹁" else ",",
+            key = dotKey,
             isSystem = true,
-            width = keyWidth,
+            width = punctWidth,
             backgroundColorIndex = 1,
             isShiftEnabled = isShiftEnabled,
-            onKeyPress = {
-                onKeyPress("sys" + if (isBitikMain) "⹁ " else ", ")
-            },
-            onLongPress = {
-                onKeyPress("sys" + if (isBitikMain) ", " else "⹁ ")
-            }
+            onKeyPress = { onKeyPress("sys$dotChar ") },
+            onLongPress = { onKeyPress("sys$comma ") }
         )
 
         val enterIcon = com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.enterIconFor(KeyboardViewControllerBase.imeActionState.value)
@@ -126,7 +173,7 @@ fun BottomRowView(
                 { AssetIcon(assetPath = enterIcon, tint = KeyboardStyle.getColor(2)) }
             } else null,
             isSystem = true,
-            width = keyWidth * 1.5f,
+            width = enterWidth,
             backgroundColorIndex = 6,
             circular = true,
             isShiftEnabled = isShiftEnabled,
@@ -145,61 +192,128 @@ fun BottomRowView(
 @Composable
 private fun SpaceButton(
     modifier: Modifier = Modifier,
-    isBitikMain: Boolean,
-    isShiftEnabled: MutableState<Boolean>,
+    label: String,
+    showArrows: Boolean,
     onSpace: () -> Unit,
+    canSwitchKeyboard: Boolean,
     onCursorMove: (Int) -> Unit
 ) {
     val density = LocalDensity.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    val controller = KeyboardViewControllerBase.context
+    var shownLabel by remember(label) { mutableStateOf(label) }
+    var anchor by remember { mutableStateOf<View?>(null) }
+    val textColorInt = KeyboardStyle.getColor(2).toArgb()
+    val fillInt = KeyboardStyle.getColor(1).toArgb()
+    val picker = remember(label) {
+        SpaceCarouselPicker(
+            service = controller, textColor = textColorInt, fill = fillInt,
+            systems = { LayoutChoice.availableWritingSystems(controller) },
+            current = { KeyboardViewControllerBase.current_writingSystem },
+            onLabel = { shownLabel = it },
+            switchTo = { controller.switchAlphabetTo(it) },
+            reload = { controller.reloadKeyboard() }
+        )
+    }
     val keyHeight = KeyboardStyle.rowHeight()
     val bg = KeyboardStyle.getColor(1)
     var isPressed by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
+            .height(keyHeight)
             .padding(
                 start = KeyboardStyle.keySidePadding,
                 end = KeyboardStyle.keySidePadding,
                 top = KeyboardStyle.keyTopPadding,
                 bottom = KeyboardStyle.keyTopPadding
             )
-            .height(keyHeight)
             .pointerInput(Unit) {
                 val stepPx = with(density) { 12.dp.toPx() }
+                val holdMillis = 400L
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     isPressed = true
                     var lastStep = 0
                     var accumulated = 0f
                     var didDrag = false
+                    var picking = false
+                    val slop = with(density) { 12.dp.toPx() }
+                    val loc = IntArray(2)
+
+                    fun raw(x: Float, y: Float): Pair<Float, Float> {
+                        anchor?.getLocationOnScreen(loc)
+                        return (loc[0] + x) to (loc[1] + y)
+                    }
 
                     try {
-                        drag(down.id) { change ->
-                            accumulated += (change.position - change.previousPosition).x
-                            val step = (accumulated / stepPx).toInt()
-                            if (step != lastStep) {
-                                val delta = step - lastStep
-                                lastStep = step
-                                didDrag = true
-                                onCursorMove(delta)
+                        // Holding first (where there is a picker) lets the drag choose a keyboard; a plain drag moves the cursor.
+                        val moved = withTimeoutOrNull(holdMillis) {
+                            var out = false
+                            drag(down.id) { change ->
+                                accumulated += (change.position - change.previousPosition).x
+                                if (kotlin.math.abs(accumulated) > slop) { out = true; change.consume(); return@drag }
+                                change.consume()
                             }
-                            change.consume()
+                            out
+                        }
+                        if (moved == null && canSwitchKeyboard) {
+                            // The hold registered with the finger still down.
+                            picking = true
+                            anchor?.let { a ->
+                                Haptics.longPress(a)
+                                val (rx, _) = raw(down.position.x, down.position.y)
+                                picker.open(a, rx)
+                            }
+                            drag(down.id) { change ->
+                                val (rx, ry) = raw(change.position.x, change.position.y)
+                                anchor?.let { picker.move(it, rx, ry) }
+                                change.consume()
+                            }
+                        } else if (moved == null || moved == true) {
+                            didDrag = true
+                            accumulated = 0f
+                            drag(down.id) { change ->
+                                accumulated += (change.position - change.previousPosition).x
+                                val step = (accumulated / stepPx).toInt()
+                                if (step != lastStep) {
+                                    val delta = step - lastStep
+                                    lastStep = step
+                                    onCursorMove(delta)
+                                }
+                                change.consume()
+                            }
                         }
                     } catch (_: Exception) {}
 
                     isPressed = false
-                    if (!didDrag) {
-                        onSpace()
-                    }
+                    if (picking) picker.close(up = true)
+                    else if (!didDrag && accumulated.let { kotlin.math.abs(it) <= slop }) onSpace()
                 }
             },
         contentAlignment = Alignment.Center
     ) {
+        // An invisible view with the key's bounds: the carousel's anchor, so it floats right above the space bar like the old one.
+        androidx.compose.ui.viewinterop.AndroidView(factory = { View(it).also { v -> anchor = v } }, modifier = Modifier.matchParentSize())
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(RoundedCornerShape(KeyboardStyle.buttonCornerRadius))
                 .background(bg)
-        )
+        ) {
+            val muted = KeyboardStyle.getColor(2).copy(alpha = 0.43f)
+            Row(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("◂", color = muted, fontSize = 24.sp, modifier = Modifier.alpha(if (showArrows) 1f else 0f))
+                Text(
+                    text = shownLabel, color = muted, maxLines = 1, textAlign = TextAlign.Center,
+                    fontFamily = KeyboardStyle.bitikFontFamily(alwaysBitik = label.any { Character.isSurrogate(it) }),
+                    fontSize = 14.sp, modifier = Modifier.weight(1f)
+                )
+                Text("▸", color = muted, fontSize = 24.sp, modifier = Modifier.alpha(if (showArrows) 1f else 0f))
+            }
+        }
     }
 }

@@ -37,6 +37,12 @@ object ScriptConverter {
 
     fun convert(context: Context, text: String): Result = onWorker { convertOnWorker(context, text) }
 
+    /** Letters, Mongol (U+1800..18AF) and Old Turkic / Bitik (U+10C00..10C4F). Emoji and symbols are none of these and pass through untouched. */
+    private fun isScriptText(token: String): Boolean = token.codePoints().anyMatch { cp ->
+        if (cp in 0x10C00..0x10C4F) true
+        else Character.isLetter(cp) || cp in 0x1800..0x18AF
+    }
+
     private val separatorsOnly = Regex("""[\s\p{P}⁚·]+""")
 
     private fun convertOnWorker(context: Context, text: String): Result = synchronized(lock) {
@@ -53,7 +59,7 @@ object ScriptConverter {
         val latinAlt = StringBuilder(); val cyrillicAlt = StringBuilder()
         // Word by word, keeping everything between words (spaces, punctuation, new lines) as it is.
         for (token in Regex("""[^\s\p{P}⁚·]+|[\s\p{P}⁚·]+""").findAll(text).map { it.value }) {
-            if (separatorsOnly.matches(token) || token.none { it.isLetter() || it.code > 0xFFF }) {
+            if (separatorsOnly.matches(token) || !isScriptText(token)) {
                 // The Bitik comma (U+2E41) is drawn by none of the other scripts' fonts: they get the ordinary comma.
                 val plain = token.replace('\u2E41', ',')
                 bitik.append(token); latin.append(plain); arabic.append(plain); cyrillic.append(plain)

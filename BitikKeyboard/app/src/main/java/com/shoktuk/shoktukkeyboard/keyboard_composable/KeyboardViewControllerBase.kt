@@ -47,32 +47,55 @@ import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.latinStatus
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.latinVariant
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.letterTranscription
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.navBarPaddingSolution
+import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.suggestionsEnabled
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.textTranscription
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.wordSeparator
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.writingSystem
 import com.shoktuk.shoktukkeyboard.project.data.TextTranscription
 import com.shoktuk.shoktukkeyboard.project.data.WordSeparator
 import com.shoktuk.shoktukkeyboard.project.data.WritingSystem
+import com.shoktuk.shoktukkeyboard.keyboard.core.AutoCaps
+import com.shoktuk.shoktukkeyboard.keyboard.core.KeyPressHandler
+import com.shoktuk.shoktukkeyboard.keyboard.core.KeyboardHost
+import com.shoktuk.shoktukkeyboard.keyboard.core.KeyboardRuntime
+import com.shoktuk.shoktukkeyboard.keyboard.core.LayoutChoice
+import com.shoktuk.shoktukkeyboard.keyboard.core.TypingRules
+import com.shoktuk.shoktukkeyboard.project.data.SettingsManager
 import com.shoktuk.shoktukkeyboard.ui.theme.ShoktukKeyboardTheme
 
-class KeyboardViewControllerBase : InputMethodService() {
+class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
     companion object {
-        lateinit var context: KeyboardViewControllerBase
+        private lateinit var _context: KeyboardViewControllerBase
+        var context: KeyboardViewControllerBase
+            get() = _context
+            set(value) { _context = value; KeyboardRuntime.context = value }
 
         var keyboardRowModel = KeyboardRowsModel()
 
         var current_bitikVariant: BitikVariant = BitikVariant.Modern
         var current_bitikDialect: BitikDialect = BitikDialect.Altay
-        var current_writingSystem: WritingSystem = WritingSystem.Bitik
+        var current_writingSystem: WritingSystem
+            get() = KeyboardRuntime.writingSystem
+            set(value) { KeyboardRuntime.writingSystem = value }
         var current_letterTranscription: LetterTranscription = LetterTranscription.On
         var current_textTranscription: TextTranscription = TextTranscription.On
 
         val isDarkTheme = mutableStateOf(false)
 
+        /** Shift state, owned here (not by the view) so auto-capitalization and the key handler can drive it. */
+        val isCapsState = mutableStateOf(false)
+
         val writingSystemState = mutableStateOf(WritingSystem.Bitik)
         val keyboardModeState = mutableStateOf(KeyboardState.Main)
         val alphabetLabelState = mutableStateOf("𐰌")
         val isAutoWriteBitikMode = mutableStateOf(false)
+
+        /** The Bitik keyboard's own switch: replace each finished Bitik word with its Latin / Cyrillic reading. */
+        val isAutoReadBitikMode = mutableStateOf(false)
+
+        /** The switch of the keyboard in use (the top-row button): Auto Bitik on the alphabets, auto reading on the Bitik keyboard. */
+        val isAutoBitikActive: Boolean
+            get() = if (current_writingSystem == WritingSystem.Bitik) isAutoReadBitikMode.value else isAutoWriteBitikMode.value
         val alphabetTranscriptionState = mutableStateOf("")
         val transcriptionState = mutableStateOf("" to "")
 
@@ -93,6 +116,13 @@ class KeyboardViewControllerBase : InputMethodService() {
         var fontScale: TextStyle = KeyboardStyle.buttonFont
 
         var bottomPadding: Int? = null
+
+        /** The height of one key row in px, the same setting (and cap) the old keyboard uses; Compose reads it to size the keys. */
+        val keyHeightPx = mutableStateOf(0)
+
+        /** Bumped after every typed key; the suggestion strip refreshes on it. */
+        val suggestionTick = mutableStateOf(0)
+        fun refreshKeyHeight() { keyHeightPx.value = com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.getButtonHeight() }
         val bottomPaddingState = mutableStateOf(0)
         var maxRowElementsCount: Double = 10.5
         var autoDisableShift: Boolean = false
@@ -100,6 +130,26 @@ class KeyboardViewControllerBase : InputMethodService() {
 
     private val keyboardViewLifecycleOwner = KeyboardViewLifecycleOwner()
     private var jsTranscriber: JSTranscriber? = null
+    private val autoCaps = AutoCaps(this)
+    fun refreshAutoCaps() = autoCaps.refresh()
+    private var composeView: View? = null
+
+    // --- KeyboardHost: what the shared typing logic (keyboard/core) needs from this service ---
+    override val ctx: Context get() = this
+    override val inputConnection: InputConnection? get() = currentInputConnection
+    override val currentWritingSystem: WritingSystem get() = current_writingSystem
+    override var isCaps: Boolean
+        get() = isCapsState.value
+        set(value) { isCapsState.value = value }
+    override val isLettersPage: Boolean get() = keyboardMode == KeyboardState.Main
+    override val autoWriteBitik: Boolean get() = isAutoWriteBitikMode.value
+    override val autoReadBitik: Boolean get() = isAutoReadBitikMode.value
+    override val bitikTranscriber: JSTranscriber? get() = jsTranscriber
+    override val isDeleteHeld: Boolean get() = MyKeyboardService.deleteHeld
+    // Compose keys play their own sound and tap (rememberKeyFeedback), so the handler must not do it twice.
+    override fun feedbackView(): View? = null
+    // State driven: the keys read isCapsState, nothing to redraw by hand.
+    override fun applyKeyboard() {}
     private var jsTranscriber_Alphabet: JSTranscriber_Alphabet? = null
 
     override fun onEvaluateFullscreenMode(): Boolean = false
@@ -116,10 +166,14 @@ class KeyboardViewControllerBase : InputMethodService() {
         context = this
         keyboardViewLifecycleOwner.onResume()
         isAutoWriteBitikMode.value = false
+        isAutoReadBitikMode.value = false
         bottomPadding = null
         updateDarkTheme()
         reloadKeyboard()
-        onSettingChanged_Composable.addListener { reloadKeyboard() }
+        autoCaps.reset()
+        isCapsState.value = false
+        autoCaps.refresh()
+        onSettingChanged.addListener { refreshKeyHeight(); reloadKeyboard() }
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
@@ -134,11 +188,15 @@ class KeyboardViewControllerBase : InputMethodService() {
     override fun onCreate() {
         super.onCreate()
         context = this
+        SettingsManager.migrateKeyboardHeight(this)
+        LocalizationManager.init(applicationContext)
+        runCatching { com.whl.quickjs.android.QuickJSLoader.init() }
         keyboardViewLifecycleOwner.onCreate()
     }
 
     override fun onCreateInputView(): View {
         context = this
+        refreshKeyHeight()
         val composeView = ComposeView(this).apply {
             setContent {
                 ShoktukKeyboardTheme(darkTheme = isDarkTheme.value) {
@@ -151,6 +209,7 @@ class KeyboardViewControllerBase : InputMethodService() {
                 }
             }
         }
+        this.composeView = composeView
         applyInsetsNowAndOnChange(composeView)
         window?.window?.decorView?.let { keyboardViewLifecycleOwner.attachToDecorView(it) }
         return composeView
@@ -158,7 +217,11 @@ class KeyboardViewControllerBase : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        refreshKeyHeight()
         imeActionState.value = com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.enterAction(info?.imeOptions ?: 0)
+        TypingRules.fieldAllowsSuggestions = TypingRules.allowsSuggestions(info)
+        autoCaps.reset()
+        autoCaps.refresh()
         updateTranscription()
     }
 
@@ -167,6 +230,7 @@ class KeyboardViewControllerBase : InputMethodService() {
     ) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         updateTranscription()
+        autoCaps.refresh()
     }
 
     override fun onWindowHidden() {
@@ -197,11 +261,9 @@ class KeyboardViewControllerBase : InputMethodService() {
         writingSystemState.value = current_writingSystem
         autoDisableShift = current_writingSystem != WritingSystem.Bitik
 
-        maxRowElementsCount = when {
-            current_writingSystem == WritingSystem.Kiril -> 12.25
-            current_writingSystem == WritingSystem.Latin && ctx.latinVariant == Latin_Variant.full -> 13.75
-            else -> 11.25
-        }
+        // The old keyboard's rule: a key is the screen width over the most keys a row holds (the layout may say otherwise); Compose keys carry 1.25 keys' worth of spacing on top.
+        maxRowElementsCount = (LayoutChoice.resolve(ctx, current_writingSystem).maxButtonsInRow
+            ?: if (current_writingSystem == WritingSystem.Kiril || current_writingSystem == WritingSystem.Arab) 11 else 10) + 1.25
 
         updateAlphabetLabel()
 
@@ -236,40 +298,40 @@ class KeyboardViewControllerBase : InputMethodService() {
         }
     }
 
+    fun switchAlphabetTo(system: WritingSystem) {
+        if (system !in LayoutChoice.availableWritingSystems(context)) return
+        context.writingSystem = system
+        keyboardMode = KeyboardState.Main
+        resetShiftForNewAlphabet()
+        reloadKeyboard()
+        autoCaps.refresh()
+    }
+
+    /** A shift left on in one alphabet must not carry into the next (Bitik, for one, has no auto-capital: shift there picks the front-vowel keys). */
+    private fun resetShiftForNewAlphabet() {
+        autoCaps.reset()
+        isCapsState.value = false
+    }
+
     fun onAlphabetChange() {
         val ctx = context
         if (ctx.latinStatus == Latin_Status.Off && ctx.kirilisaStatus == Kirilisa_Status.Off && ctx.arabicStatus == Arabic_Status.Off) {
             ctx.writingSystem = WritingSystem.Bitik
             keyboardMode = KeyboardState.Main
         } else {
-            // Order: Arabic, Bitik, Latin, Kiril.
-            val available = mutableListOf<WritingSystem>()
-            if (ctx.arabicStatus == Arabic_Status.On) available.add(WritingSystem.Arab)
-            available.add(WritingSystem.Bitik)
-            if (ctx.latinStatus == Latin_Status.On) available.add(WritingSystem.Latin)
-            if (ctx.kirilisaStatus == Kirilisa_Status.On) available.add(WritingSystem.Kiril)
+            val available = LayoutChoice.availableWritingSystems(ctx)
 
             var idx = available.indexOf(ctx.writingSystem)
             idx = (idx + 1) % available.size
             ctx.writingSystem = available[idx]
             keyboardMode = KeyboardState.Main
         }
+        resetShiftForNewAlphabet()
         reloadKeyboard()
+        autoCaps.refresh()
     }
 
-    fun getLanguage(): String {
-        if (current_writingSystem != WritingSystem.Bitik) {
-            if (current_writingSystem == WritingSystem.Latin && context.latinVariant == Latin_Variant.full) {
-                return "latin_full"
-            }
-            return current_writingSystem.id
-        }
-        return when (context.keyboardVariant) {
-            BitikVariant.CLASSIC -> "enesay_old"
-            BitikVariant.Modern -> "enesay_modern"
-            else -> "enesay"
-        }
-    }
+    fun getLanguage(): String = LayoutChoice.resolve(context, current_writingSystem).language
 
     private fun keyEntryToKeyboardKey(entry: KeyEntry): KeyboardKey {
         return KeyboardKey(
@@ -365,6 +427,20 @@ class KeyboardViewControllerBase : InputMethodService() {
 
     fun refreshTranscription() = updateTranscription()
 
+    fun toggleAutoBitik() {
+        if (current_writingSystem == WritingSystem.Bitik) isAutoReadBitikMode.value = !isAutoReadBitikMode.value
+        else isAutoWriteBitikMode.value = !isAutoWriteBitikMode.value
+        updateTranscription()
+    }
+
+    fun switcherLabel(system: WritingSystem): String = when (system) {
+        WritingSystem.Bitik -> "𐰌𐰄𐱆𐰚"
+        WritingSystem.Latin -> "Latin"
+        WritingSystem.Kiril -> "Кирил"
+        WritingSystem.Arab -> "العربية"
+        WritingSystem.Mongol -> "\u182A\u1822\u1834\u1822\u182D"
+    }
+
     fun replaceWithBitikTranscription() {
         val ic = currentInputConnection ?: return
         val rawText = ic.getTextBeforeCursor(100, 0)?.toString().orEmpty()
@@ -387,14 +463,24 @@ class KeyboardViewControllerBase : InputMethodService() {
         ic.setSelection(newPos, newPos)
     }
 
+    /** The alphabet transcriber the suggestion strip of the Latin / Cyrillic / Arabic keyboards uses. */
+    val alphabetTranscriber: JSTranscriber_Alphabet
+        get() = jsTranscriber_Alphabet ?: JSTranscriber_Alphabet(this).also { jsTranscriber_Alphabet = it }
+
     private fun updateTranscription() {
+        suggestionTick.value++
+        updateTranscriptionInner()
+    }
+
+    private fun updateTranscriptionInner() {
         if (current_writingSystem != WritingSystem.Bitik) {
             updateAlphabetTranscription()
             transcriptionState.value = "" to ""
             return
         }
 
-        if (!showTextTranscription) {
+        // The suggestion strip reads the same typed word, so it is worked out also while the text read-out is off.
+        if (!showTextTranscription && !context.suggestionsEnabled(WritingSystem.Bitik)) {
             transcriptionState.value = "" to ""
             return
         }
@@ -455,7 +541,12 @@ class KeyboardViewControllerBase : InputMethodService() {
             }
             val transcriber = jsTranscriber_Alphabet ?: JSTranscriber_Alphabet(this).also { jsTranscriber_Alphabet = it }
             val transcribed = transcriber.getTranscription(lastWord).ifEmpty { lastWord }
-            alphabetTranscriptionState.value = TranscriptionProccessor().processTranscription_alphabet(transcribed, this)
+            val processed = TranscriptionProccessor().processTranscription_alphabet(transcribed, this)
+            alphabetTranscriptionState.value = processed
+            // The shared key handler (auto writing of Bitik) reads these.
+            onKeyPressed.text_Original = rawText
+            onKeyPressed.inputText_LastWord = lastWord
+            onKeyPressed.InputText_Transcribed = processed
         } catch (_: Throwable) {
             alphabetTranscriptionState.value = ""
         }
@@ -470,6 +561,12 @@ class KeyboardViewControllerBase : InputMethodService() {
         if (ignoring > 0) return ignoring
         val resId = resources.getIdentifier("navigation_bar_height", "dimen", "android")
         return if (resId > 0) resources.getDimensionPixelSize(resId) else 0
+    }
+
+    /** The space under the keyboard is worked out again (after the resize mode changed the bottom offset). */
+    fun recomputeBottomPadding() {
+        bottomPadding = null
+        (composeView as? ComposeView)?.let { applyInsetsNowAndOnChange(it) }
     }
 
     private fun applyInsetsNowAndOnChange(view: ComposeView) {
@@ -514,59 +611,7 @@ class KeyboardViewControllerBase : InputMethodService() {
     }
 
     fun handleKeyPress(key: String, ic: InputConnection, service: InputMethodService) {
-        val alwaysSys = setOf("?", "⸮", "!")
-        val isSys = key.startsWith("sys") || key in alwaysSys
-        var toPaste = key.removePrefix("sys")
-
-        if (isAutoWriteBitikMode.value && isSys && current_writingSystem != WritingSystem.Bitik) {
-            // Auto-write mode (alphabet keyboard): on space/punctuation, replace the
-            // typed alphabet word with its Bitik transcription followed by the separator.
-            var separator = toPaste.replace("  ", " ").replace("?", "⸮ ").replace("!", "! ").replace(".", "·").replace(",", "⹁")
-            if (separator == " ") {
-                separator = when (context.wordSeparator) {
-                    WordSeparator.NoSpace -> "⁚"
-                    WordSeparator.SpaceBefore -> "⁚ "
-                    WordSeparator.ArroundSpace -> " ⁚ "
-                    WordSeparator.Off -> " "
-                }
-            }
-
-            val extraSeparators = "·.,⸮⹁:;!?()[]{}\"'"
-            val rawText = ic.getTextBeforeCursor(100, 0)?.toString().orEmpty()
-            val regex = "[^\\p{L}${Regex.escape(extraSeparators)}]+".toRegex()
-            val lastWord = rawText.split(regex).lastOrNull().orEmpty()
-            val transcribed = alphabetTranscriptionState.value
-
-            if (lastWord.isNotEmpty() && transcribed.isNotEmpty()) {
-                ic.deleteSurroundingText(lastWord.length, 0)
-                ic.commitText(transcribed + separator, 1)
-            } else {
-                ic.commitText(separator, 1)
-            }
-            alphabetTranscriptionState.value = ""
-        } else if (current_writingSystem == WritingSystem.Bitik && isSys) {
-            toPaste = toPaste.replace("  ", " ").replace("?", "⸮ ").replace("!", "! ").replace(".", "·").replace(",", "⹁")
-
-            if (toPaste == " ") {
-                toPaste = when (context.wordSeparator) {
-                    WordSeparator.NoSpace -> "⁚"
-                    WordSeparator.SpaceBefore -> "⁚ "
-                    WordSeparator.ArroundSpace -> " ⁚ "
-                    WordSeparator.Off -> " "
-                }
-            }
-
-            val original = onKeyPressed.text_Original
-            val transcribed = onKeyPressed.InputText_Transcribed
-            if (original.isNotEmpty()) {
-                repeat(original.length) { ic.deleteSurroundingText(1, 0) }
-            }
-            ic.commitText(transcribed + toPaste, 1)
-
-            onKeyPressed.InputText_Transcribed = ""
-            onKeyPressed.text_Original = ""
-            onKeyPressed.InputText_Transcribed_Alt = ""
-        } else {
+        run {
             when (key) {
                 "language" -> {
                     try {
@@ -581,20 +626,7 @@ class KeyboardViewControllerBase : InputMethodService() {
                     }
                 }
 
-                "delete" -> {
-                    val before = ic.getTextBeforeCursor(2, 0)
-                    val deleteCount = when {
-                        before.isNullOrEmpty() -> 1
-                        before.length >= 2 && Character.isSurrogatePair(before[before.length - 2], before[before.length - 1]) -> 2
-                        else -> 1
-                    }
-                    ic.deleteSurroundingText(deleteCount, 0)
-
-                    val after = ic.getTextAfterCursor(1, 0)
-                    if (!after.isNullOrEmpty() && after[0].isSurrogate()) {
-                        ic.deleteSurroundingText(1, 0)
-                    }
-                }
+                "delete" -> KeyPressHandler.performDelete(ic)
 
                 "\n", "Return" -> {
                     val action = com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.enterAction(currentInputEditorInfo?.imeOptions ?: 0)
@@ -603,7 +635,10 @@ class KeyboardViewControllerBase : InputMethodService() {
                 }
 
                 else -> {
-                    ic.commitText(toPaste, 1)
+                    // Everything that is text goes through the same handler as the old keyboard (smart punctuation, auto writing, learning).
+                    // Compose keys mark a system key with a "sys" prefix; the shared handler takes the plain text plus a flag (what the old keyboard sends).
+                    KeyPressHandler.handle(this, ic, key.removePrefix("sys"), isSystemKey = key.startsWith("sys"))
+                    autoCaps.refresh()
                 }
             }
         }

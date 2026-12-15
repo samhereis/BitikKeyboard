@@ -13,7 +13,7 @@ import com.shoktuk.shoktukkeyboard.project.data.Vibrations
 
 object ClickSounds {
     fun click(view: View) {
-        if (MyKeyboardService.context.sounds == Sounds.On) {
+        if (view.context.sounds == Sounds.On) {
             view.playSoundEffect(SoundEffectConstants.CLICK)
         }
     }

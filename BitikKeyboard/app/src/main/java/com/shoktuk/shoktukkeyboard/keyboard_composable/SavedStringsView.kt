@@ -27,6 +27,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -49,58 +50,95 @@ import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/**
+ * The old keyboard's savables view: its own header (back arrow, "Aa" size slider, Edit) in place of the usual top bar,
+ * then the chips on a three-key-high scroll area, in the current alphabet's saved strings.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun SavedStringsView(
     stringsInit: List<String>,
     onKeyPress: (String) -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val ctx = LocalContext.current
     val keyFeedback = rememberKeyFeedback()
-    var strings by remember { mutableStateOf(stringsInit) }
+    val system = KeyboardViewControllerBase.writingSystemState.value
+    var strings by remember(system) { mutableStateOf(stringsInit) }
+    val minSp = 11
+    val maxSp = 28
+    var textSp by remember { mutableStateOf(with(com.shoktuk.shoktukkeyboard.project.data.SettingsManager) { ctx.savedStringsTextSize }.coerceIn(minSp, maxSp).toFloat()) }
 
-    LaunchedEffect(Unit) {
-        val loaded = loadSavedStrings(ctx)
-        strings = if (loaded.isNotEmpty()) loaded else listOf(
-            "𐰀𐰺𐰃𐰉𐰬𐰕", "𐰽𐰞𐰢𐱄𐰽𐰕𐰉𐰃", "𐰶𐰺𐰍𐰕𐰽𐱄𐰣", "𐰌𐰄𐱅𐰚", "𐰀𐰞𐰀-𐱄𐰆𐰆"
-        )
+    LaunchedEffect(system) {
+        strings = withContext(Dispatchers.IO) { com.shoktuk.shoktukkeyboard.project.screens.settings.loadSavedStrings(ctx, system) }
     }
 
-    val scrollAreaHeight = KeyboardStyle.rowHeight() * 3
-    val chipShape = RoundedCornerShape(12.dp)
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = androidx.compose.ui.graphics.Color(com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.getColorInt(4))
+    val ink = androidx.compose.ui.graphics.Color(com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.getColorInt(2))
+    val chipShape = RoundedCornerShape(10.dp)
 
-    Surface(modifier = modifier.height(scrollAreaHeight)) {
-        Column {
-            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.End) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(accent.copy(alpha = 0.12f))
-                        .clickable { keyFeedback(); openSavedStringsEditor(ctx) }
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Icon(Icons.Filled.Edit, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text(editTitle(ctx), color = accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
+    Column(modifier = modifier.background(androidx.compose.ui.graphics.Color(com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.containerBg()))) {
+        Row(
+            modifier = Modifier.fillMaxWidth().height(48.dp).padding(start = 4.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(com.shoktuk.shoktukkeyboard.R.drawable.ic_arrow_back),
+                contentDescription = "Back",
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink),
+                modifier = Modifier.size(48.dp).clickable { keyFeedback(); onBack() }.padding(12.dp)
+            )
+            Text("Aa", color = ink.copy(alpha = 0.6f), fontSize = 14.sp)
+            androidx.compose.material3.Slider(
+                value = textSp,
+                onValueChange = { textSp = it.toInt().toFloat() },
+                onValueChangeFinished = { with(com.shoktuk.shoktukkeyboard.project.data.SettingsManager) { ctx.savedStringsTextSize = textSp.toInt() } },
+                valueRange = minSp.toFloat()..maxSp.toFloat(),
+                colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = ink.copy(alpha = 0.2f)),
+                thumb = { Box(Modifier.size(18.dp).background(accent, CircleShape)) },
+                track = { state ->
+                    val frac = (state.value - state.valueRange.start) / (state.valueRange.endInclusive - state.valueRange.start)
+                    Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(ink.copy(alpha = 0.2f))) {
+                        Box(Modifier.fillMaxWidth(frac).height(3.dp).background(accent))
+                    }
+                },
+                modifier = Modifier.weight(1f).padding(start = 4.dp, end = 10.dp)
+            )
+            Text(
+                "✎  " + editTitle(ctx),
+                color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(accent.copy(alpha = 0.25f))
+                    .clickable { keyFeedback(); openSavedStringsEditor(ctx) }
+                    .padding(horizontal = 14.dp, vertical = 5.dp)
+            )
+        }
 
-            Box(modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 6.dp)) {
-                FlowLayout(horizontalSpacing = 8.dp, verticalSpacing = 8.dp) {
+        Box(modifier = Modifier.fillMaxWidth().height(KeyboardStyle.rowHeight() * 3).verticalScroll(rememberScrollState())) {
+            if (strings.isEmpty()) {
+                Text(
+                    "𐰀𐰯𐰘, 𐰅𐰲 𐰤𐰼𐰾𐰅 𐰳𐰹 𐰅𐰚𐰤 🥸", color = androidx.compose.ui.graphics.Color(com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.getColorInt(3)),
+                    fontFamily = KeyboardStyle.bitikFontFamily(),
+                    modifier = Modifier.fillMaxWidth().height(KeyboardStyle.rowHeight()).wrapContentHeight(Alignment.CenterVertically),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+            } else {
+                FlowLayout(horizontalSpacing = 8.dp, verticalSpacing = 8.dp, modifier = Modifier.padding(4.dp)) {
                     strings.forEach { item ->
                         Text(
                             text = item,
                             maxLines = 1,
-                            fontSize = 18.sp,
-                            fontFamily = KeyboardStyle.bitikFontFamily(),
+                            color = ink,
+                            fontSize = textSp.sp,
+                            fontFamily = if (system == com.shoktuk.shoktukkeyboard.project.data.WritingSystem.Bitik) KeyboardStyle.bitikFontFamily() else null,
                             modifier = Modifier
                                 .clip(chipShape)
-                                .background(accent.copy(alpha = 0.18f))
-                                .border(0.5.dp, accent.copy(alpha = 0.4f), chipShape)
+                                .background(accent.copy(alpha = 0.25f))
+                                .border(1.dp, accent.copy(alpha = 0.55f), chipShape)
                                 .clickable { keyFeedback(); onKeyPress(item) }
-                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
                 }
@@ -120,9 +158,9 @@ private fun openSavedStringsEditor(context: Context) {
 
 @Composable
 fun FlowLayout(
-    horizontalSpacing: Dp = 0.dp, verticalSpacing: Dp = 0.dp, content: @Composable () -> Unit
+    horizontalSpacing: Dp = 0.dp, verticalSpacing: Dp = 0.dp, modifier: Modifier = Modifier, content: @Composable () -> Unit
 ) {
-    Layout(content = content) { measurables, constraints ->
+    Layout(content = content, modifier = modifier) { measurables, constraints ->
         with(this) {
             val h = horizontalSpacing.roundToPx()
             val v = verticalSpacing.roundToPx()
@@ -152,17 +190,5 @@ fun FlowLayout(
                 }
             }
         }
-    }
-}
-
-private suspend fun loadSavedStrings(ctx: Context): List<String> = withContext(Dispatchers.IO) {
-    val prefs = ctx.getSharedPreferences("keyboard_prefs", Context.MODE_PRIVATE)
-    val raw = prefs.getString("savedStringsJSON", "") ?: ""
-    if (raw.isBlank()) return@withContext emptyList()
-    try {
-        val type = object : TypeToken<List<String>>() {}.type
-        Gson().fromJson<List<String>>(raw, type) ?: emptyList()
-    } catch (_: Throwable) {
-        emptyList()
     }
 }

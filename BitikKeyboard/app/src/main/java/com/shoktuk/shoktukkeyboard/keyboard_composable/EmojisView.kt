@@ -19,7 +19,13 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +48,30 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.shoktuk.shoktukkeyboard.emoji.EmojiCategory
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.offset
+import androidx.core.graphics.toColorInt
+import com.shoktuk.shoktukkeyboard.emoji.EmojiSkinTones
+import com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 private object RecentsStore {
     private const val key = "emojiRecents.v1"
@@ -57,6 +87,28 @@ private object RecentsStore {
         prefs.edit().putString(key, list.joinToString("|")).apply()
     }
 }
+
+/** The open skin-tone strip: where it is in the window (pixels), what it offers and which tone the finger is over. */
+private class ToneStrip(val variants: List<String>, private val wantedLeft: Float, val anchorTopPx: Float, val cellPx: Float, val padPx: Float) {
+    var highlighted by mutableIntStateOf(-1)
+    /** Where the strip really is (window x) once it is kept inside the keyboard; the finger is matched against this. */
+    var shiftedLeft = wantedLeft
+    val left get() = shiftedLeft
+    var shiftedTop = anchorTopPx
+    val top get() = shiftedTop
+    val perRow = 6
+    val width get() = padPx * 2 + min(variants.size, perRow) * cellPx
+    val height get() = padPx * 2 + ((variants.size + perRow - 1) / perRow) * cellPx
+
+    fun indexAt(p: Offset): Int {
+        val col = ((p.x - left - padPx) / cellPx).toInt()
+        val row = ((p.y - top - padPx) / cellPx).toInt()
+        if (p.x < left + padPx || p.y < top + padPx || col !in 0 until perRow || row < 0) return -1
+        return (row * perRow + col).takeIf { it < variants.size } ?: -1
+    }
+}
+
+private const val TONE_HOLD_MS = 350L
 
 @Composable
 fun EmojisView(
@@ -74,14 +126,59 @@ fun EmojisView(
     val rowState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
+    val tones = remember { mutableStateMapOf<String, String>().apply { putAll(EmojiSkinTones.load(ctx)) } }
+    var strip by remember { mutableStateOf<ToneStrip?>(null) }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    var boxWidth by remember { mutableStateOf(0f) }
+    val density = LocalDensity.current
+    fun addRecent(e: String) {
+        var list = recents.toMutableList()
+        list.remove(e)
+        list.add(0, e)
+        if (list.size > 30) list = list.take(30).toMutableList()
+        recents = list
+        RecentsStore.save(ctx, list)
+    }
+
     val rowsCount = 4
     val keyboardRowH = KeyboardStyle.rowHeight()
-    val gridHeight = keyboardRowH * 3
+    val dividerH = 1.dp
+    // The same height as the main keyboard (top bar included), so switching to emojis does not resize it; like the old keyboard,
+    // the grid takes whatever the recents row, the bottom strip and the divider line leave.
+    val totalH = keyboardRowH * 4 + keyboardRowH / 1.5f
+    val gridHeight = max((keyboardRowH * 3).value, (totalH - keyboardRowH - keyboardRowH / 2 - dividerH).value).dp
     val cellSide = gridHeight / rowsCount
 
+    // Only emoji the phone's font can draw (newer ones would show as empty boxes), each category padded to whole columns so every
+    // category starts at the top of a column: the grid is one continuous scroll, as in the old keyboard.
+    val sections = remember(emojiByType) {
+        val paint = android.graphics.Paint()
+        tabOrder.mapNotNull { t -> emojiByType.find { it.type == t } }
+            .map { c -> c.type to c.emojis.filter { paint.hasGlyph(it) } }
+            .filter { it.second.isNotEmpty() }
+    }
+    val starts = remember(sections) {
+        val m = LinkedHashMap<Int, Int>(); var n = 0
+        sections.forEach { (t, l) -> m[t] = n; n += (l.size + rowsCount - 1) / rowsCount * rowsCount }
+        m
+    }
+    val cells = remember(sections) {
+        buildList<String?> { sections.forEach { (_, l) -> addAll(l); repeat((rowsCount - l.size % rowsCount) % rowsCount) { add(null) } } }
+    }
+    val gridState = rememberLazyGridState()
+    val leadingType by remember(starts) {
+        androidx.compose.runtime.derivedStateOf {
+            val first = gridState.firstVisibleItemIndex
+            starts.entries.lastOrNull { it.value <= first }?.key ?: starts.keys.firstOrNull() ?: 0
+        }
+    }
+
+    Box(modifier = modifier.fillMaxWidth().onGloballyPositioned { origin = it.positionInWindow(); boxWidth = it.size.width.toFloat() }) {
     Column(
-        modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally
+        modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Box(Modifier.fillMaxWidth().height(dividerH).background(Color(KeyboardTheme.getColor(5).toColorInt())))
+
         Row(
             modifier = Modifier
                 .height(keyboardRowH)
@@ -114,106 +211,216 @@ fun EmojisView(
             modifier = Modifier
                 .height(gridHeight)
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp)
         ) {
-            EmojiSectionsRow(state = rowState, categories = tabOrder.mapNotNull { t -> emojiByType.find { it.type == t } }, rowsCount = rowsCount, cellSide = cellSide, onTapEmoji = { e ->
-                keyFeedback()
-                onKeyPress(e)
-                var list = recents.toMutableList()
-                list.remove(e)
-                list.add(0, e)
-                if (list.size > 30) list = list.take(30).toMutableList()
-                recents = list
-                RecentsStore.save(ctx, list)
-            }, onFirstVisibleTypeChanged = { t -> selectedType = t })
+            EmojiGrid(state = gridState, cells = cells, rowsCount = rowsCount, cellSide = cellSide,
+                tones = tones,
+                onTapEmoji = { shown ->
+                    keyFeedback()
+                    onKeyPress(shown)
+                    addRecent(shown)
+                },
+                onOpenStrip = { variants, anchorLeft, anchorTop, anchorWidth ->
+                    keyFeedback()
+                    val cellPx = max(anchorWidth, with(density) { 44.dp.toPx() })
+                    val pad = with(density) { 6.dp.toPx() }
+                    val w = pad * 2 + min(variants.size, 6) * cellPx
+                    strip = ToneStrip(variants, anchorLeft + anchorWidth / 2 - w / 2, anchorTop, cellPx, pad)
+                },
+                stripState = { strip },
+                onStripPick = { base, variant ->
+                    tones[base] = variant
+                    EmojiSkinTones.save(ctx, tones)
+                    onKeyPress(variant)
+                    addRecent(variant)
+                },
+                onStripClose = { strip = null })
         }
 
-        val tabH = keyboardRowH
+        // ABC and delete keep their size at the edges; the picker takes everything between (the old keyboard's bottom strip).
+        val sideW = LocalConfiguration.current.screenWidthDp.dp * 0.174f
         Row(
             modifier = Modifier
-                .height(tabH)
+                .height(keyboardRowH / 2)
                 .fillMaxWidth(), verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "ABC", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .clickable { keyFeedback(); onABC() })
-
-            Row(
-                modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.width(sideW).fillMaxHeight().clickable { keyFeedback(); onABC() }
             ) {
-                tabOrder.forEach { t ->
-                    val label = emojiByType.find { it.type == t }?.displayName ?: "?"
-                    TabChip(
-                        label = label, active = selectedType == t, onClick = {
-                            keyFeedback()
-                            selectedType = t
-                            val index = tabOrder.indexOf(t).coerceAtLeast(0)
-                            scope.launch { rowState.animateScrollToItem(index) }
-                        })
-                }
+                Text(text = "ABC", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = KeyboardStyle.getColor(2))
             }
 
-            Text(
-                text = "⌫", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .clickable { keyFeedback(); onBackspace() })
-        }
-    }
-}
+            CategoryPicker(
+                types = sections.map { it.first },
+                labels = sections.map { s -> emojiByType.find { it.type == s.first }?.displayName ?: "?" },
+                selected = leadingType,
+                height = keyboardRowH / 2,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                onTap = { t ->
+                    keyFeedback()
+                    scope.launch { gridState.animateScrollToItem(starts[t] ?: 0) }
+                },
+                onScrub = { fraction ->
+                    scope.launch { gridState.scrollToItem((fraction * (cells.size - 1)).toInt().coerceIn(0, cells.lastIndex)) }
+                }
+            )
 
-@Composable
-private fun TabChip(label: String, active: Boolean, onClick: () -> Unit) {
-    val a by animateFloatAsState(if (active) 1f else 0f, label = "tab-anim")
-    val bg = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.25f + 0.35f * a)
-    val fg = if (active) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-    Surface(
-        color = bg, shape = MaterialTheme.shapes.small, modifier = Modifier
-            .padding(horizontal = 4.dp, vertical = 2.dp)
-            .size(width = 42.dp, height = 28.dp)
-            .clickable { onClick() }) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-            Text(text = label, color = fg, style = MaterialTheme.typography.labelMedium, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-private fun EmojiSectionsRow(
-    state: LazyListState,
-    categories: List<EmojiCategory>, rowsCount: Int, cellSide: Dp, onTapEmoji: (String) -> Unit, onFirstVisibleTypeChanged: (Int) -> Unit
-) {
-    LaunchedEffect(state.firstVisibleItemIndex) {
-        val idx = state.firstVisibleItemIndex.coerceIn(0, categories.lastIndex)
-        onFirstVisibleTypeChanged(categories[idx].type)
-    }
-    LazyRow(
-        state = state, modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top
-    ) {
-        items(categories.size, key = { i -> categories[i].type }) { i ->
-            val cat = categories[i]
             Box(
-                modifier = Modifier
-                    .fillParentMaxHeight()
-                    .padding(horizontal = 2.dp)
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.width(sideW).fillMaxHeight().clickable { keyFeedback(); onBackspace() }
             ) {
-                LazyHorizontalGrid(
-                    rows = GridCells.Fixed(rowsCount),
-                    horizontalArrangement = Arrangement.spacedBy(0.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                AssetIcon(assetPath = "icons/delete_icon.png", tint = KeyboardStyle.getColor(2))
+            }
+        }
+    }
+    strip?.let { st ->
+        val x = (st.left - origin.x).coerceIn(0f, max(0f, boxWidth - st.width))
+        val y = (st.anchorTopPx - origin.y - st.height - with(density) { 4.dp.toPx() }).coerceAtLeast(0f)
+        st.shiftedLeft = origin.x + x
+        st.shiftedTop = origin.y + y
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
+                .size(with(density) { st.width.toDp() }, with(density) { st.height.toDp() })
+                .background(Color(KeyboardTheme.getColor(0).toColorInt()), RoundedCornerShape(14.dp))
+                .border(1.dp, Color(KeyboardTheme.getColor(5).toColorInt()), RoundedCornerShape(14.dp))
+        ) {
+            st.variants.forEachIndexed { i, v ->
+                val cx = st.padPx + (i % 6) * st.cellPx
+                val cy = st.padPx + (i / 6) * st.cellPx
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .width(cellSide * 8)
-                        .height(cellSide * rowsCount)
-                ) {
-                    items(cat.emojis, key = { it }) { e ->
-                        Box(
-                            contentAlignment = Alignment.Center, modifier = Modifier
-                                .size(cellSide)
-                                .clickable { onTapEmoji(e) }) {
-                            Text(text = e, style = MaterialTheme.typography.titleLarge)
+                        .offset { IntOffset(cx.roundToInt(), cy.roundToInt()) }
+                        .size(with(density) { st.cellPx.toDp() })
+                        .background(if (st.highlighted == i) Color(0x33007AFF) else Color.Transparent, RoundedCornerShape(10.dp))
+                ) { Text(text = v, fontSize = with(density) { (st.cellPx * 0.55f).toSp() }) }
+            }
+        }
+    }
+    }
+}
+
+/** The category icons spread over the whole width with a pill behind the one at the grid's leading edge; tap one to jump there, drag to scrub. */
+@Composable
+private fun CategoryPicker(
+    types: List<Int>, labels: List<String>, selected: Int, height: Dp, modifier: Modifier,
+    onTap: (Int) -> Unit, onScrub: (Float) -> Unit
+) {
+    val density = LocalDensity.current
+    var widthPx by remember { mutableStateOf(0f) }
+    var leftInWindow by remember { mutableStateOf(0f) }
+    val screenPx = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
+    val margin = with(density) { 12.dp.toPx() }
+    val cellPx = if (types.isEmpty()) 0f else widthPx / types.size
+    val index = types.indexOf(selected).coerceAtLeast(0)
+    val pillX by animateFloatAsState(cellPx * index, label = "emoji-pill")
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = modifier
+            .onGloballyPositioned { widthPx = it.size.width.toFloat(); leftInWindow = it.positionInWindow().x }
+            .pointerInput(types, widthPx) {
+                val slop = viewConfiguration.touchSlop
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    var dragging = false
+                    var last = down.position.x
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val ch = ev.changes.firstOrNull() ?: break
+                        last = ch.position.x
+                        if (!dragging && kotlin.math.abs(last - down.position.x) > slop) dragging = true
+                        if (dragging) {
+                            // The finger's place across the whole screen sets the grid's scroll position, like a scrollbar handle.
+                            onScrub(((leftInWindow + last - margin) / (screenPx - margin * 2)).coerceIn(0f, 1f))
+                            ch.consume()
+                        }
+                        if (ch.changedToUpIgnoreConsumed()) {
+                            if (!dragging && cellPx > 0f) onTap(types[(last / cellPx).toInt().coerceIn(0, types.lastIndex)])
+                            break
                         }
                     }
                 }
+            }
+    ) {
+        if (cellPx > 0f) {
+            Box(
+                Modifier
+                    .offset { IntOffset(pillX.roundToInt(), 0) }
+                    .size(with(density) { cellPx.toDp() }, height)
+                    .background(Color(0x2E007AFF), RoundedCornerShape(50))
+            )
+        }
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            types.forEachIndexed { i, t ->
+                val on = t == selected
+                val alpha by animateFloatAsState(if (on) 1f else 0.55f, label = "emoji-chip-a")
+                val scale by animateFloatAsState(if (on) 1.12f else 1f, label = "emoji-chip-s")
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    Text(
+                        text = labels[i], maxLines = 1,
+                        fontSize = with(density) { (height.toPx() * 2 / 4f).toSp() },
+                        modifier = Modifier.graphicsLayer { this.alpha = alpha; scaleX = scale; scaleY = scale }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmojiGrid(
+    state: LazyGridState, cells: List<String?>, rowsCount: Int, cellSide: Dp, tones: Map<String, String>, onTapEmoji: (String) -> Unit,
+    onOpenStrip: (List<String>, Float, Float, Float) -> Unit, stripState: () -> ToneStrip?, onStripPick: (String, String) -> Unit, onStripClose: () -> Unit
+) {
+    val ctx = LocalContext.current
+    LazyHorizontalGrid(
+        state = state,
+        rows = GridCells.Fixed(rowsCount),
+        horizontalArrangement = Arrangement.spacedBy(0.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        items(cells.size, key = { it }) { idx ->
+            val e = cells[idx]
+            if (e == null) { Spacer(Modifier.size(cellSide)); return@items }
+            val shown = EmojiSkinTones.preferred(ctx, e, tones)
+            var cellPos by remember { mutableStateOf(Offset.Zero) }
+            var cellW by remember { mutableStateOf(0f) }
+            Box(
+                contentAlignment = Alignment.Center, modifier = Modifier
+                    .size(cellSide)
+                    .onGloballyPositioned { cellPos = it.positionInWindow(); cellW = it.size.width.toFloat() }
+                    .pointerInput(e, shown) {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            val variants = EmojiSkinTones.variants(ctx, e)
+                            var cancelled = false
+                            val up = if (variants.size < 2) {
+                                waitForUpOrCancellation().also { if (it == null) cancelled = true }
+                            } else {
+                                withTimeoutOrNull(TONE_HOLD_MS) { waitForUpOrCancellation().also { if (it == null) cancelled = true } }
+                            }
+                            if (up != null) { onTapEmoji(shown); return@awaitEachGesture }
+                            if (cancelled) return@awaitEachGesture
+                            // Held: open the strip of tones, slide over one and lift to pick it.
+                            onOpenStrip(variants, cellPos.x, cellPos.y, cellW)
+                            val st = stripState() ?: return@awaitEachGesture
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val change = event.changes.firstOrNull() ?: break
+                                change.consume()
+                                val at = change.position + cellPos
+                                if (change.changedToUpIgnoreConsumed()) {
+                                    st.indexAt(at).takeIf { it >= 0 }?.let { onStripPick(EmojiSkinTones.base(e), variants[it]) }
+                                    break
+                                }
+                                st.highlighted = st.indexAt(at)
+                            }
+                            onStripClose()
+                        }
+                    }) {
+                Text(text = shown, style = MaterialTheme.typography.titleLarge)
             }
         }
     }

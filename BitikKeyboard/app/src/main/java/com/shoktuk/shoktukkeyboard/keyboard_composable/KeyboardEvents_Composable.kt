@@ -56,7 +56,7 @@ import com.shoktuk.shoktukkeyboard.project.data.WritingSystem
 import com.shoktuk.shoktukkeyboard.ui.theme.ShoktukKeyboardTheme
 
 enum class KeyboardState(val id: String) {
-    Main("Main"), Symbols("Symbols"), Emojis("Emojis"), SavedStrings("SavedStrings");
+    Main("Main"), Symbols("Symbols"), Emojis("Emojis"), SavedStrings("SavedStrings"), Settings("Settings"), Resize("Resize");
 }
 
 object onKeyPressed_Composable {

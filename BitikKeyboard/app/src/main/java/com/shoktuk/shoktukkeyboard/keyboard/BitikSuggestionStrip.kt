@@ -14,7 +14,7 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.toColorInt
-import com.shoktuk.shoktukkeyboard.keyboard.MyKeyboardService.Companion.context
+import com.shoktuk.shoktukkeyboard.keyboard.core.KeyboardRuntime
 import com.shoktuk.shoktukkeyboard.keyboard.onKeyPressed.InputText_Transcribed
 import com.shoktuk.shoktukkeyboard.keyboard.onKeyPressed.InputText_Transcribed_Alt
 import com.shoktuk.shoktukkeyboard.keyboard.onKeyPressed.inputText_LastWord
@@ -102,6 +102,11 @@ object BitikReadings {
  * each letter with its other reading above); after it come cards with the Bitik word and its Latin spelling below.
  */
 object BitikSuggestionStrip {
+    /** The shared runtime context, so the strip also works under the Compose keyboard (which is not a MyKeyboardService). */
+    private val context: Context get() = KeyboardRuntime.context
+
+    /** Called with true when the strip is empty (the top row's own buttons show) and false when it has cards. The old top row hides its buttons; Compose sets this. */
+    var onEmptyChanged: (Boolean) -> Unit = { TopRowParts.showSideButtons(it) }
     private var alphabetTranscriber: JSTranscriber_Alphabet? = null
     private var alphabetKey = ""
 
@@ -151,11 +156,11 @@ object BitikSuggestionStrip {
 
         if (text_Original.isEmpty() || inputText_LastWord.isEmpty() || !MyKeyboardService.canSuggest()) {
             container.removeAllViews()
-            TopRowParts.showSideButtons(true)
+            onEmptyChanged(true)
             return
         }
 
-        val height = container.layoutParams.height.coerceAtLeast(1)
+        val height = (if (container.layoutParams.height > 0) container.layoutParams.height else container.height).coerceAtLeast(1)
         val cardHeight = (height * 0.94f).toInt()
         val sp = KeyboardTheme.getSystemButtonStyle(container.context).textSizeSp
 
@@ -209,7 +214,7 @@ object BitikSuggestionStrip {
                     MyKeyboardService.replaceWord(ic, raw.length, second + separator(), autoSpace = true)
                 }) { com.shoktuk.shoktukkeyboard.suggestions.LearnedWords.learn(w.cyr); MyKeyboardService.replaceWord(ic, raw.length, bitik + separator(), autoSpace = true) }
             }
-            TopRowParts.showSideButtons(strip.row.childCount == 0)
+            onEmptyChanged(strip.row.childCount == 0)
         }
     }
 

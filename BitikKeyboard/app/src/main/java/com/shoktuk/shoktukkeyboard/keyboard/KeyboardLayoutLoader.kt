@@ -1,6 +1,7 @@
 package com.shoktuk.shoktukkeyboard.keyboard
 
 import android.content.Context
+import com.shoktuk.shoktukkeyboard.keyboard.core.KeyboardRuntime
 import com.shoktuk.shoktukkeyboard.keyboard.layouts.KeyboardLetters
 import com.shoktuk.shoktukkeyboard.keyboard.layouts.KeyboardLetters_Arab
 import com.shoktuk.shoktukkeyboard.keyboard.layouts.KeyboardLetters_Kiril
@@ -14,7 +15,7 @@ import com.shoktuk.shoktukkeyboard.keyboard.layouts.KeyboardSymbols
 object KeyboardLayoutLoader {
 
     fun loadKeyboardLayout(context: Context, mode: KeyboardMode, language: String): KeyboardLayout {
-        if (mode == KeyboardMode.Symbols) return LayoutSwaps.applySymbols(KeyboardSymbols.layout(), MyKeyboardService.current_writingSystem)
+        if (mode == KeyboardMode.Symbols) return LayoutSwaps.applySymbols(KeyboardSymbols.layout(), KeyboardRuntime.writingSystem)
 
         val layout = when (language) {
             "latin" -> KeyboardLetters_Latin.layout()
@@ -31,6 +32,6 @@ object KeyboardLayoutLoader {
         }
 
         // Like iOS: the data is used as is, then the settings' letter swaps are applied once, here.
-        return if (mode == KeyboardMode.Main) LayoutSwaps.apply(layout, MyKeyboardService.current_writingSystem, context) else layout
+        return if (mode == KeyboardMode.Main) LayoutSwaps.apply(layout, KeyboardRuntime.writingSystem, context) else layout
     }
 }

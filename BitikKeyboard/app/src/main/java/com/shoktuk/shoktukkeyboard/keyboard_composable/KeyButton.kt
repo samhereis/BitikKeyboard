@@ -3,6 +3,8 @@ package com.shoktuk.shoktukkeyboard.keyboard
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -47,6 +49,10 @@ import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.letterTranscript
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
+/** A combining mark on its own is shown on a dotted circle (as on the old keyboard). */
+private fun String.markDisplay(): String =
+    if (isNotEmpty() && Character.getType(codePointAt(0)) == Character.NON_SPACING_MARK.toInt()) "\u25CC" + this else this
+
 @Composable
 fun AssetIcon(assetPath: String, tint: Color, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -58,9 +64,13 @@ fun AssetIcon(assetPath: String, tint: Color, modifier: Modifier = Modifier) {
         }.getOrNull()
     }
     if (bitmap != null) {
-        Image(
-            bitmap = bitmap, contentDescription = null, colorFilter = ColorFilter.tint(tint), contentScale = ContentScale.Fit, modifier = modifier.fillMaxSize()
-        )
+        // Same size as on the old keyboard: a square of key height / 2.5, centred.
+        val side = with(androidx.compose.ui.platform.LocalDensity.current) { (KeyboardViewControllerBase.keyHeightPx.value / 2.5f).toDp() }
+        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Image(
+                bitmap = bitmap, contentDescription = null, colorFilter = ColorFilter.tint(tint), contentScale = ContentScale.Fit, modifier = Modifier.size(side)
+            )
+        }
     }
 }
 
@@ -92,7 +102,7 @@ fun KeyButton(
     val keyHeight = with(LocalDensity.current) { ((KeyboardStyle.rowHeight().value * scale).dp) }
 
     val colors = KeyboardStyle.colors()
-    val baseBg = colors[bgIndex.coerceIn(0, colors.lastIndex)]
+    val baseBgRaw = colors[bgIndex.coerceIn(0, colors.lastIndex)]
     val effTextColor = textColor ?: (if (isShiftEnabled.value && !isSystem) colors[3.coerceIn(
         0, colors.lastIndex
     )] else colors[2.coerceIn(0, colors.lastIndex)])
@@ -113,6 +123,29 @@ fun KeyButton(
         key, isShiftEnabled.value
     ) { key?.let { if (isShiftEnabled.value) it.upperCaseHoldHint else it.lowerCaseHoldHint } ?: "" }
     val showTranscription = KeyboardViewControllerBase.keyboardMode == KeyboardState.Symbols || KeyboardViewControllerBase.context.letterTranscription == LetterTranscription.On
+
+    // Same rule as the old keyboard's KeyMark: Bitik special letters (type 5) and new letters of other alphabets keep the
+    // standard fill and carry a thin outline in the vowel (4) / consonant (5) colour; Bitik vowels (type 4) are just filled.
+    val outline: List<Color> = remember(key, isShiftEnabled.value, isSystem, coloringOn, colors) {
+        if (key == null || isSystem || !coloringOn || KeyboardViewControllerBase.keyboardMode != KeyboardState.Main) emptyList()
+        else {
+            val type = if (isShiftEnabled.value) key.backgroundColorIndexUppercase else key.backgroundColorIndexLowercase
+            if (type != 4 && type != 5) emptyList()
+            else {
+                val vowel = Color(com.shoktuk.shoktukkeyboard.keyboard.KeyMark.vivid(colors[4.coerceIn(0, colors.lastIndex)].toArgb()))
+                val consonant = Color(com.shoktuk.shoktukkeyboard.keyboard.KeyMark.vivid(colors[5.coerceIn(0, colors.lastIndex)].toArgb()))
+                if (KeyboardViewControllerBase.writingSystemState.value == com.shoktuk.shoktukkeyboard.project.data.WritingSystem.Bitik) {
+                    if (type == 4) emptyList()
+                    else {
+                        val hint = ((if (isShiftEnabled.value) key.upperCaseRomanization else key.lowerCaseRomanization) ?: "").uppercase().replace("Č", "Ç")
+                        if (hint in com.shoktuk.shoktukkeyboard.keyboard.KeyMark.ORANGE_ONLY_SPECIALS) listOf(consonant) else listOf(vowel, consonant)
+                    }
+                } else listOf(if (type == 4) vowel else consonant)
+            }
+        }
+    }
+
+    val baseBg = if (outline.isNotEmpty()) colors[1.coerceIn(0, colors.lastIndex)] else baseBgRaw
 
     val previewBg = remember(isHolding.value, key, isShiftEnabled.value, baseBg) {
         if (!isHolding.value || key == null) baseBg
@@ -136,14 +169,21 @@ fun KeyButton(
     Box(
         modifier = modifier
             .offset(x = additionalOffsetX)
+            // The key's height includes its top and bottom gap, as in the old keyboard (rows then add up to the same keyboard height).
+            .height(keyHeight)
             .padding(
                 start = sidePaddingLeft, end = sidePaddingRight, top = KeyboardStyle.keyTopPadding, bottom = KeyboardStyle.keyTopPadding
             )
             .then(if (width != null) Modifier.width(width * scale) else Modifier)
-            .height(keyHeight)
             .onGloballyPositioned { coords ->
                 anchorBounds = coords.boundsInWindow()
+                // Glide typing reads where the letter keys are.
+                if (key != null && !isSystem) {
+                    val c = coords.boundsInWindow().center
+                    GlideKeys.put(key.id, key.lowercase, c.x, c.y)
+                }
             }) {
+        if (key != null && !isSystem) androidx.compose.runtime.DisposableEffect(key.id) { onDispose { GlideKeys.remove(key.id) } }
         Surface(color = Color.Transparent, modifier = Modifier
             .matchParentSize()
             .alpha(if (showPreview.value) 0.25f else 1f)
@@ -179,6 +219,7 @@ fun KeyButton(
                 icon = icon,
                 textColor = effTextColor,
                 bg = baseBg,
+                outline = outline,
                 corner = KeyboardStyle.buttonCornerRadius,
                 circular = circular,
                 showTranscription = showTranscription,
@@ -269,6 +310,7 @@ private fun KeyFaceContent(
     textColor: Color?,
     bg: Color,
     corner: Dp,
+    outline: List<Color> = emptyList(),
     circular: Boolean = false,
     showTranscription: Boolean,
     hintTop: String?,
@@ -277,11 +319,22 @@ private fun KeyFaceContent(
     scale: Float,
 ) {
     val shape = if (circular) CircleShape else RoundedCornerShape(corner)
+    // As in the old keyboard: the hints of the Latin / Cyrillic / Arabic keys sit in the trailing corner (when that setting is on), Bitik's are centred.
+    val trailing = com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.hintsOnTrailing && KeyboardViewControllerBase.writingSystemState.value != com.shoktuk.shoktukkeyboard.project.data.WritingSystem.Bitik
     Box(
         modifier = Modifier
             .fillMaxSize()
             .clip(shape)
             .background(bg)
+            .then(
+                if (outline.isEmpty()) Modifier
+                else if (outline.size == 1) Modifier.border(1.dp, outline[0], shape)
+                else Modifier.border(
+                    1.dp, androidx.compose.ui.graphics.Brush.sweepGradient(
+                        0f to outline[0], 0.5f to outline[0], 0.5f to outline[1], 1f to outline[1]
+                    ), shape
+                )
+            )
     ) {
         if (icon != null) {
             Box(
@@ -291,7 +344,7 @@ private fun KeyFaceContent(
             ) { icon() }
         } else {
             Text(
-                text = tamga, color = textColor ?: Color.Unspecified, style = KeyboardStyle.buttonFontStyle(), modifier = Modifier.align(Alignment.Center)
+                text = tamga.markDisplay(), color = textColor ?: Color.Unspecified, style = KeyboardStyle.buttonFontStyle(), modifier = Modifier.align(Alignment.Center)
             )
         }
 
@@ -299,14 +352,14 @@ private fun KeyFaceContent(
             Text(
                 hintTop, color = textColor ?: Color.Unspecified, style = androidx.compose.ui.text.TextStyle(
                     fontSize = KeyboardStyle.hintFontSize(scale), platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
-                ), modifier = Modifier.align(Alignment.TopCenter)
+                ), modifier = Modifier.align(if (trailing) Alignment.TopEnd else Alignment.TopCenter).padding(top = 2.dp, end = if (trailing) 6.dp else 0.dp)
             )
         }
         if (showTranscription && !hintBottom.isNullOrEmpty()) {
             Text(
                 hintBottom, color = textColor ?: Color.Unspecified, style = androidx.compose.ui.text.TextStyle(
                     fontSize = KeyboardStyle.hintFontSize(scale), platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
-                ), modifier = Modifier.align(Alignment.BottomCenter)
+                ), modifier = Modifier.align(if (trailing) Alignment.BottomEnd else Alignment.BottomCenter).padding(bottom = 2.dp, end = if (trailing) 6.dp else 0.dp)
             )
         }
     }

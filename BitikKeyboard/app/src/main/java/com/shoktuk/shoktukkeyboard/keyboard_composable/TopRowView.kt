@@ -1,5 +1,8 @@
 package com.shoktuk.shoktukkeyboard.keyboard
 
+import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.suggestionsEnabled
+import com.shoktuk.shoktukkeyboard.project.data.WritingSystem
+import com.shoktuk.shoktukkeyboard.keyboard.BitikSuggestionStrip
 import android.content.Context
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.foundation.background
@@ -11,6 +14,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,6 +22,24 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,68 +66,99 @@ import com.shoktuk.shoktukkeyboard.project.data.BitikVariant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** A flat top-row button (no key background): the glyph sits centred, tinted like the system keys. */
+@Composable
+private fun TopRowButton(modifier: Modifier = Modifier, onClick: () -> Unit, content: @Composable BoxScope.() -> Unit) {
+    val keyFeedback = rememberKeyFeedback()
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .fillMaxHeight()
+            .pointerInput(Unit) { detectTapGestures { keyFeedback(); onClick() } },
+        content = content
+    )
+}
+
+@Composable
+private fun TopRowIcon(@androidx.annotation.DrawableRes res: Int, size: Dp, tint: Color) {
+    Image(
+        painter = painterResource(res),
+        contentDescription = null,
+        colorFilter = ColorFilter.tint(tint),
+        modifier = Modifier.size(size)
+    )
+}
+
+@Composable
+private fun TopRowGlyph(text: String, size: Dp, tint: Color, bitik: Boolean = false) {
+    Text(
+        text = text,
+        color = tint,
+        fontSize = with(LocalDensity.current) { size.toSp() },
+        fontFamily = if (bitik) KeyboardStyle.bitikFontFamily(alwaysBitik = true) else null,
+        maxLines = 1
+    )
+}
+
+/** Auto Bitik: a plain icon while off, the same rainbow ring the Bitik suggestion gets while on. */
+@Composable
+private fun AutoBitikButton(modifier: Modifier, active: Boolean, size: Dp, tint: Color, onClick: () -> Unit) {
+    val infinite = rememberInfiniteTransition(label = "autoBitikRing")
+    val angle by if (active) infinite.animateFloat(0f, 360f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "angle")
+    else remember { mutableFloatStateOf(0f) }
+    val brush = remember {
+        Brush.sweepGradient(
+            listOf(Color.Red, Color(0xFFFF9800), Color.Yellow, Color(0xFF4CAF50), Color.Cyan, Color(0xFF2196F3), Color(0xFF9C27B0), Color(0xFFFF4081), Color.Red)
+        )
+    }
+    TopRowButton(modifier, onClick = onClick) {
+        if (active) {
+            Canvas(
+                Modifier
+                    .size(size * 1.7f)
+                    .graphicsLayer { rotationZ = angle }
+            ) { drawCircle(brush = brush, style = Stroke(4.dp.toPx())) }
+        }
+        TopRowIcon(com.shoktuk.shoktukkeyboard.R.drawable.ic_key_auto_bitik, size, tint)
+    }
+}
+
+/**
+ * The top row both writing-system rows share (the old keyboard's order): switch, star, emoji, Auto Bitik, [centre], resize, settings.
+ */
 @Composable
 fun TopRowFrame(
     alphabetLabel: String,
     onAlphabetChange: () -> Unit,
-    centerModifier: Modifier = Modifier,
-    centerContent: @Composable BoxScope.() -> Unit
+    onModeChange: (KeyboardState) -> Unit = {},
+    /** False while the content (suggestion strip, transcription) takes the whole row. */
+    showButtons: Boolean = true,
+    content: @Composable BoxScope.() -> Unit = {}
 ) {
-    val ctx = LocalContext.current
-    val textColor = KeyboardStyle.getColor(2)
-    val keyFeedback = rememberKeyFeedback()
+    val tint = KeyboardStyle.getColor(2)
+    val glyph = KeyboardStyle.rowHeight() / 3.5f
 
-    Surface(color = Color.Transparent) {
-        Row(
+    // The six buttons always share the row evenly (the old keyboard's look); content, when there is some, replaces them.
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(KeyboardStyle.rowHeight() / 1.5f)
+    ) {
+        // "Space between", like the old row: fixed-size buttons, the first and last at the edges, the same gap between every pair.
+        if (showButtons) Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp)
-                .height(KeyboardStyle.rowHeight())
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxSize()
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .background(KeyboardStyle.getColor(6), shape = MaterialTheme.shapes.small)
-                    .pointerInput(Unit) { detectTapGestures { keyFeedback(); onAlphabetChange() } }
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
-            ) {
-                Text(alphabetLabel, color = textColor, style = MaterialTheme.typography.titleMedium)
-            }
-
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .padding(horizontal = 4.dp)
-                    .then(centerModifier)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(KeyboardStyle.getColor(0).copy(alpha = 0.01f))
-                )
-                centerContent()
-            }
-
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .background(KeyboardStyle.getColor(6), shape = MaterialTheme.shapes.small)
-                    .pointerInput(Unit) {
-                        detectTapGestures {
-                            keyFeedback()
-                            (ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
-                                .showInputMethodPicker()
-                        }
-                    }
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
-            ) {
-                Text("⌨", color = textColor, style = MaterialTheme.typography.titleMedium)
-            }
+            val btn = Modifier.width(52.dp)
+            TopRowButton(btn, onAlphabetChange) { TopRowGlyph(alphabetLabel, glyph, tint, bitik = true) }
+            TopRowButton(btn, { onModeChange(KeyboardState.SavedStrings) }) { TopRowIcon(com.shoktuk.shoktukkeyboard.R.drawable.ic_key_star, glyph, tint) }
+            TopRowButton(btn, { onModeChange(KeyboardState.Emojis) }) { TopRowGlyph("😀", glyph, tint) }
+            AutoBitikButton(btn, KeyboardViewControllerBase.isAutoBitikActive, glyph, tint) { KeyboardViewControllerBase.context.toggleAutoBitik() }
+            TopRowButton(btn, { onModeChange(KeyboardState.Resize) }) { TopRowIcon(com.shoktuk.shoktukkeyboard.R.drawable.ic_key_resize, glyph, tint) }
+            TopRowButton(btn, { onModeChange(KeyboardState.Settings) }) { TopRowIcon(com.shoktuk.shoktukkeyboard.R.drawable.ic_key_settings, glyph, tint) }
         }
+        content()
     }
 }
 
@@ -113,6 +166,7 @@ fun TopRowFrame(
 fun TopRowView(
     onKeyPress: (String) -> Unit = {},
     onAlphabetChange: () -> Unit = {},
+    onModeChange: (KeyboardState) -> Unit = {},
     transcription: State<Pair<String, String>> = KeyboardViewControllerBase.transcriptionState
 ) {
     val ctx = LocalContext.current
@@ -134,48 +188,56 @@ fun TopRowView(
     val textColor = KeyboardStyle.getColor(2)
     val keyFeedback = rememberKeyFeedback()
 
+    // The suggestion strip is the old keyboard's own View, hosted here: the same cards, the same word search.
+    val suggestions = ctx.suggestionsEnabled(WritingSystem.Bitik)
+    var stripEmpty by remember { mutableStateOf(true) }
+    if (suggestions) {
+        val density = LocalDensity.current
+        val heightDp = KeyboardStyle.rowHeight() / 1.5f
+        val tick = KeyboardViewControllerBase.suggestionTick.value
+        Box(Modifier.fillMaxWidth().height(heightDp)) {
+            if (stripEmpty) TopRowFrame(
+                alphabetLabel = KeyboardViewControllerBase.alphabetLabelState.value,
+                onAlphabetChange = onAlphabetChange,
+                onModeChange = onModeChange
+            )
+            androidx.compose.ui.viewinterop.AndroidView(
+                modifier = Modifier.then(if (stripEmpty) Modifier.width(1.dp) else Modifier.fillMaxWidth()).height(heightDp),
+                factory = { c ->
+                    val service = KeyboardViewControllerBase.context
+                    BitikSuggestionStrip.onEmptyChanged = { empty -> stripEmpty = empty }
+                    BitikSuggestionStrip.createContainer(service, with(density) { heightDp.roundToPx() }).also { it.layoutParams = android.view.ViewGroup.LayoutParams(-1, with(density) { heightDp.roundToPx() }) }
+                },
+                update = { strip ->
+                    tick.hashCode()
+                    strip.post {
+                        val service = KeyboardViewControllerBase.context
+                        service.bitikTranscriber?.let { BitikSuggestionStrip.update(service.currentInputConnection, it, strip) }
+                    }
+                })
+        }
+        return
+    }
+
+    val (primary, alt) = transcription.value
+    val showPill = showTranscription && primary.isNotEmpty()
     TopRowFrame(
         alphabetLabel = KeyboardViewControllerBase.alphabetLabelState.value,
-        onAlphabetChange = onAlphabetChange
+        onAlphabetChange = onAlphabetChange,
+        onModeChange = onModeChange,
+        showButtons = !showPill
     ) {
-        if (showTranscription) {
-            val (primary, alt) = transcription.value
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("~ ", style = MaterialTheme.typography.bodySmall, color = textColor, fontFamily = KeyboardStyle.bitikFontFamily())
-                if (primary.isNotEmpty()) {
-                    val pairs = primary.zip(alt.padEnd(primary.length, ' '))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-                        items(pairs) { (bot, top) ->
-                            TwoFloorText(top.toString(), bot.toString(), textColor)
-                        }
-                    }
-                }
-                Text(" ~", style = MaterialTheme.typography.bodySmall, color = textColor, fontFamily = KeyboardStyle.bitikFontFamily())
+        if (showPill) Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("~ ", style = MaterialTheme.typography.bodySmall, color = textColor, fontFamily = KeyboardStyle.bitikFontFamily())
+            val pairs = primary.zip(alt.padEnd(primary.length, ' '))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                items(pairs) { (bot, top) -> TwoFloorText(top.toString(), bot.toString(), textColor) }
             }
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                strings.forEach { item ->
-                    Text(
-                        text = item.ifEmpty { " " },
-                        color = textColor,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontFamily = KeyboardStyle.bitikFontFamily(),
-                        modifier = Modifier
-                            .background(KeyboardStyle.getColor(1), MaterialTheme.shapes.small)
-                            .pointerInput(item) { detectTapGestures { keyFeedback(); onKeyPress(item) } }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-            }
+            Text(" ~", style = MaterialTheme.typography.bodySmall, color = textColor, fontFamily = KeyboardStyle.bitikFontFamily())
         }
     }
 }

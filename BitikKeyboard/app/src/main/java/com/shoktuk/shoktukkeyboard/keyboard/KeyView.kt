@@ -192,7 +192,7 @@ class KeyView(
 
         val trailing = KeyboardTheme.hintsOnTrailing && MyKeyboardService.current_writingSystem != WritingSystem.Bitik
         val hintPaddingEnd = if (trailing) dpToPx(context, 6) else 0
-        val hintPaddingVertical = dpToPx(context, 3)
+        val hintPaddingVertical = dpToPx(context, 2)
 
         subText_top.apply {
             text = second

@@ -1,5 +1,6 @@
 package com.shoktuk.shoktukkeyboard.keyboard
 
+import com.shoktuk.shoktukkeyboard.keyboard.core.KeyPressHandler
 import Haptics
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -324,25 +325,6 @@ object SystemKeyBuilder {
 
     fun performDelete(service: InputMethodService) {
         val ic = service.currentInputConnection ?: return
-        // With text selected, backspace removes the selection (deleteSurroundingText would only eat the text before it).
-        if (!ic.getSelectedText(0).isNullOrEmpty()) {
-            ic.commitText("", 1)
-            TypedEvents.onTypedListener?.invoke()
-            return
-        }
-        val before = ic.getTextBeforeCursor(2, 0)
-        val deleteCount = when {
-            before.isNullOrEmpty() -> 1
-            before.length >= 2 && Character.isSurrogatePair(before[0], before[1]) -> 2
-            before.toString().contains("\\uD803".toRegex()) -> 2
-            else -> 1
-        }
-        ic.deleteSurroundingText(deleteCount, 0)
-        ic.getTextAfterCursor(2, 0)?.let { after ->
-            if (after.toString().matches("[\\uD800-\\uDFFF]".toRegex())) {
-                ic.deleteSurroundingText(1, 0)
-            }
-        }
-        TypedEvents.onTypedListener?.invoke()
+        KeyPressHandler.performDelete(ic)
     }
 }

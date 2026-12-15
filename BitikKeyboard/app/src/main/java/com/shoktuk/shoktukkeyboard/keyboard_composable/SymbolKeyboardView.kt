@@ -33,6 +33,8 @@ fun SymbolKeyboardView(
 
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     val keyWidth = screenWidth / 11.25f
+    // As on the letters page: the free-button and delete keys are fixed-width at the edges, the free room sits between them and the symbols.
+    val sideKeyWidth = screenWidth * 0.105f
 
     LaunchedEffect(Unit) {
         val p = ctx.getSharedPreferences("keyboard_prefs", android.content.Context.MODE_PRIVATE)
@@ -87,14 +89,12 @@ fun SymbolKeyboardView(
                 key = KeyboardKey(
                     name = "kg",
                     lowercase = freeButtonLeftString,
-                    lowerCaseRomanization = freeButtonRightString,
                     lowerCaseHold = freeButtonRightString,
                     uppercase = freeButtonLeftString,
-                    upperCaseRomanization = freeButtonRightString,
                     upperCaseHold = freeButtonRightString,
                 ),
                 isSystem = true,
-                width = keyWidth * 1.5f,
+                width = sideKeyWidth,
                 backgroundColorIndex = 1,
                 previewOnTap = true,
                 isShiftEnabled = isShiftEnabled,
@@ -102,7 +102,7 @@ fun SymbolKeyboardView(
                 onLongPress = { onKeyPress(freeButtonRightString) }
             )
 
-            Spacer(modifier = Modifier.width(0.dp))
+            Spacer(modifier = Modifier.weight(1f))
 
             row3.forEach { key ->
                 KeyButton(
@@ -120,12 +120,12 @@ fun SymbolKeyboardView(
                 )
             }
 
-            Spacer(modifier = Modifier.width(0.dp))
+            Spacer(modifier = Modifier.weight(1f))
 
             KeyButton(
-                title = "⌫",
+                icon = { AssetIcon(assetPath = "icons/delete_icon.png", tint = KeyboardStyle.getColor(2)) },
                 isSystem = true,
-                width = keyWidth * 1.5f,
+                width = sideKeyWidth,
                 backgroundColorIndex = 6,
                 isShiftEnabled = isShiftEnabled,
                 onKeyPress = { onKeyPress("delete") },
