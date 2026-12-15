@@ -177,10 +177,13 @@ fun BottomRowView(
         val enterIcon = com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.enterIconFor(KeyboardViewControllerBase.imeActionState.value)
 
         KeyButton(
-            title = if (keyboardMode == KeyboardState.SavedStrings) "⌫" else "",
-            icon = if (keyboardMode != KeyboardState.SavedStrings) {
-                { AssetIcon(assetPath = enterIcon, tint = KeyboardStyle.getColor(2)) }
-            } else null,
+            title = "",
+            icon = {
+                AssetIcon(
+                    assetPath = if (keyboardMode == KeyboardState.SavedStrings) "icons/delete_icon.png" else enterIcon,
+                    tint = KeyboardStyle.getColor(2)
+                )
+            },
             isSystem = true,
             width = enterWidth,
             backgroundColorIndex = 6,

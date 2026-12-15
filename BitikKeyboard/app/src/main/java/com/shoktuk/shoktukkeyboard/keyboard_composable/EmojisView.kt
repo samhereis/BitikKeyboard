@@ -399,6 +399,7 @@ private fun EmojiGrid(
         rows = GridCells.Fixed(rowsCount),
         horizontalArrangement = Arrangement.spacedBy(0.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 1.8.dp),
         modifier = Modifier.fillMaxSize()
     ) {
         items(cells.size, key = { it }) { idx ->

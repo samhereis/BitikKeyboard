@@ -40,6 +40,7 @@ fun LetterKeyboardView(
         if (!isArab) KeyButton(
             modifier = Modifier,
             width = sideKeyWidth,
+            sidePaddingLeft = KeyboardStyle.keySidePadding + 1.33.dp,
             icon = {
                 AssetIcon(
                     assetPath = if (isShiftEnabled.value) "icons/shiftfilled_icon.png" else "icons/shift_icon.png",
@@ -80,6 +81,7 @@ fun LetterKeyboardView(
         KeyButton(
             modifier = if (isArab) Modifier.weight(1f) else Modifier,
             width = if (isArab) null else sideKeyWidth,
+            sidePaddingRight = KeyboardStyle.keySidePadding + (if (isArab) 0.dp else 1.33.dp),
             icon = { AssetIcon(assetPath = "icons/delete_icon.png", tint = KeyboardStyle.getColor(2)) },
             isSystem = true,
             backgroundColorIndex = 6,

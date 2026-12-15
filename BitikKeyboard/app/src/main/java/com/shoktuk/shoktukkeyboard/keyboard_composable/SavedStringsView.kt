@@ -96,23 +96,23 @@ fun SavedStringsView(
                 onValueChangeFinished = { with(com.shoktuk.shoktukkeyboard.project.data.SettingsManager) { ctx.savedStringsTextSize = textSp.toInt() } },
                 valueRange = minSp.toFloat()..maxSp.toFloat(),
                 colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = ink.copy(alpha = 0.2f)),
-                thumb = { Box(Modifier.size(18.dp).background(accent, CircleShape)) },
+                thumb = { Box(Modifier.size(13.dp).background(accent, CircleShape)) },
                 track = { state ->
                     val frac = (state.value - state.valueRange.start) / (state.valueRange.endInclusive - state.valueRange.start)
                     Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(ink.copy(alpha = 0.2f))) {
                         Box(Modifier.fillMaxWidth(frac).height(3.dp).background(accent))
                     }
                 },
-                modifier = Modifier.weight(1f).padding(start = 4.dp, end = 10.dp)
+                modifier = Modifier.weight(1f).padding(start = 12.dp, end = 17.dp)
             )
             Text(
                 "✎  " + editTitle(ctx),
-                color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(20.dp))
                     .background(accent.copy(alpha = 0.25f))
                     .clickable { keyFeedback(); openSavedStringsEditor(ctx) }
-                    .padding(horizontal = 14.dp, vertical = 5.dp)
+                    .padding(horizontal = 13.dp, vertical = 4.dp)
             )
         }
 
