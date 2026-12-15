@@ -130,7 +130,7 @@ open class MyKeyboardService : InputMethodService(), KeyboardHost {
         LocalizationManager.init(applicationContext)
         lifecycleOwner.onCreate()
         lifecycleOwner.onResume()
-        TypingBench.install(this)
+        TypingBench.install(this) { ic, ch -> handleKeyPress(ic, ch, ch == " " || ch == "." || ch == ",") }
     }
 
     override fun onDestroy() {

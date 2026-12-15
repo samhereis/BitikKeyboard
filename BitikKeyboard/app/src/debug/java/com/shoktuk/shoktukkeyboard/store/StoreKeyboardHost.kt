@@ -16,9 +16,10 @@ import android.widget.FrameLayout
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import com.shoktuk.shoktukkeyboard.keyboard.KeyView
+import com.shoktuk.shoktukkeyboard.keyboard.GlideKeys
+import com.shoktuk.shoktukkeyboard.keyboard.KeyboardViewControllerBase
+import com.shoktuk.shoktukkeyboard.keyboard.KeyboardState
 import com.shoktuk.shoktukkeyboard.keyboard.KeyboardMode
-import com.shoktuk.shoktukkeyboard.keyboard.MyKeyboardService
 import com.shoktuk.shoktukkeyboard.keyboard.TypedEvents
 import com.shoktuk.shoktukkeyboard.project.data.BitikVariant
 import com.shoktuk.shoktukkeyboard.project.data.Coloring
@@ -85,24 +86,22 @@ enum class StoreArrowTarget { LastLetterRow, BottomRow }
 /** The keyboard as a picture, plus where each letter key is (pixels of the picture) for the glide trail and the rings. */
 class StoreKeyboardImage(val bitmap: ImageBitmap, val keys: Map<String, Offset>, val rows: Map<StoreArrowTarget, Float> = emptyMap(), val gear: Offset? = null)
 
-/** The keyboard's service, made by hand: it is given the app as its context and a text field that lives in memory. */
-class StoreKeyboardService : MyKeyboardService() {
+/** The Compose keyboard's service, made by hand: it is given the app as its context and a text field that lives in memory. */
+class StoreKeyboardService : KeyboardViewControllerBase() {
     private var connection: BaseInputConnection? = null
-    var onRoot: ((View) -> Unit)? = null
 
     fun attach(base: Context, field: View, text: String) {
         attachBaseContext(base)
         connection = BaseInputConnection(field, true).also { ic ->
             ic.editable?.let { e -> e.replace(0, e.length, text); Selection.setSelection(e, e.length) }
         }
-        lifecycleOwner.onCreate()
-        lifecycleOwner.onResume()
     }
 
     override fun getCurrentInputConnection(): InputConnection? = connection
     override fun getCurrentInputEditorInfo(): EditorInfo = EditorInfo()
-    override fun showInputView(view: View) { onRoot?.invoke(view) }
 }
+
+private fun KeyboardMode.toState() = KeyboardState.valueOf(name)
 
 object StoreKeyboardSnapshotter {
     private val lock = Mutex()
@@ -131,7 +130,7 @@ object StoreKeyboardSnapshotter {
         e.toString() + "\n" + e.stackTrace.take(8).joinToString("\n") { "  at ${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" }
 
     private class Rig(val host: FrameLayout, val service: StoreKeyboardService, val content: ViewGroup?, val width: Int) {
-        fun release() { content?.removeView(host) }
+        fun release() { content?.removeView(host); service.detachLifecycle() }
     }
 
     /** Applies the card's settings, creates the keyboard's service by hand and builds the keyboard into a host view. */
@@ -165,23 +164,23 @@ object StoreKeyboardSnapshotter {
         val field = View(context)
         val service = StoreKeyboardService()
         service.attach(context, field, config.typed?.takeIf { it.isNotEmpty() } ?: config.word.orEmpty())
-        MyKeyboardService.context = service
-        MyKeyboardService.keyboardMode = config.panel
-        MyKeyboardService.isCaps = config.shift
-        MyKeyboardService.isAutoWriteBitikMode = config.bitikMode
-        MyKeyboardService.bottomPadding = 0
-
-        service.onRoot = { root ->
-            (root.parent as? ViewGroup)?.removeView(root)
-            host.removeAllViews()
-            host.addView(root, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
-        }
+        KeyboardViewControllerBase.context = service
+        KeyboardViewControllerBase.keyboardMode = config.panel.toState()
+        service.isCaps = config.shift
+        KeyboardViewControllerBase.isAutoWriteBitikMode.value = config.bitikMode
+        KeyboardViewControllerBase.bottomPadding = 0
+        KeyboardViewControllerBase.bottomPaddingState.value = 0
+        KeyboardViewControllerBase.refreshKeyHeight()
+        GlideKeys.gear = null
         // On screen (behind the banner), so the views attach, the suggestion bar's posted work runs and blurs draw.
         // (A preview has no window: the keyboard is still drawn, but without the suggestion bar's background work.)
         val content = activity?.findViewById<ViewGroup>(android.R.id.content)
         content?.addView(host, 0, FrameLayout.LayoutParams(width, FrameLayout.LayoutParams.WRAP_CONTENT))
         try {
             service.reloadKeyboard()
+            val root = service.onCreateInputView()
+            service.attachLifecycleTo(host)
+            host.addView(root, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
         } catch (e: Throwable) {
             content?.removeView(host)
             throw e
@@ -219,24 +218,19 @@ object StoreKeyboardSnapshotter {
         }
     }
 
-    /**
-     * The middle (pixels, from the top) of the lowest row of letter keys (shift, delete) and of the bottom row (12 / emoji, space bar).
-     * The bottom row's keys are not letter keys, so its middle is one row step (the distance between the last two letter rows) lower.
-     */
+    /** Where the host is in the window: the keys report window pixels, the picture starts at the host's corner. */
+    private fun origin(host: View): Offset { val l = IntArray(2); host.getLocationInWindow(l); return Offset(l[0].toFloat(), l[1].toFloat()) }
+
+    /** Every letter key with its centre in the picture's pixels (a Bitik letter is two UTF-16 units, so the key is its text). */
+    private fun letterCentres(host: View): Map<String, Offset> {
+        val o = origin(host)
+        return GlideKeys.byText().mapValues { (_, p) -> Offset(p.x - o.x, p.y - o.y) }
+    }
+
+    /** The middle (pixels, from the top) of the lowest row of letter keys and of the bottom row (one row step lower). */
     private fun rowCentres(host: View): Map<StoreArrowTarget, Float> {
-        val mids = ArrayList<Float>()
-        fun walk(v: View, dy: Float) {
-            if (v is KeyView) {
-                if (v.width <= 0 || v.height <= 0) return
-                val lower = v.key.lowercase
-                if (lower.isNotEmpty() && lower.codePointCount(0, lower.length) == 1) mids += dy + v.height / 2f
-            } else if (v is ViewGroup) {
-                for (i in 0 until v.childCount) { val c = v.getChildAt(i); walk(c, dy + c.top) }
-            }
-        }
-        walk(host, 0f)
-        // One value per row (keys of a row differ by a pixel or two).
-        val rows = mids.sorted().fold(ArrayList<Float>()) { acc, m -> if (acc.isEmpty() || m - acc.last() > 8f) acc += m; acc }
+        val o = origin(host)
+        val rows = GlideKeys.byText().values.map { it.y - o.y }.sorted().fold(ArrayList<Float>()) { acc, m -> if (acc.isEmpty() || m - acc.last() > 8f) acc += m; acc }
         if (rows.isEmpty()) return emptyMap()
         val last = rows.last()
         return buildMap {
@@ -245,32 +239,9 @@ object StoreKeyboardSnapshotter {
         }
     }
 
-    /** The middle (pixels) of the settings gear (⚙) in the top bar, or null when the bar does not show it. */
+    /** The middle (pixels) of the settings gear in the top bar, or null when the bar does not show it. */
     private fun gearCentre(host: View): Offset? {
-        var found: Offset? = null
-        fun walk(v: View, dx: Float, dy: Float) {
-            if (v is android.widget.TextView && v.text?.toString() == "⚙" && v.width > 0 && v.isShown) {
-                found = Offset(dx + v.width / 2f, dy + v.height / 2f)
-            } else if (v is ViewGroup) {
-                for (i in 0 until v.childCount) { val c = v.getChildAt(i); walk(c, dx + c.left, dy + c.top) }
-            }
-        }
-        walk(host, 0f, 0f)
-        return found
-    }
-
-    /** Every letter key with its centre in the host's pixels (a Bitik letter is two UTF-16 units, so the key is its text). */
-    private fun letterCentres(host: View): Map<String, Offset> {
-        val out = HashMap<String, Offset>()
-        fun walk(v: View, dx: Float, dy: Float) {
-            if (v is KeyView) {
-                val lower = v.key.lowercase
-                if (lower.isNotEmpty() && lower.codePointCount(0, lower.length) == 1 && v.width > 0) out[lower] = Offset(dx + v.width / 2f, dy + v.height / 2f)
-            } else if (v is ViewGroup) {
-                for (i in 0 until v.childCount) { val c = v.getChildAt(i); walk(c, dx + c.left, dy + c.top) }
-            }
-        }
-        walk(host, 0f, 0f)
-        return out
+        val o = origin(host)
+        return GlideKeys.gear?.let { Offset(it.x - o.x, it.y - o.y) }
     }
 }

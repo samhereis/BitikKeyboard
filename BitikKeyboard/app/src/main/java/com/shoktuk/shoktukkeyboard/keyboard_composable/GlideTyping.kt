@@ -39,6 +39,9 @@ object GlideKeys {
 
     fun remove(id: String) { centres.remove(id) }
 
+    /** The settings gear in the top bar (window pixels), for the debug store tool's ring; null when the bar does not show it. */
+    @Volatile var gear: PointF? = null
+
     /** Letter -> centre. */
     fun byText(): Map<String, PointF> = centres.values.associate { it.first to it.second }
 }

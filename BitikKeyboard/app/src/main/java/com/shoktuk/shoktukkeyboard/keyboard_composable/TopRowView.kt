@@ -52,6 +52,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -163,7 +165,7 @@ fun TopRowFrame(
             TopRowButton(btn, { onModeChange(KeyboardState.Emojis) }) { TopRowGlyph("😀", glyph, tint) }
             AutoBitikButton(btn, KeyboardViewControllerBase.isAutoBitikActive, glyph, tint) { KeyboardViewControllerBase.context.toggleAutoBitik() }
             TopRowButton(btn, { onModeChange(KeyboardState.Resize) }) { TopRowIcon(com.shoktuk.shoktukkeyboard.R.drawable.ic_key_resize, glyph, tint) }
-            TopRowButton(btn, { onModeChange(KeyboardState.Settings) }) { TopRowIcon(com.shoktuk.shoktukkeyboard.R.drawable.ic_key_settings, glyph, tint) }
+            TopRowButton(btn.onGloballyPositioned { c -> c.boundsInWindow().center.let { GlideKeys.gear = android.graphics.PointF(it.x, it.y) } }, { onModeChange(KeyboardState.Settings) }) { TopRowIcon(com.shoktuk.shoktukkeyboard.R.drawable.ic_key_settings, glyph, tint) }
         }
         content()
     }

@@ -14,8 +14,9 @@ import android.view.Choreographer
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import com.shoktuk.shoktukkeyboard.keyboard.KeyView
-import com.shoktuk.shoktukkeyboard.keyboard.MyKeyboardService
+import android.inputmethodservice.InputMethodService
+import android.view.inputmethod.InputConnection
+import com.shoktuk.shoktukkeyboard.keyboard.GlideKeys
 
 /**
  * Typing benchmark for the keyboard service. Does nothing in a release build.
@@ -49,7 +50,11 @@ object TypingBench {
     private val main by lazy { Handler(Looper.getMainLooper()) }
     private var receiver: BroadcastReceiver? = null
 
-    fun install(service: MyKeyboardService) {
+    /** How the keyboard under test types a key straight into its handler (each keyboard has its own signature). */
+    private var press: (InputConnection, String) -> Unit = { _, _ -> }
+
+    fun install(service: InputMethodService, press: (InputConnection, String) -> Unit) {
+        this.press = press
         if (service.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
         enabled = true
         lastGc = gcCount()
@@ -64,7 +69,7 @@ object TypingBench {
         Log.i(TAG, "ready: adb shell am broadcast -a $ACTION --ei count 400 --ei interval 35 -p ${service.packageName}")
     }
 
-    fun uninstall(service: MyKeyboardService) {
+    fun uninstall(service: InputMethodService) {
         if (!enabled) return
         enabled = false
         Choreographer.getInstance().removeFrameCallback(frame)
@@ -128,26 +133,15 @@ object TypingBench {
         Log.i(TAG, sb.toString())
     }
 
-    /** The centre of the on-screen key that types [ch], or null when there is none. */
-    private fun keyCentre(root: View, ch: String): Pair<Float, Float>? {
-        val loc = IntArray(2)
-        fun walk(v: View): Pair<Float, Float>? {
-            if (v is KeyView) {
-                if (v.key.lowercase == ch.lowercase() && v.width > 0 && v.isShown) {
-                    v.getLocationOnScreen(loc)
-                    return Pair(loc[0] + v.width / 2f, loc[1] + v.height / 2f)
-                }
-            } else if (v is ViewGroup) for (c in 0 until v.childCount) walk(v.getChildAt(c))?.let { return it }
-            return null
-        }
-        return walk(root)
-    }
+    /** The centre (window pixels) of the on-screen letter key that types [ch], or null when there is none. The Compose keys report where they are to [GlideKeys]. */
+    private fun keyCentre(ch: String): Pair<Float, Float>? =
+        GlideKeys.byText()[ch.lowercase()]?.let { Pair(it.x, it.y) }
 
     /** Sends a finger-down and, [TAP_MS] later, a finger-up at the key's screen position through the window, exactly where a thumb would. */
-    private fun tap(service: MyKeyboardService, ch: String): Boolean {
+    private fun tap(service: InputMethodService, ch: String): Boolean {
         val decor = service.window?.window?.decorView ?: return false
-        val (x, y) = keyCentre(decor, ch) ?: return false
-        val at = IntArray(2); decor.getLocationOnScreen(at)
+        val (x, y) = keyCentre(ch) ?: return false
+        val at = intArrayOf(0, 0)  // the keys' positions are already in window pixels
         fun event(action: Int, t0: Long, now: Long) = MotionEvent.obtain(t0, now, action, x, y, 0).also { it.offsetLocation(-at[0].toFloat(), -at[1].toFloat()) }
         val t0 = SystemClock.uptimeMillis()
         val down = event(MotionEvent.ACTION_DOWN, t0, t0)
@@ -177,19 +171,12 @@ object TypingBench {
     private val random = java.util.Random(7)
 
     /** The Bitik glyph keys that spell the Cyrillic [text], found by asking each key on screen for the Cyrillic letters it can stand for. Other characters are kept. */
-    private fun bitikKeys(service: MyKeyboardService, text: String): List<String> {
-        val decor = service.window?.window?.decorView ?: return listOf(" ")
+    private fun bitikKeys(service: InputMethodService, text: String): List<String> {
         val byLetter = HashMap<Char, Pair<String, Int>>()  // letter -> (glyph, how many readings it has: fewer = more exact)
-        fun walk(v: View) {
-            if (v is KeyView) {
-                val g = v.key.lowercase
-                if (g.isNotEmpty() && g.codePointCount(0, g.length) == 1 && v.width > 0) {
-                    val readings = com.shoktuk.shoktukkeyboard.keyboard.BitikReadings.of(service, g)
-                    for (r in readings) if (r.length == 1 && (byLetter[r[0]]?.second ?: Int.MAX_VALUE) > readings.size) byLetter[r[0]] = g to readings.size
-                }
-            } else if (v is ViewGroup) for (c in 0 until v.childCount) walk(v.getChildAt(c))
+        for (g in GlideKeys.byText().keys) {
+            val readings = com.shoktuk.shoktukkeyboard.keyboard.BitikReadings.of(service, g)
+            for (r in readings) if (r.length == 1 && (byLetter[r[0]]?.second ?: Int.MAX_VALUE) > readings.size) byLetter[r[0]] = g to readings.size
         }
-        walk(decor)
         Log.i(TAG, "bitik: ${byLetter.size} letters mapped to glyph keys")
         return text.lowercase().mapNotNull { c -> if (c == ' ') " " else byLetter[c]?.first }.ifEmpty { listOf(" ") }
     }
@@ -199,13 +186,13 @@ object TypingBench {
             ?: "abcdefghij klmnopqrst. "
 
     /** Types [text] over and over, [count] keys, one every [intervalMs], through the same path a real key takes. */
-    private fun run(service: MyKeyboardService, count: Int, intervalMs: Long, text: String, touch: Boolean, bitik: Boolean, tapMs: Long, drift: Int) {
+    private fun run(service: InputMethodService, count: Int, intervalMs: Long, text: String, touch: Boolean, bitik: Boolean, tapMs: Long, drift: Int) {
         tapDuration = tapMs; tapDrift = drift
         sentLetters.clear()
         val before = service.currentInputConnection?.getTextBeforeCursor(100000, 0)?.toString().orEmpty()
         val tokens = if (bitik) bitikKeys(service, text) else text.codePoints().toArray().map { String(Character.toChars(it)) }
         stats.clear(); keys = 0; counts.clear()
-        Log.i(TAG, "run: $count keys, one every $intervalMs ms" + if (touch) ", as real touches on the key views" else ", straight into the key handler")
+        Log.i(TAG, "run: $count keys, one every $intervalMs ms" + if (touch) ", as real touches on the keys" else ", straight into the key handler")
         val start = SystemClock.uptimeMillis()
         var i = 0
         val tick = object : Runnable {
@@ -229,7 +216,7 @@ object TypingBench {
                 val ch = tokens[i % tokens.size]
                 noteKey(ch)
                 if (touch && tap(service, ch)) { /* a real touch on the key view */ }
-                else measure("key total") { service.handleKeyPress(ic, ch, ch == " " || ch == "." || ch == ",") }
+                else measure("key total") { press(ic, ch) }
                 if (ch.length == 1 && ch[0].isLetter()) sentLetters.append(ch)
                 i++
                 main.postAtTime(this, maxOf(start + i * intervalMs, nextDownNotBefore))

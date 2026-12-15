@@ -63,7 +63,7 @@ import com.shoktuk.shoktukkeyboard.keyboard.core.TypingRules
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager
 import com.shoktuk.shoktukkeyboard.ui.theme.ShoktukKeyboardTheme
 
-class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
+open class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
     companion object {
         private lateinit var _context: KeyboardViewControllerBase
         var context: KeyboardViewControllerBase
@@ -195,6 +195,20 @@ class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
         LocalizationManager.init(applicationContext)
         runCatching { com.whl.quickjs.android.QuickJSLoader.init() }
         keyboardViewLifecycleOwner.onCreate()
+        com.shoktuk.shoktukkeyboard.bench.TypingBench.install(this) { ic, ch -> handleKeyPress(ch, ic, this) }
+    }
+
+    /** For the debug store tool, which builds the service by hand with no window: starts its lifecycle and ties [root] to it. */
+    fun attachLifecycleTo(root: View) {
+        keyboardViewLifecycleOwner.onCreate()
+        keyboardViewLifecycleOwner.onResume()
+        keyboardViewLifecycleOwner.attachToDecorView(root)
+    }
+
+    /** The end of [attachLifecycleTo]. */
+    fun detachLifecycle() {
+        keyboardViewLifecycleOwner.onPause()
+        keyboardViewLifecycleOwner.onDestroy()
     }
 
     override fun onCreateInputView(): View {
@@ -253,6 +267,7 @@ class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
         } catch (_: Exception) {
         }
         jsTranscriber_Alphabet = null
+        com.shoktuk.shoktukkeyboard.bench.TypingBench.uninstall(this)
         keyboardViewLifecycleOwner.onDestroy()
     }
 
