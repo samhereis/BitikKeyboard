@@ -256,8 +256,8 @@ fun KeyButton(
                     val down = awaitFirstDown(requireUnconsumed = false)
                     showPreview.value = true
                     val bounds = size
-                    // The old delete key: a vibration (and with it the sound) only when Vibrations is on; a tap deletes on touch, not on release.
-                    fun tap() { if (KeyboardViewControllerBase.context.vibrations == com.shoktuk.shoktukkeyboard.project.data.Vibrations.On) Haptics.perform(pickerView, android.view.HapticFeedbackConstants.KEYBOARD_TAP) }
+                    // Sound and vibration each follow their own setting, like every other key; a tap deletes on touch, not on release.
+                    fun tap() { Haptics.perform(pickerView, android.view.HapticFeedbackConstants.KEYBOARD_TAP) }
                     tap()
                     onKeyPress()
                     var ended = withTimeoutOrNull(400L) { waitForEnd(down.id, bounds) } != null
