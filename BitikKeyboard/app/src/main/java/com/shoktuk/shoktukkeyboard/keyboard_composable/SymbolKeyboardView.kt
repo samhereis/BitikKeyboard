@@ -26,13 +26,20 @@ fun SymbolKeyboardView(
     val ctx = LocalContext.current
     val row1 = remember { KeyboardSymbols.row1 }
     val row2 = remember { KeyboardSymbols.row2 }
-    val row3 = remember { KeyboardSymbols.row3 }
+    // The old keyboard's symbol swap: outside Bitik and Arabic the reversed question mark is a plain "?" with nothing under it.
+    val ws = KeyboardViewControllerBase.writingSystemState.value
+    val row3 = remember(ws) {
+        if (ws == com.shoktuk.shoktukkeyboard.project.data.WritingSystem.Bitik || ws == com.shoktuk.shoktukkeyboard.project.data.WritingSystem.Arab) KeyboardSymbols.row3
+        else KeyboardSymbols.row3.map { if (it.name == "?") it.copy(lowercase = "?", uppercase = "?", lowerCaseRomanization = null, upperCaseRomanization = null, lowerCaseHold = null, upperCaseHold = null) else it }
+    }
 
     var freeButtonLeftString by remember { mutableStateOf("🇰🇬") }
     var freeButtonRightString by remember { mutableStateOf("☀️") }
 
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    val keyWidth = screenWidth / 11.25f
+    // Same pitch and 6dp gaps as the old keyboard's symbol keys (the keys give 1dp per side to the gap).
+    val keyWidth = screenWidth / 11.25f - 2.dp + 0.33.dp
+    val gapPad = KeyboardStyle.keySidePadding + 1.dp
     // As on the letters page: the free-button and delete keys are fixed-width at the edges, the free room sits between them and the symbols.
     val sideKeyWidth = screenWidth * 0.105f
 
@@ -50,6 +57,8 @@ fun SymbolKeyboardView(
                     key = key,
                     isSystem = true,
                     width = keyWidth,
+                    sidePaddingLeft = gapPad,
+                    sidePaddingRight = gapPad,
                     backgroundColorIndex = (if (isShiftEnabled.value) key.backgroundColorIndexUppercase else key.backgroundColorIndexLowercase) ?: 1,
                     isShiftEnabled = isShiftEnabled,
                     onKeyPress = { onKeyPress(if (isShiftEnabled.value) key.uppercase else key.lowercase) },
@@ -69,6 +78,8 @@ fun SymbolKeyboardView(
                     key = key,
                     isSystem = false,
                     width = keyWidth,
+                    sidePaddingLeft = gapPad,
+                    sidePaddingRight = gapPad,
                     backgroundColorIndex = (if (isShiftEnabled.value) key.backgroundColorIndexUppercase else key.backgroundColorIndexLowercase) ?: 1,
                     previewOnTap = true,
                     isShiftEnabled = isShiftEnabled,
@@ -109,6 +120,8 @@ fun SymbolKeyboardView(
                     key = key,
                     isSystem = false,
                     width = keyWidth,
+                    sidePaddingLeft = gapPad,
+                    sidePaddingRight = gapPad,
                     backgroundColorIndex = (if (isShiftEnabled.value) key.backgroundColorIndexUppercase else key.backgroundColorIndexLowercase) ?: 1,
                     previewOnTap = true,
                     isShiftEnabled = isShiftEnabled,

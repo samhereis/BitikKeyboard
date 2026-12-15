@@ -356,14 +356,14 @@ private fun KeyFaceContent(
             ThickText(tamga.markDisplay(), textColor ?: Color.Unspecified, mainStyle, Modifier.align(Alignment.Center), stroke = true)
         }
 
-        if (showTranscription && !hintTop.isNullOrEmpty()) {
+        if (showTranscription && !hintTop.isNullOrEmpty() && hintTop != tamga) {
             ThickText(
                 hintTop, textColor ?: Color.Unspecified, androidx.compose.ui.text.TextStyle(
                     fontSize = KeyboardStyle.hintFontSize(scale) * (1f / capShrink), fontWeight = FontWeight.Bold, platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
                 ), modifier = Modifier.align(if (trailing) Alignment.TopEnd else Alignment.TopCenter).padding(top = 2.dp, end = if (trailing) 6.dp else 0.dp)
             )
         }
-        if (showTranscription && !hintBottom.isNullOrEmpty()) {
+        if (showTranscription && !hintBottom.isNullOrEmpty() && hintBottom != tamga) {
             ThickText(
                 hintBottom, textColor ?: Color.Unspecified, androidx.compose.ui.text.TextStyle(
                     fontSize = KeyboardStyle.hintFontSize(scale) * (1f / capShrink), fontWeight = FontWeight.Bold, platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
