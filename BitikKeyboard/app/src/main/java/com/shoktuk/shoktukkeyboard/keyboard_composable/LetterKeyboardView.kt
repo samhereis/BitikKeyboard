@@ -59,7 +59,9 @@ fun LetterKeyboardView(
                 modifier = if (fills) Modifier.weight(1f) else Modifier,
                 key = key,
                 isSystem = false,
-                width = if (fills) null else keyWidth,
+                width = if (fills) null else keyWidth - LetterGapShrink * 2 + 0.33.dp,
+                sidePaddingLeft = KeyboardStyle.keySidePadding + LetterGapShrink,
+                sidePaddingRight = KeyboardStyle.keySidePadding + LetterGapShrink,
                 backgroundColorIndex = if (isShiftEnabled.value) key.backgroundColorIndexUppercase ?: 1 else key.backgroundColorIndexLowercase ?: 1,
                 previewOnTap = true,
                 isShiftEnabled = isShiftEnabled,
@@ -102,7 +104,9 @@ fun FixedKeyboardRow(
             KeyButton(
                 key = key,
                 isSystem = false,
-                width = keyWidth,
+                width = keyWidth - LetterGapShrink * 2 + 0.33.dp,
+                sidePaddingLeft = KeyboardStyle.keySidePadding + LetterGapShrink,
+                sidePaddingRight = KeyboardStyle.keySidePadding + LetterGapShrink,
                 backgroundColorIndex = if (isShiftEnabled.value) key.backgroundColorIndexUppercase ?: 1 else key.backgroundColorIndexLowercase ?: 1,
                 previewOnTap = true,
                 isShiftEnabled = isShiftEnabled,
@@ -118,3 +122,6 @@ fun FixedKeyboardRow(
         Spacer(Modifier.weight(1f, fill = false))
     }
 }
+
+/** The old keyboard's letter keys are ~2.3dp narrower with that much more gap between them (same pitch): each side takes 1.15dp from the key. */
+private val LetterGapShrink = 1.0.dp

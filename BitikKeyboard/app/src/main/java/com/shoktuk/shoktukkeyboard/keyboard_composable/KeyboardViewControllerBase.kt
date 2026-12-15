@@ -304,7 +304,6 @@ class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
         keyboardMode = KeyboardState.Main
         resetShiftForNewAlphabet()
         reloadKeyboard()
-        autoCaps.refresh()
     }
 
     /** A shift left on in one alphabet must not carry into the next (Bitik, for one, has no auto-capital: shift there picks the front-vowel keys). */
@@ -328,7 +327,6 @@ class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
         }
         resetShiftForNewAlphabet()
         reloadKeyboard()
-        autoCaps.refresh()
     }
 
     fun getLanguage(): String = LayoutChoice.resolve(context, current_writingSystem).language

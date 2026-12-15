@@ -150,7 +150,14 @@ fun TopRowFrame(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxSize()
         ) {
-            val btn = Modifier.width(52.dp)
+            // The old row's button widths: square on Latin and Cyrillic (so the suggestions get the room), a system key's width elsewhere.
+            val ws = KeyboardViewControllerBase.writingSystemState.value
+            val squareRow = ws == com.shoktuk.shoktukkeyboard.project.data.WritingSystem.Latin || ws == com.shoktuk.shoktukkeyboard.project.data.WritingSystem.Kiril
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            val btnWidth = if (squareRow) KeyboardStyle.rowHeight() / 1.5f
+            else with(density) { com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.getSystemButtonWidth(ctx).toDp() }
+            val btn = Modifier.width(btnWidth)
             TopRowButton(btn, onAlphabetChange) { TopRowGlyph(alphabetLabel, glyph, tint, bitik = true) }
             TopRowButton(btn, { onModeChange(KeyboardState.SavedStrings) }) { TopRowIcon(com.shoktuk.shoktukkeyboard.R.drawable.ic_key_star, glyph, tint) }
             TopRowButton(btn, { onModeChange(KeyboardState.Emojis) }) { TopRowGlyph("😀", glyph, tint) }

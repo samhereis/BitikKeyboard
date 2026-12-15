@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
@@ -319,6 +320,10 @@ private fun KeyFaceContent(
     scale: Float,
 ) {
     val shape = if (circular) CircleShape else RoundedCornerShape(corner)
+    // The old keyboard draws capitals of Latin / Cyrillic a tenth smaller (they look bigger at the same size).
+    val ws = KeyboardViewControllerBase.writingSystemState.value
+    val capShrink = if (KeyboardViewControllerBase.isCapsState.value &&
+        (ws == com.shoktuk.shoktukkeyboard.project.data.WritingSystem.Latin || ws == com.shoktuk.shoktukkeyboard.project.data.WritingSystem.Kiril)) 1.1f else 1f
     // As in the old keyboard: the hints of the Latin / Cyrillic / Arabic keys sit in the trailing corner (when that setting is on), Bitik's are centred.
     val trailing = com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.hintsOnTrailing && KeyboardViewControllerBase.writingSystemState.value != com.shoktuk.shoktukkeyboard.project.data.WritingSystem.Bitik
     Box(
@@ -343,24 +348,43 @@ private fun KeyFaceContent(
                     .align(Alignment.Center)
             ) { icon() }
         } else {
-            Text(
-                text = tamga.markDisplay(), color = textColor ?: Color.Unspecified, style = KeyboardStyle.buttonFontStyle(), modifier = Modifier.align(Alignment.Center)
-            )
+            // The old keyboard's own text size: it scales with the screen width (a system key has its own base), not a fixed 20.
+            val appCtx = androidx.compose.ui.platform.LocalContext.current
+            val oldStyle = if (isSystem && tamga != "," && tamga != "⹁") com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.getSystemButtonStyle(appCtx)
+            else com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.getLetterButtonStyle_Normal(appCtx, showTranscription)
+            val mainStyle = KeyboardStyle.buttonFontStyle().copy(fontSize = KeyboardStyle.nonScaledSp(oldStyle.textSizeSp / capShrink))
+            ThickText(tamga.markDisplay(), textColor ?: Color.Unspecified, mainStyle, Modifier.align(Alignment.Center), stroke = true)
         }
 
         if (showTranscription && !hintTop.isNullOrEmpty()) {
-            Text(
-                hintTop, color = textColor ?: Color.Unspecified, style = androidx.compose.ui.text.TextStyle(
-                    fontSize = KeyboardStyle.hintFontSize(scale), platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
+            ThickText(
+                hintTop, textColor ?: Color.Unspecified, androidx.compose.ui.text.TextStyle(
+                    fontSize = KeyboardStyle.hintFontSize(scale) * (1f / capShrink), fontWeight = FontWeight.Bold, platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
                 ), modifier = Modifier.align(if (trailing) Alignment.TopEnd else Alignment.TopCenter).padding(top = 2.dp, end = if (trailing) 6.dp else 0.dp)
             )
         }
         if (showTranscription && !hintBottom.isNullOrEmpty()) {
-            Text(
-                hintBottom, color = textColor ?: Color.Unspecified, style = androidx.compose.ui.text.TextStyle(
-                    fontSize = KeyboardStyle.hintFontSize(scale), platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
+            ThickText(
+                hintBottom, textColor ?: Color.Unspecified, androidx.compose.ui.text.TextStyle(
+                    fontSize = KeyboardStyle.hintFontSize(scale) * (1f / capShrink), fontWeight = FontWeight.Bold, platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
                 ), modifier = Modifier.align(if (trailing) Alignment.BottomEnd else Alignment.BottomCenter).padding(bottom = 2.dp, end = if (trailing) 6.dp else 0.dp)
             )
         }
+    }
+}
+
+
+/**
+ * The old keyboard's key text: filled and stroked by half a pixel, which reads a touch heavier than plain text. [stroke] draws that outline on top
+ * of the fill (the hints are bold instead).
+ */
+@Composable
+private fun ThickText(text: String, color: Color, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier, stroke: Boolean = false) {
+    Box(modifier) {
+        Text(text = text, color = color, style = style)
+        if (stroke) Text(
+            text = text, color = color,
+            style = style.copy(drawStyle = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.5f))
+        )
     }
 }

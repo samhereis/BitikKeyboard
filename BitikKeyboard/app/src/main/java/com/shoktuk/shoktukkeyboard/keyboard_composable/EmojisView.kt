@@ -238,16 +238,26 @@ fun EmojisView(
 
         // ABC and delete keep their size at the edges; the picker takes everything between (the old keyboard's bottom strip).
         val sideW = LocalConfiguration.current.screenWidthDp.dp * 0.174f
+        // ABC and delete slide away while the picker is dragged, so it can use the whole width (the old keyboard's behaviour); each category change ticks.
+        var scrubbing by remember { mutableStateOf(false) }
+        val hostView = androidx.compose.ui.platform.LocalView.current
+        LaunchedEffect(leadingType) { if (scrubbing) hostView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP) }
         Row(
             modifier = Modifier
                 .height(keyboardRowH / 2)
                 .fillMaxWidth(), verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.width(sideW).fillMaxHeight().clickable { keyFeedback(); onABC() }
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !scrubbing,
+                enter = androidx.compose.animation.expandHorizontally() + androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.shrinkHorizontally() + androidx.compose.animation.fadeOut()
             ) {
-                Text(text = "ABC", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = KeyboardStyle.getColor(2))
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.width(sideW).fillMaxHeight().clickable { keyFeedback(); onABC() }
+                ) {
+                    Text(text = "ABC", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = KeyboardStyle.getColor(2))
+                }
             }
 
             CategoryPicker(
@@ -260,16 +270,24 @@ fun EmojisView(
                     keyFeedback()
                     scope.launch { gridState.animateScrollToItem(starts[t] ?: 0) }
                 },
+                scrubbing = scrubbing,
+                onScrubbing = { scrubbing = it },
                 onScrub = { fraction ->
                     scope.launch { gridState.scrollToItem((fraction * (cells.size - 1)).toInt().coerceIn(0, cells.lastIndex)) }
                 }
             )
 
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.width(sideW).fillMaxHeight().clickable { keyFeedback(); onBackspace() }
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !scrubbing,
+                enter = androidx.compose.animation.expandHorizontally() + androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.shrinkHorizontally() + androidx.compose.animation.fadeOut()
             ) {
-                AssetIcon(assetPath = "icons/delete_icon.png", tint = KeyboardStyle.getColor(2))
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.width(sideW).fillMaxHeight().clickable { keyFeedback(); onBackspace() }
+                ) {
+                    AssetIcon(assetPath = "icons/delete_icon.png", tint = KeyboardStyle.getColor(2))
+                }
             }
         }
     }
@@ -305,7 +323,7 @@ fun EmojisView(
 @Composable
 private fun CategoryPicker(
     types: List<Int>, labels: List<String>, selected: Int, height: Dp, modifier: Modifier,
-    onTap: (Int) -> Unit, onScrub: (Float) -> Unit
+    onTap: (Int) -> Unit, onScrub: (Float) -> Unit, scrubbing: Boolean = false, onScrubbing: (Boolean) -> Unit = {}
 ) {
     val density = LocalDensity.current
     var widthPx by remember { mutableStateOf(0f) }
@@ -319,7 +337,7 @@ private fun CategoryPicker(
         contentAlignment = Alignment.CenterStart,
         modifier = modifier
             .onGloballyPositioned { widthPx = it.size.width.toFloat(); leftInWindow = it.positionInWindow().x }
-            .pointerInput(types, widthPx) {
+            .pointerInput(types) {
                 val slop = viewConfiguration.touchSlop
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -329,13 +347,14 @@ private fun CategoryPicker(
                         val ev = awaitPointerEvent()
                         val ch = ev.changes.firstOrNull() ?: break
                         last = ch.position.x
-                        if (!dragging && kotlin.math.abs(last - down.position.x) > slop) dragging = true
+                        if (!dragging && kotlin.math.abs(last - down.position.x) > slop) { dragging = true; onScrubbing(true) }
                         if (dragging) {
                             // The finger's place across the whole screen sets the grid's scroll position, like a scrollbar handle.
                             onScrub(((leftInWindow + last - margin) / (screenPx - margin * 2)).coerceIn(0f, 1f))
                             ch.consume()
                         }
                         if (ch.changedToUpIgnoreConsumed()) {
+                            if (dragging) { onScrub(((leftInWindow + last - margin) / (screenPx - margin * 2)).coerceIn(0f, 1f)); onScrubbing(false) }
                             if (!dragging && cellPx > 0f) onTap(types[(last / cellPx).toInt().coerceIn(0, types.lastIndex)])
                             break
                         }
@@ -348,6 +367,7 @@ private fun CategoryPicker(
                 Modifier
                     .offset { IntOffset(pillX.roundToInt(), 0) }
                     .size(with(density) { cellPx.toDp() }, height)
+                    .graphicsLayer { alpha = if (scrubbing) 0f else 1f }
                     .background(Color(0x2E007AFF), RoundedCornerShape(50))
             )
         }

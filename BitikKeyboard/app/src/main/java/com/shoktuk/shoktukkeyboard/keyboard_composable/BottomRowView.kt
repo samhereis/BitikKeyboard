@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -61,8 +62,9 @@ fun BottomRowView(
     val unit = screenDp / 10f
     val gap = screenDp * 0.0095f
     val switchWidth = (unit * 1.49f - gap).dp
-    val punctWidth = (unit * 0.93f - gap).dp
-    val enterWidth = (unit * 1.47f - gap).dp
+    val punctWidth = 35.dp   // measured on the old keyboard: 105 px wide on a 3x screen
+    val extraGap = 2.dp      // the old gaps between the keys are ~2dp wider than the Compose key padding alone gives
+    val enterWidth = (unit * 1.47f - gap + 1f).dp
     val ctx = LocalContext.current
 
     val keyboardMode = KeyboardViewControllerBase.keyboardModeState.value
@@ -89,6 +91,7 @@ fun BottomRowView(
             onLongPress = { onSwitcherHold() }
         )
 
+        Spacer(Modifier.width(1.7.dp))
         // Comma on the left of the space, dot on the right (every alphabet); hold for the other comma.
         KeyButton(
             title = comma,
@@ -100,6 +103,7 @@ fun BottomRowView(
             onLongPress = { onKeyPress("sys$commaAlt ") }
         )
 
+        Spacer(Modifier.width(extraGap))
         // The keyboard switcher again, just before the space bar, where Gboard has its globe.
         KeyButton(
             icon = {
@@ -117,6 +121,7 @@ fun BottomRowView(
             }
         )
 
+        Spacer(Modifier.width(extraGap + 1.3.dp))
         val canSwitchKeyboard = LayoutChoice.availableWritingSystems(ctx).size > 1
         SpaceButton(
             modifier = Modifier.weight(1f),
@@ -148,6 +153,7 @@ fun BottomRowView(
             )
         }
 
+        Spacer(Modifier.width(extraGap + 1.3.dp))
         // The dot: hold it for the comma. Its hints show what it holds.
         val dotChar = if (isBitik) "·" else "."
         val otherDot = if (isBitik) "." else "·"
@@ -165,6 +171,7 @@ fun BottomRowView(
             onLongPress = { onKeyPress("sys$comma ") }
         )
 
+        Spacer(Modifier.width(1.7.dp))
         val enterIcon = com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.enterIconFor(KeyboardViewControllerBase.imeActionState.value)
 
         KeyButton(
