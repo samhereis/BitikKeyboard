@@ -494,7 +494,7 @@ private fun KeyFaceContent(
                 )
             )
     ) {
-        Box(Modifier.fillMaxSize().alpha(if (CursorDrag.active) 0f else 1f)) {
+        Box(Modifier.fillMaxSize().alpha(if (CursorDrag.labelsHidden) 0f else 1f)) {
         if (icon != null) {
             Box(
                 Modifier

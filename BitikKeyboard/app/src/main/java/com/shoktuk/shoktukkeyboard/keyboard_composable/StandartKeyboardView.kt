@@ -40,9 +40,16 @@ fun StandardKeyboardView(
     val bottomPaddingPx = if (keyboardMode == KeyboardState.Resize) 0 else KeyboardViewControllerBase.bottomPaddingState.value.absoluteValue
     val bottomPaddingDp = with(LocalDensity.current) { bottomPaddingPx.toDp() }
 
+    val hostView = androidx.compose.ui.platform.LocalView.current
     fun goTo(mode: KeyboardState) {
-        KeyboardViewControllerBase.keyboardMode = mode
-        onModeChange(mode)
+        fun switch() {
+            KeyboardViewControllerBase.keyboardMode = mode
+            onModeChange(mode)
+        }
+        if (mode == KeyboardState.Resize && keyboardMode != KeyboardState.Resize) {
+            // The resize screen shows the real keyboard without its labels, as the old one did: take its picture first.
+            ResizeSnapshot.capture(hostView, bottomPaddingPx) { switch() }
+        } else switch()
     }
 
     Column(
@@ -107,9 +114,9 @@ fun StandardKeyboardView(
 
             else -> {
                 if (writingSystem == WritingSystem.Bitik) {
-                    Box(Modifier.alpha(if (CursorDrag.active) 0f else 1f)) { TopRowView(onKeyPress = onKeyPress, onAlphabetChange = onAlphabetChange, onModeChange = ::goTo) }
+                    Box(Modifier.alpha(if (CursorDrag.labelsHidden) 0f else 1f)) { TopRowView(onKeyPress = onKeyPress, onAlphabetChange = onAlphabetChange, onModeChange = ::goTo) }
                 } else {
-                    Box(Modifier.alpha(if (CursorDrag.active) 0f else 1f)) { TopRowView_Alphabet(onAlphabetChange = onAlphabetChange, onModeChange = ::goTo) }
+                    Box(Modifier.alpha(if (CursorDrag.labelsHidden) 0f else 1f)) { TopRowView_Alphabet(onAlphabetChange = onAlphabetChange, onModeChange = ::goTo) }
                 }
 
                 key(KeyboardViewControllerBase.reloadGenerationState.value) {

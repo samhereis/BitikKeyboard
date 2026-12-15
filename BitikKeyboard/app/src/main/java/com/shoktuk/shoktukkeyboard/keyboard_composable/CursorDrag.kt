@@ -10,4 +10,10 @@ import androidx.compose.runtime.setValue
  */
 object CursorDrag {
     var active by mutableStateOf(false)
+
+    /** True for the moment a picture of the label-less keyboard is taken for the resize screen (no drag icons then). */
+    var snapshot by mutableStateOf(false)
+
+    /** Labels (key faces, hints, the top bar) are hidden in both cases. */
+    val labelsHidden: Boolean get() = active || snapshot
 }

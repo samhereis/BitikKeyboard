@@ -16,6 +16,29 @@ import com.shoktuk.shoktukkeyboard.project.data.SettingsManager
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.bottomOffset
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.keyboardHeight
 
+/** The picture of the label-less keyboard that the resize screen stretches while the edges are dragged. */
+object ResizeSnapshot {
+    var bitmap: android.graphics.Bitmap? = null
+
+    /** Hides every label for two frames, draws the keyboard (without the space under it) into [bitmap], then calls [done]. */
+    fun capture(view: android.view.View, bottomPaddingPx: Int, done: () -> Unit) {
+        val width = view.width
+        val height = view.height - bottomPaddingPx
+        if (width <= 0 || height <= 0) { bitmap = null; done(); return }
+        CursorDrag.snapshot = true
+        val choreographer = android.view.Choreographer.getInstance()
+        choreographer.postFrameCallback {
+            choreographer.postFrameCallback {
+                bitmap = runCatching {
+                    android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888).also { view.draw(android.graphics.Canvas(it)) }
+                }.getOrNull()
+                CursorDrag.snapshot = false
+                done()
+            }
+        }
+    }
+}
+
 /**
  * The resize mode of the Compose keyboard. It hosts the same [ResizeOverlayView] the old keyboard uses, so the handles,
  * the snapping to the standard size and the limits are identical. The overlay draws plain keys (no captured picture of the
@@ -55,6 +78,7 @@ fun ResizeModeView(onDone: () -> Unit) {
                     onDone()
                 })
             windowPx = overlay.windowHeight()
+            overlay.setLook(ResizeSnapshot.bitmap)
             overlay
         })
 }

@@ -333,7 +333,7 @@ private fun SpaceButton(
                 modifier = Modifier.size(26.dp).align(Alignment.Center).alpha(if (dragging) 1f else 0f)
             )
             Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp).alpha(if (dragging) 0f else 1f),
+                modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp).alpha(if (CursorDrag.labelsHidden) 0f else 1f),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("◂", color = muted, fontSize = 24.sp, modifier = Modifier.alpha(if (showArrows) 1f else 0f))
