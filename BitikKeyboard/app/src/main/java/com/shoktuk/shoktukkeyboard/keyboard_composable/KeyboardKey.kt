@@ -18,7 +18,12 @@ data class KeyboardKey(
     var upperCaseHold: String? = null,
     var upperCaseHoldHint: String? = null,
     var backgroundColorIndexUppercase: Int? = 1,
-    var backgroundColorIndexUppercaseHold: Int? = 1
+    var backgroundColorIndexUppercaseHold: Int? = 1,
+    /** Everything a long press can pick (the old keyboard's hold popup); [lowerCaseHold] is the first of them. */
+    val lowerCaseAlternates: List<String> = emptyList(),
+    val upperCaseAlternates: List<String> = emptyList(),
+    val lowerCaseAlternateHints: List<String> = emptyList(),
+    val upperCaseAlternateHints: List<String> = emptyList()
 ) {
     init {
         if (backgroundColorIndexLowercase != null && backgroundColorIndexLowercaseHold == null) {

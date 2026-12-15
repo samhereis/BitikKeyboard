@@ -189,7 +189,9 @@ fun BottomRowView(
             backgroundColorIndex = 6,
             circular = true,
             isShiftEnabled = isShiftEnabled,
-            whilePressing = { lastButton_WhileHolding("\n") },
+            repeatOnHold = keyboardMode == KeyboardState.SavedStrings,
+            whilePressing = { if (keyboardMode == KeyboardState.SavedStrings) onKeyPress("delete") else lastButton_WhileHolding("\n") },
+            onCursorDrag = if (keyboardMode == KeyboardState.SavedStrings) null else { delta -> onAdjustCursor(delta) },
             onKeyPress = {
                 if (keyboardMode == KeyboardState.SavedStrings) {
                     onKeyPress("delete")

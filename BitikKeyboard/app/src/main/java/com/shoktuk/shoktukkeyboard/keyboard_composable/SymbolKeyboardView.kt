@@ -24,14 +24,12 @@ fun SymbolKeyboardView(
     isShiftEnabled: MutableState<Boolean>
 ) {
     val ctx = LocalContext.current
-    val row1 = remember { KeyboardSymbols.row1 }
-    val row2 = remember { KeyboardSymbols.row2 }
     // The old keyboard's symbol swap: outside Bitik and Arabic the reversed question mark is a plain "?" with nothing under it.
     val ws = KeyboardViewControllerBase.writingSystemState.value
-    val row3 = remember(ws) {
-        if (ws == com.shoktuk.shoktukkeyboard.project.data.WritingSystem.Bitik || ws == com.shoktuk.shoktukkeyboard.project.data.WritingSystem.Arab) KeyboardSymbols.row3
-        else KeyboardSymbols.row3.map { if (it.name == "?") it.copy(lowercase = "?", uppercase = "?", lowerCaseRomanization = null, upperCaseRomanization = null, lowerCaseHold = null, upperCaseHold = null) else it }
-    }
+    val rows = remember(ws) { KeyboardSymbols.rowsFor(ws) }
+    val row1 = rows[0]
+    val row2 = rows[1]
+    val row3 = rows[2]
 
     var freeButtonLeftString by remember { mutableStateOf("🇰🇬") }
     var freeButtonRightString by remember { mutableStateOf("☀️") }
@@ -143,8 +141,10 @@ fun SymbolKeyboardView(
                 sidePaddingRight = KeyboardStyle.keySidePadding + 1.33.dp,
                 backgroundColorIndex = 6,
                 isShiftEnabled = isShiftEnabled,
-                onKeyPress = { onKeyPress("delete") },
-                whilePressing = { onKeyPress("delete") }
+                repeatOnHold = true,
+                onKeyPress = { MyKeyboardService.deleteHeld = true; onKeyPress("delete") },
+                whilePressing = { MyKeyboardService.deleteHeld = true; onKeyPress("delete") },
+                onPressEnd = { MyKeyboardService.deleteHeld = false; KeyboardViewControllerBase.context.refreshAutoCaps() }
             )
 
             Spacer(modifier = Modifier.width(0.dp))

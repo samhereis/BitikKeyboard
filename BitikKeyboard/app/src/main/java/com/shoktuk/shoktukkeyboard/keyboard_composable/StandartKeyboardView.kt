@@ -88,6 +88,7 @@ fun StandardKeyboardView(
                 )
 
                 BottomRowView(
+                    onAdjustCursor = { KeyboardViewControllerBase.context.moveCursor(it) },
                     onAlphabetChange = onAlphabetChange,
                     isSymbolsEnabled = isSymbolsEnabled,
                     isShiftEnabled = isShiftEnabled,
@@ -141,6 +142,7 @@ fun StandardKeyboardView(
                 }
 
                 BottomRowView(
+                    onAdjustCursor = { KeyboardViewControllerBase.context.moveCursor(it) },
                     onAlphabetChange = onAlphabetChange,
                     isSymbolsEnabled = isSymbolsEnabled,
                     isShiftEnabled = isShiftEnabled,

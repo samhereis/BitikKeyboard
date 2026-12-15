@@ -28,6 +28,10 @@ fun LetterKeyboardView(
     // Arabic has no case: no shift. The first key of the row (the diacritics key) and delete share the free width equally.
     val isArab = KeyboardViewControllerBase.writingSystemState.value == com.shoktuk.shoktukkeyboard.project.data.WritingSystem.Arab
 
+    // Bichig has no case: the key where shift would be is the modifiers key (a chooser that opens the moment it is touched).
+    val modifiersKey = row3.firstOrNull { it.name == "modifiers" }
+    val row3 = row3.filter { it.name != "modifiers" }
+
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
 
         // The old keyboard: shift and delete are fixed-width (a little wider than a letter) at the edges, the letters stay centred
@@ -37,7 +41,17 @@ fun LetterKeyboardView(
         val padDp = KeyboardStyle.keySidePadding.value * 2f
         val roomDp = (screenDp - row3.size * (keyWidth.value + padDp)) / 2f - padDp - 1f
         val sideKeyWidth = minOf(screenDp * 0.105f, roomDp).coerceAtLeast(30f).dp
-        if (!isArab) KeyButton(
+        if (modifiersKey != null) KeyButton(
+            key = modifiersKey,
+            width = sideKeyWidth,
+            sidePaddingLeft = KeyboardStyle.keySidePadding + 1.33.dp,
+            isSystem = false,
+            backgroundColorIndex = modifiersKey.backgroundColorIndexLowercase ?: 1,
+            previewOnTap = false,
+            isShiftEnabled = isShiftEnabled,
+            onKeyPress = {},
+            onAlternate = { onKeyPress(it) }
+        ) else if (!isArab) KeyButton(
             modifier = Modifier,
             width = sideKeyWidth,
             sidePaddingLeft = KeyboardStyle.keySidePadding + 1.33.dp,
@@ -70,6 +84,7 @@ fun LetterKeyboardView(
                 onKeyPress = {
                     onKeyPress(if (isShiftEnabled.value) key.uppercase else key.lowercase)
                 },
+                onAlternate = { onKeyPress(it) },
                 onLongPress = {
                     val hold = if (isShiftEnabled.value) key.upperCaseHold else key.lowerCaseHold
                     if (hold != null) onKeyPress(hold)
@@ -86,8 +101,11 @@ fun LetterKeyboardView(
             isSystem = true,
             backgroundColorIndex = 6,
             isShiftEnabled = isShiftEnabled,
-            onKeyPress = { MyKeyboardService.deleteHeld = false; onKeyPress("delete") },
-            whilePressing = { MyKeyboardService.deleteHeld = true; onKeyPress("delete") }
+            repeatOnHold = true,
+            onKeyPress = { MyKeyboardService.deleteHeld = true; onKeyPress("delete") },
+            whilePressing = { MyKeyboardService.deleteHeld = true; onKeyPress("delete") },
+            // Auto-capital waits for the release: switching the view mid-hold would end the repeat.
+            onPressEnd = { MyKeyboardService.deleteHeld = false; KeyboardViewControllerBase.context.refreshAutoCaps() }
         )
     }
 }
@@ -117,6 +135,7 @@ fun FixedKeyboardRow(
                 onKeyPress = {
                     onKeyPress(if (isShiftEnabled.value) key.uppercase else key.lowercase)
                 },
+                onAlternate = { onKeyPress(it) },
                 onLongPress = {
                     val hold = if (isShiftEnabled.value) key.upperCaseHold else key.lowerCaseHold
                     if (hold != null) onKeyPress(hold)

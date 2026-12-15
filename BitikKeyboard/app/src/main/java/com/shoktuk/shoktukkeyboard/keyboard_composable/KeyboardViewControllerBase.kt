@@ -352,97 +352,9 @@ open class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
 
     fun getLanguage(): String = LayoutChoice.resolve(context, current_writingSystem).language
 
-    private fun keyEntryToKeyboardKey(entry: KeyEntry): KeyboardKey {
-        return KeyboardKey(
-            name = entry.name,
-            lowercase = entry.lowercase,
-            lowerCaseRomanization = entry.lowerCaseRomanization?.ifEmpty { null },
-            lowerCaseRomanization2 = entry.lowerCaseRomanization_Alt?.ifEmpty { null },
-            lowerCaseHold = entry.lowerCaseAlternates?.firstOrNull()?.ifEmpty { null },
-            backgroundColorIndexLowercase = entry.buttonType_lowerCase ?: 1,
-            backgroundColorIndexLowercaseHold = entry.buttonType_lowerCase ?: 1,
-            uppercase = entry.uppercase?.ifEmpty { entry.lowercase } ?: entry.lowercase,
-            upperCaseRomanization = entry.upperCaseRomanization?.ifEmpty { null },
-            upperCaseRomanization2 = entry.upperCaseRomanization_Alt?.ifEmpty { null },
-            upperCaseHold = entry.upperCaseAlternates?.firstOrNull()?.ifEmpty { null },
-            backgroundColorIndexUppercase = entry.buttonType_uppercase ?: 1,
-            backgroundColorIndexUppercaseHold = entry.buttonType_uppercase ?: 1
-        )
-    }
+    private fun keyEntryToKeyboardKey(entry: KeyEntry): KeyboardKey = KeyModel.fromEntry(entry)
 
-    private fun processKey(key: KeyboardKey): KeyboardKey {
-        val ctx = context
-
-        if (current_writingSystem == WritingSystem.Kiril || current_writingSystem == WritingSystem.Latin) {
-            if (key.name == "⸮" || key.name == "?") {
-                return key.copy(
-                    lowercase = "?", lowerCaseHold = "⸮", lowerCaseRomanization = "⸮", uppercase = "?", upperCaseHold = "⸮", upperCaseRomanization = "⸮"
-                )
-            }
-        }
-
-        if (current_writingSystem != WritingSystem.Bitik) return key
-
-        var result = key
-
-        if (ctx.keyboardVariant != BitikVariant.CLASSIC) {
-            if (key.name == "y" && ctx.ajVariant != AJ_Letter_Variant.Ach) {
-                return result.copy(lowercase = "𐰗", lowerCaseHold = null)
-            }
-            if (key.name == "j" && ctx.ajVariant != AJ_Letter_Variant.Ach) {
-                return result.copy(lowercase = "𐰖", lowerCaseHold = "𐰳")
-            }
-        }
-
-        if (key.name == "b" && ctx.ebVariant != EB_Letter_Variant.Default) {
-            return result.copy(uppercase = "𐰋", upperCaseHold = "𐰌")
-        }
-        if (key.name == "n" && ctx.enVariant != EN_Letter_Variant.Default) {
-            return result.copy(uppercase = "𐰥", upperCaseHold = "𐰤")
-        }
-
-        if (current_bitikDialect == BitikDialect.Altay) {
-            if (key.name == "s" && ctx.asVariant == AS_Letter_Variant.Default) {
-                return result.copy(lowercase = "𐰽", lowerCaseHold = "𐱂")
-            }
-            if (key.name == "k" && ctx.ekVariant == EK_Letter_Variant.Second) {
-                return result.copy(uppercase = "𐰛", upperCaseHold = "𐰚")
-            }
-            if (ctx.keyboardVariant != BitikVariant.CLASSIC) {
-                if (key.name == "ş" && ctx.eshVariant != ESH_Letter_Variant.Default) {
-                    result = result.copy(uppercase = "𐰿", upperCaseHold = "𐱁")
-                }
-                return result
-            }
-        }
-
-        if (current_bitikDialect == BitikDialect.Orkon) {
-            if (key.name == "ñ" && ctx.angVariant == ANG_Letter_Variant.Off) {
-                return result.copy(
-                    lowercase = "𐰭", lowerCaseRomanization = "Ñ", lowerCaseRomanization2 = "ң", upperCaseRomanization = "Ñ", upperCaseRomanization2 = "ң"
-                )
-            }
-            if (key.name == "s") return result.copy(lowercase = "𐰽", lowerCaseHold = "𐱂")
-            if (key.name == "ş") {
-                return result.copy(
-                    lowercase = "𐱁",
-                    lowerCaseHold = "𐱀",
-                    lowerCaseRomanization = "Ş",
-                    lowerCaseRomanization2 = "ш",
-                    uppercase = "𐱁",
-                    upperCaseHold = "𐰿",
-                    upperCaseRomanization = "Ş",
-                    upperCaseRomanization2 = "ш"
-                )
-            }
-            if (key.name == "t") return result.copy(lowercase = "𐱃", lowerCaseHold = "𐱄")
-            if (ctx.keyboardVariant == BitikVariant.CLASSIC && key.name == "row2_0") {
-                return result.copy(uppercase = "𐰰", upperCaseHold = "𐰝")
-            }
-        }
-
-        return result
-    }
+    private fun processKey(key: KeyboardKey): KeyboardKey = KeyModel.process(key, context, current_writingSystem, current_bitikDialect)
 
     fun refreshTranscription() = updateTranscription()
 

@@ -6,6 +6,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.draw.shadow
+import Haptics
+import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.vibrations
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -94,7 +101,14 @@ fun KeyButton(
     whilePressing: () -> Unit = {},
     sidePaddingLeft: Dp = KeyboardStyle.keySidePadding,
     sidePaddingRight: Dp = KeyboardStyle.keySidePadding,
-    additionalOffsetX: Dp = 0.dp
+    additionalOffsetX: Dp = 0.dp,
+    /** What a long press on a letter key can pick (the key's own alternates popup); the chosen one is typed through this. */
+    onAlternate: (String) -> Unit = {},
+    /** The delete key: acts the moment it is touched, repeats after a 400 ms hold every 100 ms (each with its tap), [onPressEnd] when the finger leaves. */
+    repeatOnHold: Boolean = false,
+    onPressEnd: () -> Unit = {},
+    /** The enter key: a sideways drag (past 12 dp) moves the cursor, one step per 10 dp; a plain tap or hold still types. */
+    onCursorDrag: ((Int) -> Unit)? = null
 ) {
     val coloringOn = KeyboardViewControllerBase.context.coloring == Coloring.On || isSystem
     val bgIndex = if (!coloringOn) 1 else (backgroundColorIndex ?: 1)
@@ -123,6 +137,23 @@ fun KeyButton(
     val hintHold = remember(
         key, isShiftEnabled.value
     ) { key?.let { if (isShiftEnabled.value) it.upperCaseHoldHint else it.lowerCaseHoldHint } ?: "" }
+    // The hold popup of the old keyboard: every alternate of the key except its own letter, with their hints.
+    val altList: List<String> = remember(key, isShiftEnabled.value, tamga) {
+        if (key == null || isSystem) emptyList()
+        else (if (isShiftEnabled.value) key.upperCaseAlternates else key.lowerCaseAlternates).filter { it != tamga }
+    }
+    val altHints: List<String> = remember(key, isShiftEnabled.value, tamga) {
+        if (key == null || isSystem) emptyList()
+        else {
+            val all = if (isShiftEnabled.value) key.upperCaseAlternates else key.lowerCaseAlternates
+            val hints = if (isShiftEnabled.value) key.upperCaseAlternateHints else key.lowerCaseAlternateHints
+            if (hints.isEmpty()) emptyList() else all.indices.filter { all[it] != tamga }.map { hints.getOrElse(it) { "" } }
+        }
+    }
+    val opensOnTouch = key?.name == "modifiers"
+    val usePicker = altList.isNotEmpty()
+    val picker = remember { mutableStateOf<PickerState?>(null) }
+    val pickerView = androidx.compose.ui.platform.LocalView.current
     val showTranscription = KeyboardViewControllerBase.keyboardMode == KeyboardState.Symbols || KeyboardViewControllerBase.context.letterTranscription == LetterTranscription.On
 
     // Same rule as the old keyboard's KeyMark: Bitik special letters (type 5) and new letters of other alphabets keep the
@@ -188,33 +219,145 @@ fun KeyButton(
         Surface(color = Color.Transparent, modifier = Modifier
             .matchParentSize()
             .alpha(if (showPreview.value) 0.25f else 1f)
-            .pointerInput(Unit) {
-                detectTapGestures(onPress = {
+            .then(if (onCursorDrag != null && !repeatOnHold) Modifier.pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
                     showPreview.value = true
-                    val released = try {
-                        tryAwaitRelease()
-                    } catch (_: Throwable) {
-                        false
+                    val slop = density.density * 12f
+                    val step = density.density * 10f
+                    var downX = down.position.x
+                    var lastStep = 0
+                    var cursorMode = false
+                    var cancelled = false
+                    while (true) {
+                        val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (c.isConsumed) { cancelled = true; break }
+                        if (!cursorMode && kotlin.math.abs(c.position.x - downX) > slop) {
+                            cursorMode = true
+                            downX = c.position.x  // steps count from where the drag began
+                            Haptics.longPress(pickerView)
+                        } else if (cursorMode) {
+                            val n = ((c.position.x - downX) / step).toInt()
+                            if (n != lastStep) { onCursorDrag(n - lastStep); lastStep = n }
+                        }
+                        if (cursorMode) c.consume()
+                        if (!c.pressed) {
+                            if (!cursorMode) {
+                                val held = c.uptimeMillis - down.uptimeMillis >= 400L
+                                if (held) onLongPress() else { keyFeedback(); onKeyPress() }
+                            }
+                            break
+                        }
                     }
-                    if (released) {
-                        keyFeedback()
-                        onKeyPress()
-                    }
-                    isHolding.value = false
                     showPreview.value = false
-                }, onLongPress = {
-                    isHolding.value = true
+                }
+            } else if (repeatOnHold) Modifier.pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
                     showPreview.value = true
-                    onLongPress()
+                    val bounds = size
+                    // The old delete key: a vibration (and with it the sound) only when Vibrations is on; a tap deletes on touch, not on release.
+                    fun tap() { if (KeyboardViewControllerBase.context.vibrations == com.shoktuk.shoktukkeyboard.project.data.Vibrations.On) Haptics.perform(pickerView, android.view.HapticFeedbackConstants.KEYBOARD_TAP) }
+                    tap()
+                    onKeyPress()
+                    var ended = withTimeoutOrNull(400L) { waitForEnd(down.id, bounds) } != null
+                    while (!ended) {
+                        whilePressing()
+                        tap()
+                        ended = withTimeoutOrNull(100L) { waitForEnd(down.id, bounds) } != null
+                    }
+                    showPreview.value = false
+                    onPressEnd()
+                }
+            } else if (usePicker) Modifier.pointerInput(altList) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    showPreview.value = true
+                    var last = down.position
+                    var inBounds = true
+                    var ended: String? = null  // "up" / "cancel" once the touch is over before the long press
+                    val bounds = size
+                    fun open() {
+                        val anchor = anchorBounds ?: return
+                        val g = pickerGeometry(anchor, pickerView.resources.displayMetrics.widthPixels.toFloat(), altList.size, density.density)
+                        val origin = Offset(anchor.left + last.x, anchor.top + last.y)
+                        picker.value = PickerState(g, altList, altHints, if (opensOnTouch) -1 else 0, origin)
+                        showPreview.value = false
+                        isHolding.value = false
+                        if (!opensOnTouch) Haptics.longPress(pickerView)
+                    }
+                    if (opensOnTouch) open() else {
+                        val timedOut = withTimeoutOrNull(250L) {
+                            while (true) {
+                                val ev = awaitPointerEvent()
+                                val c = ev.changes.firstOrNull { it.id == down.id } ?: run { ended = "cancel"; return@withTimeoutOrNull Unit }
+                                last = c.position
+                                inBounds = c.position.x in 0f..bounds.width.toFloat() && c.position.y in 0f..bounds.height.toFloat()
+                                if (c.isConsumed) { ended = "cancel"; return@withTimeoutOrNull Unit }
+                                if (!c.pressed) { ended = "up"; return@withTimeoutOrNull Unit }
+                                if (!inBounds) { ended = "cancel"; return@withTimeoutOrNull Unit }
+                            }
+                            @Suppress("UNREACHABLE_CODE") Unit
+                        } == null
+                        if (!timedOut) {
+                            if (ended == "up" && inBounds) { keyFeedback(); onKeyPress() }
+                            showPreview.value = false
+                            return@awaitEachGesture
+                        }
+                        open()
+                    }
+                    // The popup is up: dragging picks, letting go types the picked one.
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val c = ev.changes.firstOrNull { it.id == down.id } ?: break
+                        val st = picker.value ?: break
+                        c.consume()
+                        last = c.position
+                        val abs = Offset(anchorBounds!!.left + c.position.x, anchorBounds!!.top + c.position.y)
+                        val step = st.moveTo(abs)
+                        if (step != st.selected) {
+                            picker.value = st.copy(selected = step)
+                            Haptics.contextClick(pickerView)
+                        }
+                        if (!c.pressed) {
+                            val chosen = picker.value?.items?.getOrNull(picker.value?.selected ?: -1)
+                            picker.value = null
+                            if (chosen != null) onAlternate(chosen)
+                            break
+                        }
+                    }
+                    picker.value = null
+                    showPreview.value = false
+                }
+            } else Modifier
+                .pointerInput(Unit) {
+                detectTapGestures(onPress = {
+                        showPreview.value = true
+                        val released = try {
+                            tryAwaitRelease()
+                        } catch (_: Throwable) {
+                            false
+                        }
+                        if (released) {
+                            keyFeedback()
+                            onKeyPress()
+                        }
+                        isHolding.value = false
+                        showPreview.value = false
+                    }, onLongPress = {
+                        isHolding.value = true
+                        showPreview.value = true
+                        onLongPress()
+                    })
+                }
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragStart = { showPreview.value = true },
+                        onDragEnd = { isHolding.value = false; showPreview.value = false },
+                        onDragCancel = { isHolding.value = false; showPreview.value = false },
+                        onDrag = { _, _ -> })
                 })
-            }
-            .pointerInput(Unit) {
-                detectDragGestures(
-                    onDragStart = { showPreview.value = true },
-                    onDragEnd = { isHolding.value = false; showPreview.value = false },
-                    onDragCancel = { isHolding.value = false; showPreview.value = false },
-                    onDrag = { _, _ -> })
-            }) {
+            ) {
             KeyFaceContent(
                 tamga = tamga,
                 icon = icon,
@@ -230,6 +373,10 @@ fun KeyButton(
                 scale = scale
             )
         }
+    }
+
+    picker.value?.let { st ->
+        AlternatesPickerPopup(st, textColor = KeyboardStyle.getColor(2), fill = KeyboardStyle.getColor(1), highlight = KeyboardStyle.getColor(4), keyHeight = keyHeight)
     }
 
     if (showPreview.value && previewOnTap) {
@@ -386,5 +533,102 @@ private fun ThickText(text: String, color: Color, style: androidx.compose.ui.tex
             text = text, color = color,
             style = style.copy(drawStyle = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.5f))
         )
+    }
+}
+
+
+/** The geometry of a hold popup, worked out once when it opens (the old keyboard's AlternatesPicker rules). */
+internal class PickerGeometry(val cell: Float, val direction: Int, val perRow: Int, val rows: Int, val pad: Float, val keyH: Float, val anchor: androidx.compose.ui.geometry.Rect) {
+    val width: Float get() = cell * perRow + 2 * pad
+    val height: Float get() = keyH * rows + 2 * pad
+    val left: Float get() = anchor.center.x.let { mid -> if (direction > 0) mid - cell / 2f - pad else mid + cell / 2f + pad - width }
+    val top: Float get() = anchor.top - keyH * rows - 4 * pad
+}
+
+internal fun pickerGeometry(anchor: androidx.compose.ui.geometry.Rect, screenWidth: Float, count: Int, density: Float): PickerGeometry {
+    val maxCell = 40 * density
+    val minCell = 26 * density
+    val margin = 4 * density
+    val midX = anchor.center.x
+    val rightRoom = screenWidth - midX - margin
+    val leftRoom = midX - margin
+    val direction = if (rightRoom >= leftRoom) 1 else -1
+    val steps = maxOf(count - 0.5f, 1f)
+    val room = maxOf(rightRoom, leftRoom)
+    val cell = (room / steps).coerceIn(minCell, maxCell)
+    val perRow = minOf(count, maxOf((room / cell + 0.51f).toInt(), 1))
+    val rows = (count + perRow - 1) / perRow
+    return PickerGeometry(cell, direction, perRow, rows, 4 * density, anchor.height, anchor)
+}
+
+internal data class PickerState(val g: PickerGeometry, val items: List<String>, val hints: List<String>, val selected: Int, val origin: Offset) {
+    /** The cell under the finger (window pixels): sideways from where the hold began, up for the rows above. */
+    fun moveTo(p: Offset): Int {
+        val column = ((p.x - origin.x) * g.direction / g.cell).roundToInt().coerceIn(0, g.perRow - 1)
+        val row = ((origin.y - p.y) / g.keyH).roundToInt().coerceIn(0, g.rows - 1)
+        return (row * g.perRow + column).coerceAtMost(items.lastIndex)
+    }
+}
+
+@Composable
+private fun AlternatesPickerPopup(st: PickerState, textColor: Color, fill: Color, highlight: Color, keyHeight: Dp) {
+    val density = LocalDensity.current
+    val g = st.g
+    androidx.compose.ui.window.Popup(
+        popupPositionProvider = object : androidx.compose.ui.window.PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: androidx.compose.ui.unit.IntRect, windowSize: androidx.compose.ui.unit.IntSize,
+                layoutDirection: androidx.compose.ui.unit.LayoutDirection, popupContentSize: androidx.compose.ui.unit.IntSize
+            ) = androidx.compose.ui.unit.IntOffset(g.left.roundToInt(), g.top.roundToInt())
+        },
+        properties = androidx.compose.ui.window.PopupProperties(focusable = false, clippingEnabled = false)
+    ) {
+        Box(
+            Modifier
+                .width(with(density) { g.width.toDp() })
+                .height(with(density) { g.height.toDp() })
+                .shadow(6.dp, RoundedCornerShape(12.dp))
+                .background(fill, RoundedCornerShape(12.dp))
+                .border(1.dp, textColor.copy(alpha = 0.33f), RoundedCornerShape(12.dp))
+                .padding(with(density) { g.pad.toDp() })
+        ) {
+            // Row 0 sits closest to the key; further rows stack above it.
+            androidx.compose.foundation.layout.Column {
+                for (r in g.rows - 1 downTo 0) {
+                    val indices = (r * g.perRow until minOf((r + 1) * g.perRow, st.items.size)).toList()
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.width(with(density) { (g.cell * g.perRow).toDp() }),
+                        horizontalArrangement = if (g.direction > 0) Arrangement.Start else Arrangement.End
+                    ) {
+                        (if (g.direction > 0) indices else indices.reversed()).forEach { i ->
+                            Box(
+                                Modifier
+                                    .width(with(density) { g.cell.toDp() })
+                                    .height(keyHeight)
+                                    .background(if (i == st.selected) highlight else Color.Transparent, RoundedCornerShape(8.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                KeyFaceContent(
+                                    tamga = st.items[i], icon = null, textColor = textColor, bg = Color.Transparent, corner = 0.dp,
+                                    showTranscription = false, hintTop = null, hintBottom = null, isSystem = false, scale = 1f
+                                )
+                                val hint = st.hints.getOrNull(i).orEmpty()
+                                if (hint.isNotEmpty()) Text(hint, color = textColor, fontSize = 9.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+/** Returns once the finger is up, taken over by another gesture, or slid off the key. */
+private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.waitForEnd(id: androidx.compose.ui.input.pointer.PointerId, bounds: androidx.compose.ui.unit.IntSize) {
+    while (true) {
+        val c = awaitPointerEvent().changes.firstOrNull { it.id == id } ?: return
+        if (c.isConsumed || !c.pressed) return
+        if (c.position.x < 0f || c.position.y < 0f || c.position.x > bounds.width || c.position.y > bounds.height) return
     }
 }
