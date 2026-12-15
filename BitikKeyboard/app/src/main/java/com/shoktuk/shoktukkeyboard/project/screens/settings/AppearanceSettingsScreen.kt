@@ -96,6 +96,8 @@ import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.setSuggestionsEn
 import com.shoktuk.shoktukkeyboard.project.data.WritingSystem
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.textTranscription
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.vibrations
+import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.sounds
+import com.shoktuk.shoktukkeyboard.project.data.Sounds
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.wordSeparator
 import com.shoktuk.shoktukkeyboard.project.data.TextTranscription
 import com.shoktuk.shoktukkeyboard.project.data.Vibrations
@@ -114,6 +116,7 @@ fun AppearanceSettingsScreen() {
     var bitikFont by remember { mutableStateOf(context.bitikFont) }
     var bitikFontPreviewExpanded by remember { mutableStateOf(false) }
     var vibrations by remember { mutableStateOf(context.vibrations) }
+    var sounds by remember { mutableStateOf(context.sounds) }
 
     Column(
         Modifier
@@ -189,6 +192,14 @@ fun AppearanceSettingsScreen() {
                     label = Loc_Settings.vibration.localizedTitle(LocalContext.current), selected = vibrations, optionOn = Vibrations.On, optionOff = Vibrations.Off, onSelect = {
                         context.vibrations = if (it == Vibrations.On) Vibrations.On else Vibrations.Off
                         vibrations = context.vibrations
+                    }, modifier = Modifier.fillMaxWidth()
+                )
+
+                // Sound and vibration are separate settings, as on iOS.
+                EnumSwitchSetting(
+                    label = Loc_Settings.clickSound.localizedTitle(LocalContext.current), selected = sounds, optionOn = Sounds.On, optionOff = Sounds.Off, onSelect = {
+                        context.sounds = if (it == Sounds.On) Sounds.On else Sounds.Off
+                        sounds = context.sounds
                     }, modifier = Modifier.fillMaxWidth()
                 )
             }

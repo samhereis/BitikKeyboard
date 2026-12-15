@@ -32,6 +32,7 @@ enum class Loc_Settings(
     experience("hand.tap"),
     coloring("paintpalette"),
     vibration("paintpalette"),
+    clickSound("paintpalette"),
     bitikFont("textformat"),
 
     letters("e.circle"),
