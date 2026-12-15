@@ -555,11 +555,12 @@ private fun ThickText(text: String, color: Color, style: androidx.compose.ui.tex
 
 
 /** The geometry of a hold popup, worked out once when it opens (the old keyboard's AlternatesPicker rules). */
-internal class PickerGeometry(val cell: Float, val direction: Int, val perRow: Int, val rows: Int, val pad: Float, val keyH: Float, val anchor: androidx.compose.ui.geometry.Rect) {
+internal class PickerGeometry(val cell: Float, val direction: Int, val perRow: Int, val rows: Int, val pad: Float, val keyH: Float, val anchor: androidx.compose.ui.geometry.Rect, val cellGap: Float = 0f) {
     val width: Float get() = cell * perRow + 2 * pad
     val height: Float get() = keyH * rows + 2 * pad
     val left: Float get() = anchor.center.x.let { mid -> if (direction > 0) mid - cell / 2f - pad else mid + cell / 2f + pad - width }
-    val top: Float get() = anchor.top - keyH * rows - 4 * pad
+    /** The old picker's rows are as tall as a key's whole cell (the key and the gap around it); it hangs from the top of that cell. */
+    val top: Float get() = anchor.top - cellGap - keyH * rows - 4 * pad
 }
 
 internal fun pickerGeometry(anchor: androidx.compose.ui.geometry.Rect, screenWidth: Float, count: Int, density: Float): PickerGeometry {
@@ -575,7 +576,8 @@ internal fun pickerGeometry(anchor: androidx.compose.ui.geometry.Rect, screenWid
     val cell = (room / steps).coerceIn(minCell, maxCell)
     val perRow = minOf(count, maxOf((room / cell + 0.51f).toInt(), 1))
     val rows = (count + perRow - 1) / perRow
-    return PickerGeometry(cell, direction, perRow, rows, 4 * density, anchor.height, anchor)
+    val gap = KeyboardStyle.keyTopPadding.value * density
+    return PickerGeometry(cell, direction, perRow, rows, 4 * density, anchor.height + 2 * gap, anchor, gap)
 }
 
 internal data class PickerState(val g: PickerGeometry, val items: List<String>, val hints: List<String>, val selected: Int, val origin: Offset) {
@@ -621,7 +623,7 @@ private fun AlternatesPickerPopup(st: PickerState, textColor: Color, fill: Color
                             Box(
                                 Modifier
                                     .width(with(density) { g.cell.toDp() })
-                                    .height(keyHeight)
+                                    .height(with(density) { g.keyH.toDp() })
                                     .background(if (i == st.selected) highlight else Color.Transparent, RoundedCornerShape(8.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -630,7 +632,7 @@ private fun AlternatesPickerPopup(st: PickerState, textColor: Color, fill: Color
                                     showTranscription = false, hintTop = null, hintBottom = null, isSystem = false, scale = 1f
                                 )
                                 val hint = st.hints.getOrNull(i).orEmpty()
-                                if (hint.isNotEmpty()) Text(hint, color = textColor, fontSize = 9.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp))
+                                if (hint.isNotEmpty()) Text(hint, color = textColor, fontSize = 9.sp, maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp))
                             }
                         }
                     }
