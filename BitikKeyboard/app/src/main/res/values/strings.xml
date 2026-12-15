@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">Shoktuk Bitik</string>
     <string name="keyboard_label_compose" translatable="false">Shoktuk Bitik (Compose)</string>
+    <string name="keyboard_label_legacy" translatable="false">Shoktuk Bitik (Legacy)</string>
     <item name="symbols_key" type="id"/>
 
     <string name="ime_name">Shoktuk Bitik</string>

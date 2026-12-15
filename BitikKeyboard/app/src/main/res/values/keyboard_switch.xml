@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Which keyboard the app ships. The Compose keyboard is the one in use; the old View keyboard stays in the code for a quick
+        way back: to roll back, flip these two values (and nothing else). Only the one that is "true" is a keyboard on the phone.
+    -->
+    <bool name="use_compose_keyboard">true</bool>
+    <bool name="use_legacy_keyboard">false</bool>
+</resources>

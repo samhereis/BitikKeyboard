@@ -28,8 +28,11 @@
             </intent-filter>
         </activity>
 
+        <!-- The old View keyboard: kept for a quick way back, switched off in res/values/keyboard_switch.xml. -->
         <service
             android:name=".keyboard.MyKeyboardService"
+            android:label="@string/keyboard_label_legacy"
+            android:enabled="@bool/use_legacy_keyboard"
             android:exported="true"
             android:permission="android.permission.BIND_INPUT_METHOD"
             android:theme="@style/Theme.ShoktuKeyboard">
@@ -41,10 +44,11 @@
                 android:resource="@xml/method" />
         </service>
 
-        <!-- The Compose keyboard, installed next to the old one so the two can be compared on the same build. -->
+        <!-- The keyboard: the Compose one (res/values/keyboard_switch.xml picks between it and the old View keyboard). -->
         <service
             android:name=".keyboard.KeyboardViewControllerBase"
-            android:label="@string/keyboard_label_compose"
+            android:label="@string/app_name"
+            android:enabled="@bool/use_compose_keyboard"
             android:exported="true"
             android:permission="android.permission.BIND_INPUT_METHOD"
             android:theme="@style/Theme.ShoktuKeyboard">
