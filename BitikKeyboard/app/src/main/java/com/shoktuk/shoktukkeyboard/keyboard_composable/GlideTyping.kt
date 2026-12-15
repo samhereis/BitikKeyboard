@@ -42,6 +42,9 @@ object GlideKeys {
     /** The settings gear in the top bar (window pixels), for the debug store tool's ring; null when the bar does not show it. */
     @Volatile var gear: PointF? = null
 
+    /** True while a key's hold popup is open: the finger is picking from it, so it is never a glide. */
+    @Volatile var popupOpen = false
+
     /** Letter -> centre. */
     fun byText(): Map<String, PointF> = centres.values.associate { it.first to it.second }
 }
@@ -90,7 +93,7 @@ fun Modifier.glideTyping(enabled: Boolean): Modifier {
                         break
                     }
                     trace.add(p)
-                    if (!glide && hypot(p.x - start.x, p.y - start.y) > minimum) { glide = true; gliding = true }
+                    if (!glide && !GlideKeys.popupOpen && hypot(p.x - start.x, p.y - start.y) > minimum) { glide = true; gliding = true }
                     if (glide) { change.consume(); tick++ }
                 }
                 gliding = false

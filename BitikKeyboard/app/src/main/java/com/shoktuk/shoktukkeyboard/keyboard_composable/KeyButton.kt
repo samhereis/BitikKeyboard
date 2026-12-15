@@ -282,6 +282,7 @@ fun KeyButton(
                         val g = pickerGeometry(anchor, pickerView.resources.displayMetrics.widthPixels.toFloat(), altList.size, density.density)
                         val origin = Offset(anchor.left + last.x, anchor.top + last.y)
                         picker.value = PickerState(g, altList, altHints, if (opensOnTouch) -1 else 0, origin)
+                        GlideKeys.popupOpen = true
                         showPreview.value = false
                         isHolding.value = false
                         if (!opensOnTouch) Haptics.longPress(pickerView)
@@ -327,6 +328,7 @@ fun KeyButton(
                         }
                     }
                     picker.value = null
+                    GlideKeys.popupOpen = false
                     showPreview.value = false
                 }
             } else Modifier
