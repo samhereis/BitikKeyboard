@@ -139,11 +139,11 @@ fun KeyButton(
     ) { key?.let { if (isShiftEnabled.value) it.upperCaseHoldHint else it.lowerCaseHoldHint } ?: "" }
     // The hold popup of the old keyboard: every alternate of the key except its own letter, with their hints.
     val altList: List<String> = remember(key, isShiftEnabled.value, tamga) {
-        if (key == null || isSystem) emptyList()
+        if (key == null) emptyList()
         else (if (isShiftEnabled.value) key.upperCaseAlternates else key.lowerCaseAlternates).filter { it != tamga }
     }
     val altHints: List<String> = remember(key, isShiftEnabled.value, tamga) {
-        if (key == null || isSystem) emptyList()
+        if (key == null) emptyList()
         else {
             val all = if (isShiftEnabled.value) key.upperCaseAlternates else key.lowerCaseAlternates
             val hints = if (isShiftEnabled.value) key.upperCaseAlternateHints else key.lowerCaseAlternateHints

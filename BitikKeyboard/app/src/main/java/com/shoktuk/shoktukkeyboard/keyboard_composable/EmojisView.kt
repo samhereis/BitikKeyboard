@@ -66,6 +66,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.offset
 import androidx.core.graphics.toColorInt
+import Haptics
 import com.shoktuk.shoktukkeyboard.emoji.EmojiSkinTones
 import com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme
 import kotlinx.coroutines.withTimeoutOrNull
@@ -121,6 +122,7 @@ fun EmojisView(
 ) {
     val ctx = LocalContext.current
     val keyFeedback = rememberKeyFeedback()
+    val view0 = androidx.compose.ui.platform.LocalView.current
     var selectedType by rememberSaveable { mutableIntStateOf(tabOrder.firstOrNull() ?: 0) }
     var recents by remember { mutableStateOf(RecentsStore.load(ctx)) }
     val rowState = rememberLazyListState()
@@ -220,7 +222,8 @@ fun EmojisView(
                     addRecent(shown)
                 },
                 onOpenStrip = { variants, anchorLeft, anchorTop, anchorWidth ->
-                    keyFeedback()
+                    // The old tone picker opens with the long-press tap (and its sound), not a key tap.
+                    Haptics.longPress(view0)
                     val cellPx = max(anchorWidth, with(density) { 44.dp.toPx() })
                     val pad = with(density) { 6.dp.toPx() }
                     val w = pad * 2 + min(variants.size, 6) * cellPx
@@ -241,7 +244,7 @@ fun EmojisView(
         // ABC and delete slide away while the picker is dragged, so it can use the whole width (the old keyboard's behaviour); each category change ticks.
         var scrubbing by remember { mutableStateOf(false) }
         val hostView = androidx.compose.ui.platform.LocalView.current
-        LaunchedEffect(leadingType) { if (scrubbing) hostView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP) }
+        LaunchedEffect(leadingType) { if (scrubbing) Haptics.perform(hostView, android.view.HapticFeedbackConstants.KEYBOARD_TAP) }
         Row(
             modifier = Modifier
                 .height(keyboardRowH / 2)
@@ -408,6 +411,7 @@ private fun EmojiGrid(
             val shown = EmojiSkinTones.preferred(ctx, e, tones)
             var cellPos by remember { mutableStateOf(Offset.Zero) }
             var cellW by remember { mutableStateOf(0f) }
+            val pickerView = androidx.compose.ui.platform.LocalView.current
             Box(
                 contentAlignment = Alignment.Center, modifier = Modifier
                     .size(cellSide)
@@ -436,7 +440,9 @@ private fun EmojiGrid(
                                     st.indexAt(at).takeIf { it >= 0 }?.let { onStripPick(EmojiSkinTones.base(e), variants[it]) }
                                     break
                                 }
-                                st.highlighted = st.indexAt(at)
+                                val idx = st.indexAt(at)
+                                if (idx != st.highlighted && idx >= 0) Haptics.perform(pickerView, android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                                st.highlighted = idx
                             }
                             onStripClose()
                         }

@@ -151,7 +151,10 @@ fun BottomRowView(
                 isSystem = true,
                 backgroundColorIndex = 1,
                 isShiftEnabled = isShiftEnabled,
-                onKeyPress = { onKeyPress("sys$ws") }
+                onKeyPress = { onKeyPress("sys$ws") },
+                // As in the old keyboard: a hold types a colon, a sideways drag moves the cursor.
+                onLongPress = { onKeyPress("sys:") },
+                onCursorDrag = { delta -> onAdjustCursor(delta) }
             )
         }
 
@@ -162,6 +165,8 @@ fun BottomRowView(
         val dotKey = KeyboardKey(
             name = "dot", lowercase = dotChar, lowerCaseRomanization = comma, lowerCaseRomanization2 = "?!", lowerCaseHold = otherDot,
             uppercase = dotChar, upperCaseRomanization = comma, upperCaseRomanization2 = "?!", upperCaseHold = otherDot,
+            // Holding the dot opens a popup of the other text symbols, as in the old keyboard.
+            lowerCaseAlternates = listOf(comma, otherDot, "!", "?", ";", "'"), upperCaseAlternates = listOf(comma, otherDot, "!", "?", ";", "'")
         )
         KeyButton(
             key = dotKey,
@@ -170,7 +175,7 @@ fun BottomRowView(
             backgroundColorIndex = 1,
             isShiftEnabled = isShiftEnabled,
             onKeyPress = { onKeyPress("sys$dotChar ") },
-            onLongPress = { onKeyPress("sys$comma ") }
+            onAlternate = { onKeyPress(if (it == "'") "sys$it" else "sys$it ") }
         )
 
         Spacer(Modifier.width(1.7.dp))
@@ -189,8 +194,7 @@ fun BottomRowView(
             backgroundColorIndex = 6,
             circular = true,
             isShiftEnabled = isShiftEnabled,
-            repeatOnHold = keyboardMode == KeyboardState.SavedStrings,
-            whilePressing = { if (keyboardMode == KeyboardState.SavedStrings) onKeyPress("delete") else lastButton_WhileHolding("\n") },
+            whilePressing = { lastButton_WhileHolding("\n") },
             onCursorDrag = if (keyboardMode == KeyboardState.SavedStrings) null else { delta -> onAdjustCursor(delta) },
             onKeyPress = {
                 if (keyboardMode == KeyboardState.SavedStrings) {
