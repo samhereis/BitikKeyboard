@@ -2,6 +2,7 @@ package com.shoktuk.shoktukkeyboard.keyboard
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -106,9 +107,9 @@ fun StandardKeyboardView(
 
             else -> {
                 if (writingSystem == WritingSystem.Bitik) {
-                    TopRowView(onKeyPress = onKeyPress, onAlphabetChange = onAlphabetChange, onModeChange = ::goTo)
+                    Box(Modifier.alpha(if (CursorDrag.active) 0f else 1f)) { TopRowView(onKeyPress = onKeyPress, onAlphabetChange = onAlphabetChange, onModeChange = ::goTo) }
                 } else {
-                    TopRowView_Alphabet(onAlphabetChange = onAlphabetChange, onModeChange = ::goTo)
+                    Box(Modifier.alpha(if (CursorDrag.active) 0f else 1f)) { TopRowView_Alphabet(onAlphabetChange = onAlphabetChange, onModeChange = ::goTo) }
                 }
 
                 key(KeyboardViewControllerBase.reloadGenerationState.value) {

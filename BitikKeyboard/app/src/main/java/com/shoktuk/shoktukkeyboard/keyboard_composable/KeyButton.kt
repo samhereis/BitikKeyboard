@@ -236,6 +236,7 @@ fun KeyButton(
                             cursorMode = true
                             downX = c.position.x  // steps count from where the drag began
                             Haptics.longPress(pickerView)
+                            CursorDrag.active = true
                         } else if (cursorMode) {
                             val n = ((c.position.x - downX) / step).toInt()
                             if (n != lastStep) { onCursorDrag(n - lastStep); lastStep = n }
@@ -249,6 +250,7 @@ fun KeyButton(
                             break
                         }
                     }
+                    CursorDrag.active = false
                     showPreview.value = false
                 }
             } else if (repeatOnHold) Modifier.pointerInput(Unit) {
@@ -361,6 +363,7 @@ fun KeyButton(
                 })
             ) {
             KeyFaceContent(
+                dragSource = onCursorDrag != null,
                 tamga = tamga,
                 icon = icon,
                 textColor = effTextColor,
@@ -467,6 +470,7 @@ private fun KeyFaceContent(
     hintBottom: String?,
     isSystem: Boolean,
     scale: Float,
+    dragSource: Boolean = false,
 ) {
     val shape = if (circular) CircleShape else RoundedCornerShape(corner)
     // The old keyboard draws capitals of Latin / Cyrillic a tenth smaller (they look bigger at the same size).
@@ -490,6 +494,7 @@ private fun KeyFaceContent(
                 )
             )
     ) {
+        Box(Modifier.fillMaxSize().alpha(if (CursorDrag.active) 0f else 1f)) {
         if (icon != null) {
             Box(
                 Modifier
@@ -517,6 +522,16 @@ private fun KeyFaceContent(
                 hintBottom, textColor ?: Color.Unspecified, androidx.compose.ui.text.TextStyle(
                     fontSize = KeyboardStyle.hintFontSize(scale) * (1f / capShrink), fontWeight = FontWeight.Bold, platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
                 ), modifier = Modifier.align(if (trailing) Alignment.BottomEnd else Alignment.BottomCenter).padding(bottom = 2.dp, end = if (trailing) 6.dp else 0.dp)
+            )
+        }
+        }
+        if (dragSource) {
+            val tint = textColor ?: Color.White
+            Box(Modifier.fillMaxSize().alpha(if (CursorDrag.active) 0.16f else 0f).background(tint))
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(com.shoktuk.shoktukkeyboard.R.drawable.ic_drag_all),
+                contentDescription = null, colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tint),
+                modifier = Modifier.size(26.dp).align(Alignment.Center).alpha(if (CursorDrag.active) 1f else 0f)
             )
         }
     }

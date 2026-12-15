@@ -267,11 +267,14 @@ private fun SpaceButton(
                     try {
                         // Holding first (where there is a picker) lets the drag choose a keyboard; a plain drag moves the cursor.
                         val moved = withTimeoutOrNull(holdMillis) {
+                            // Waits for the finger to leave the slop circle (a drag) or to lift (a tap); a hold times out.
                             var out = false
-                            drag(down.id) { change ->
-                                accumulated += (change.position - change.previousPosition).x
-                                if (kotlin.math.abs(accumulated) > slop) { out = true; change.consume(); return@drag }
-                                change.consume()
+                            while (!out) {
+                                val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                if (!c.pressed) break
+                                accumulated += (c.position - c.previousPosition).x
+                                c.consume()
+                                if (kotlin.math.abs(accumulated) > slop) out = true
                             }
                             out
                         }
@@ -290,6 +293,7 @@ private fun SpaceButton(
                             }
                         } else if (moved == null || moved == true) {
                             didDrag = true
+                            CursorDrag.active = true
                             accumulated = 0f
                             drag(down.id) { change ->
                                 accumulated += (change.position - change.previousPosition).x
@@ -305,6 +309,7 @@ private fun SpaceButton(
                     } catch (_: Exception) {}
 
                     isPressed = false
+                    CursorDrag.active = false
                     if (picking) picker.close(up = true)
                     else if (!didDrag && accumulated.let { kotlin.math.abs(it) <= slop }) onSpace()
                 }
@@ -320,8 +325,15 @@ private fun SpaceButton(
                 .background(bg)
         ) {
             val muted = KeyboardStyle.getColor(2).copy(alpha = 0.43f)
+            val dragging = CursorDrag.active
+            Box(Modifier.fillMaxSize().alpha(if (dragging) 0.16f else 0f).background(KeyboardStyle.getColor(2)))
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(com.shoktuk.shoktukkeyboard.R.drawable.ic_drag_all),
+                contentDescription = null, colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(KeyboardStyle.getColor(2)),
+                modifier = Modifier.size(26.dp).align(Alignment.Center).alpha(if (dragging) 1f else 0f)
+            )
             Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp),
+                modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp).alpha(if (dragging) 0f else 1f),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("◂", color = muted, fontSize = 24.sp, modifier = Modifier.alpha(if (showArrows) 1f else 0f))
