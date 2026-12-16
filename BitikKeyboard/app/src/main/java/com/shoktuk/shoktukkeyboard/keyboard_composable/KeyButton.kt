@@ -38,6 +38,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
@@ -108,7 +110,11 @@ fun KeyButton(
     repeatOnHold: Boolean = false,
     onPressEnd: () -> Unit = {},
     /** The enter key: a sideways drag (past 12 dp) moves the cursor, one step per 10 dp; a plain tap or hold still types. */
-    onCursorDrag: ((Int) -> Unit)? = null
+    onCursorDrag: ((Int) -> Unit)? = null,
+    /** The old keyboard sizes some system labels (the switcher, the comma) from the row height; null = the usual size of the key. */
+    textSizeOverride: androidx.compose.ui.unit.TextUnit? = null,
+    /** The same, but for the emoji in the label only (the switcher: its circled number keeps the usual size). */
+    emojiSizeOverride: androidx.compose.ui.unit.TextUnit? = null
 ) {
     val coloringOn = KeyboardViewControllerBase.context.coloring == Coloring.On || isSystem
     val bgIndex = if (!coloringOn) 1 else (backgroundColorIndex ?: 1)
@@ -363,6 +369,8 @@ fun KeyButton(
                 })
             ) {
             KeyFaceContent(
+                textSizeOverride = textSizeOverride,
+                emojiSizeOverride = emojiSizeOverride,
                 dragSource = onCursorDrag != null,
                 tamga = tamga,
                 icon = icon,
@@ -471,6 +479,8 @@ private fun KeyFaceContent(
     isSystem: Boolean,
     scale: Float,
     dragSource: Boolean = false,
+    textSizeOverride: androidx.compose.ui.unit.TextUnit? = null,
+    emojiSizeOverride: androidx.compose.ui.unit.TextUnit? = null,
 ) {
     val shape = if (circular) CircleShape else RoundedCornerShape(corner)
     // The old keyboard draws capitals of Latin / Cyrillic a tenth smaller (they look bigger at the same size).
@@ -506,8 +516,20 @@ private fun KeyFaceContent(
             val appCtx = androidx.compose.ui.platform.LocalContext.current
             val oldStyle = if (isSystem && tamga != "," && tamga != "⹁") com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.getSystemButtonStyle(appCtx)
             else com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.getLetterButtonStyle_Normal(appCtx, showTranscription)
-            val mainStyle = KeyboardStyle.buttonFontStyle().copy(fontSize = KeyboardStyle.nonScaledSp(oldStyle.textSizeSp / capShrink))
-            ThickText(tamga.markDisplay(), textColor ?: Color.Unspecified, mainStyle, Modifier.align(Alignment.Center), stroke = true)
+            val mainStyle = KeyboardStyle.buttonFontStyle().copy(fontSize = textSizeOverride ?: KeyboardStyle.nonScaledSp(oldStyle.textSizeSp / capShrink))
+            if (emojiSizeOverride != null) {
+                val shown = tamga.markDisplay()
+                val annotated = androidx.compose.ui.text.buildAnnotatedString {
+                    var i = 0
+                    while (i < shown.length) {
+                        val cp = shown.codePointAt(i); val n = Character.charCount(cp)
+                        if (cp >= 0x1F000) withStyle(androidx.compose.ui.text.SpanStyle(fontSize = emojiSizeOverride)) { append(shown.substring(i, i + n)) } else append(shown.substring(i, i + n))
+                        i += n
+                    }
+                }
+                ThickText(annotated, textColor ?: Color.Unspecified, mainStyle, Modifier.align(Alignment.Center), stroke = true, noWrap = true)
+            } else
+            ThickText(AnnotatedString(tamga.markDisplay()), textColor ?: Color.Unspecified, mainStyle, Modifier.align(Alignment.Center), stroke = true, noWrap = textSizeOverride != null)
         }
 
         if (showTranscription && !hintTop.isNullOrEmpty() && hintTop != tamga) {
@@ -543,11 +565,15 @@ private fun KeyFaceContent(
  * of the fill (the hints are bold instead).
  */
 @Composable
-private fun ThickText(text: String, color: Color, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier, stroke: Boolean = false) {
+private fun ThickText(text: String, color: Color, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier, stroke: Boolean = false) =
+    ThickText(AnnotatedString(text), color, style, modifier, stroke)
+
+@Composable
+private fun ThickText(text: AnnotatedString, color: Color, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier, stroke: Boolean = false, noWrap: Boolean = false) {
     Box(modifier) {
-        Text(text = text, color = color, style = style)
+        Text(text = text, color = color, style = style, softWrap = !noWrap, maxLines = if (noWrap) 1 else Int.MAX_VALUE)
         if (stroke) Text(
-            text = text, color = color,
+            text = text, color = color, softWrap = !noWrap, maxLines = if (noWrap) 1 else Int.MAX_VALUE,
             style = style.copy(drawStyle = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.5f))
         )
     }

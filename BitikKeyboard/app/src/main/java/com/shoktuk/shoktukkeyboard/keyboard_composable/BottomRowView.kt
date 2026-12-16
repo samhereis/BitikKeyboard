@@ -68,6 +68,10 @@ fun BottomRowView(
     val extraGap = 2.dp      // the old gaps between the keys are ~2dp wider than the Compose key padding alone gives
     val enterWidth = (56.17f - bitikTrim * 0.82f).dp
     val ctx = LocalContext.current
+    // The old keyboard draws the switcher's and the comma's text a good quarter larger than a system key's usual text (measured: 1.29x).
+    val rowLabelSize = with(androidx.compose.ui.platform.LocalDensity.current) {
+        (com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.getSystemButtonStyle(ctx).textSizeSp * 1.29f).dp.toSp()
+    }
 
     val keyboardMode = KeyboardViewControllerBase.keyboardModeState.value
     val writingSystem = KeyboardViewControllerBase.writingSystemState.value
@@ -85,6 +89,7 @@ fun BottomRowView(
     Row(Modifier.padding(start = 1.dp, end = 1.33.dp)) {
         KeyButton(
             title = if (isSymbolsEnabled.value) switcherTitle else switcherTitle_Alt,
+            emojiSizeOverride = rowLabelSize,
             isSystem = true,
             width = switchWidth,
             backgroundColorIndex = 6,
@@ -98,6 +103,7 @@ fun BottomRowView(
         // Comma on the left of the space, dot on the right (every alphabet); hold for the other comma.
         KeyButton(
             title = comma,
+            textSizeOverride = rowLabelSize,
             isSystem = true,
             width = punctWidth,
             backgroundColorIndex = 1,
