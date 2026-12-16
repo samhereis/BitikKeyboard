@@ -63,10 +63,10 @@ fun BottomRowView(
     val gap = screenDp * 0.0095f
     // Bitik's bottom row has the word separator key too: the old keyboard makes its outer keys 23px (~7.7dp) narrower there.
     val bitikTrim = if (KeyboardViewControllerBase.writingSystemState.value == WritingSystem.Bitik) 7.67f else 0f
-    val switchWidth = (unit * 1.49f - gap - bitikTrim).dp
-    val punctWidth = 44.9.dp   // as wide as the other system keys (the old keyboard: 105 px at 0.78 of 135 px), like iOS
+    val switchWidth = (56.17f - bitikTrim * 0.87f).dp   // measured against the old keyboard (visible pill 151 px, Bitik 131 px at 3x)
+    val punctWidth = 46.67.dp   // as wide as the other system keys (the old keyboard: 105 px at 0.78 of 135 px), like iOS
     val extraGap = 2.dp      // the old gaps between the keys are ~2dp wider than the Compose key padding alone gives
-    val enterWidth = (unit * 1.47f - gap + 1f - bitikTrim).dp
+    val enterWidth = (56.17f - bitikTrim * 0.82f).dp
     val ctx = LocalContext.current
 
     val keyboardMode = KeyboardViewControllerBase.keyboardModeState.value
@@ -81,7 +81,8 @@ fun BottomRowView(
     val commaAlt = if (isLeftSide) "," else "⹁"
     val tint = KeyboardStyle.getColor(2)
 
-    Row {
+    // The old row has ~18 px of margin on both sides at 3x.
+    Row(Modifier.padding(start = 1.dp, end = 1.33.dp)) {
         KeyButton(
             title = if (isSymbolsEnabled.value) switcherTitle else switcherTitle_Alt,
             isSystem = true,
@@ -123,7 +124,7 @@ fun BottomRowView(
             }
         )
 
-        Spacer(Modifier.width(extraGap + 1.3.dp))
+        Spacer(Modifier.width(extraGap))
         val canSwitchKeyboard = LayoutChoice.availableWritingSystems(ctx).size > 1
         SpaceButton(
             modifier = Modifier.weight(1f),
@@ -139,6 +140,7 @@ fun BottomRowView(
         )
 
         if (isBitik && KeyboardViewControllerBase.context.wordSeparator != WordSeparator.Off) {
+            Spacer(Modifier.width(2.dp))
             val ws = when (KeyboardViewControllerBase.context.wordSeparator) {
                 WordSeparator.NoSpace -> "⁚"
                 WordSeparator.SpaceBefore -> "⁚ "
@@ -158,7 +160,7 @@ fun BottomRowView(
             )
         }
 
-        Spacer(Modifier.width(extraGap + 1.3.dp))
+        Spacer(Modifier.width(extraGap))
         // The dot: hold it for the comma. Its hints show what it holds.
         val dotChar = if (isBitik) "·" else "."
         val otherDot = if (isBitik) "." else "·"
