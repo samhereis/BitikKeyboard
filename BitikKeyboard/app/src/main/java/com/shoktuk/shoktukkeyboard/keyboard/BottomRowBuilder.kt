@@ -131,7 +131,7 @@ object BottomRowBuilder {
     }
 
     /** The dot and comma keys are a little narrower than the other system keys (they were easy to hit by mistake); space takes the room. */
-    private const val PUNCTUATION_WIDTH = 1f
+    private const val PUNCTUATION_WIDTH = 0.78f
 
     /** The symbols and enter keys, as a share of a normal system key's width (space takes the room that frees up). */
     private const val SYSTEM_KEY_WIDTH = 0.8f
