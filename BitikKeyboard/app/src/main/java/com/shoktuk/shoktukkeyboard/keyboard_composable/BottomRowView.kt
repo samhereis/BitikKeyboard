@@ -64,7 +64,7 @@ fun BottomRowView(
     // Bitik's bottom row has the word separator key too: the old keyboard makes its outer keys 23px (~7.7dp) narrower there.
     val bitikTrim = if (KeyboardViewControllerBase.writingSystemState.value == WritingSystem.Bitik) 7.67f else 0f
     val switchWidth = (unit * 1.49f - gap - bitikTrim).dp
-    val punctWidth = 35.dp   // measured on the old keyboard: 105 px wide on a 3x screen
+    val punctWidth = 44.9.dp   // as wide as the other system keys (the old keyboard: 105 px at 0.78 of 135 px), like iOS
     val extraGap = 2.dp      // the old gaps between the keys are ~2dp wider than the Compose key padding alone gives
     val enterWidth = (unit * 1.47f - gap + 1f - bitikTrim).dp
     val ctx = LocalContext.current
