@@ -34,6 +34,7 @@ import com.shoktuk.shoktukkeyboard.project.data.NavBarPaddingSolution
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.ajVariant
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.angVariant
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.arabicStatus
+import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.mongolStatus
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.asVariant
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.bitikDialect
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.bottomOffset
@@ -311,10 +312,11 @@ open class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
     private fun updateAlphabetLabel() {
         val ctx = context
         alphabetLabelState.value = when {
-            ctx.latinStatus == Latin_Status.Off && ctx.kirilisaStatus == Kirilisa_Status.Off && ctx.arabicStatus == Arabic_Status.Off -> "😎"
+            ctx.latinStatus == Latin_Status.Off && ctx.kirilisaStatus == Kirilisa_Status.Off && ctx.arabicStatus == Arabic_Status.Off && ctx.mongolStatus == com.shoktuk.shoktukkeyboard.project.data.Mongol_Status.Off -> "😎"
             ctx.writingSystem == WritingSystem.Latin -> "А"
             ctx.writingSystem == WritingSystem.Kiril -> "ж"
             ctx.writingSystem == WritingSystem.Arab -> "س"
+            ctx.writingSystem == WritingSystem.Mongol -> "ᠮ"
             else -> "𐰌"
         }
     }
