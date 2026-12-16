@@ -52,6 +52,10 @@ class JSTranscriber(context: Context) {
         return safeCall("GetTranscription_Alternative", text)
     }
 
+    /** The old way, a new reading object (and its table of about a hundred entries) for every call: kept only so a debug check can compare it with the reused one. */
+    internal fun getTranscriptionFresh(text: String): String = safeCall("GetTranscription", text, fresh = true)
+    internal fun getTranscription_AlternativeFresh(text: String): String = safeCall("GetTranscription_Alternative", text, fresh = true)
+
     fun close() {
         try {
             jsCtx?.destroy()
@@ -60,7 +64,7 @@ class JSTranscriber(context: Context) {
         }
     }
 
-    private fun safeCall(functionName: String, input: String): String {
+    private fun safeCall(functionName: String, input: String, fresh: Boolean = false): String {
         val quoted = try {
             JSONObject.quote(input)
         } catch (e: Throwable) {
@@ -68,10 +72,12 @@ class JSTranscriber(context: Context) {
             "\"" + input.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r") + "\""
         }
 
+        val reader = if (fresh) "new CorrentText_Old()" else "(globalThis.__reader || (globalThis.__reader = new CorrentText_Old()))"
         val code = """
             (function(){
               try {
-                var t = new CorrentText_Old();
+                // The reading object holds a big table that takes milliseconds to build: made once, kept for the next call.
+                var t = $reader;
                 var result = t.$functionName($quoted);
                 if (result === undefined || result === null) return "";
                 return result;

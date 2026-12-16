@@ -50,7 +50,7 @@ object KeyPressHandler {
 
         // Smart punctuation (like Gboard): only a space the keyboard added itself is taken back before punctuation,
         // a space the user typed stays ("Hello !"); "5.12" keeps together; a letter after "7." brings the space back.
-        val before = TypingBench.measure("getTextBefore") { ic.getTextBeforeCursor(30, 0)?.toString() } ?: ""
+        val before = TypingBench.measure("getTextBefore") { host.textBefore(30) } ?: ""
         val first = toPasteAfter.firstOrNull()
         val isPunctuation = first != null && ".,!?⸮⹁·;:".indexOf(first) >= 0
         var afterDigit = false
@@ -116,7 +116,7 @@ object KeyPressHandler {
                 TypingBench.measure("commitText") { ic.commitText(out, 1) }
             }
 
-            TypedEvents.onTypedListener.invoke()
+            TypingBench.measure("typedEvents") { TypedEvents.onTypedListener.invoke() }
         }
 
         if (isPunctuation && (autoSpaced || (isSys && toPasteAfter.endsWith(" ")))) TypingRules.markAutoSpace(ic)

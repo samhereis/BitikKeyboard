@@ -207,6 +207,7 @@ object TypingBench {
                         val sent = sentLetters.toString().lowercase()
                         Log.i(TAG, "KEYS sent ${sent.length} letters, the field received ${got.length}: ${sent.length - got.length} lost (${"%.1f".format(100.0 * (sent.length - got.length) / maxOf(sent.length, 1))}%)")
                         Log.i(TAG, "COUNTS $counts")
+                        Log.i(TAG, "RAW ${after.drop(before.length).take(4000).replace("\n", "⏎")}")
                         Log.i(TAG, "SENT ${sent.take(3000)}")
                         Log.i(TAG, "GOT  ${got.take(3000)}")
                         Log.i(TAG, "run finished in ${SystemClock.uptimeMillis() - start} ms")

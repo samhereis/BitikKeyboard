@@ -5,6 +5,7 @@ import JSTranscriber_Alphabet
 import KeyboardViewLifecycleOwner
 import android.content.Context
 import android.inputmethodservice.InputMethodService
+import android.os.SystemClock
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.ExtractedTextRequest
@@ -66,6 +67,10 @@ import com.shoktuk.shoktukkeyboard.ui.theme.ShoktukKeyboardTheme
 
 open class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
     companion object {
+        private const val TEXT_CACHE_CHARS = 100
+        private const val TEXT_CACHE_MS = 600L
+        /** How long after one of its own key edits the keyboard treats the next "selection changed" report as that edit's echo. */
+        private const val ECHO_MS = 500L
         private lateinit var _context: KeyboardViewControllerBase
         var context: KeyboardViewControllerBase
             get() = _context
@@ -141,6 +146,25 @@ open class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
     // --- KeyboardHost: what the shared typing logic (keyboard/core) needs from this service ---
     override val ctx: Context get() = this
     override val inputConnection: InputConnection? get() = currentInputConnection
+
+    // Every read of the text before the cursor waits for the app that owns the field (a few ms, much more while that app is busy), and one key
+    // used to make five of them. One read, up to 100 characters, is kept and shared until the text changes (or [TEXT_CACHE_MS] pass).
+    private var beforeCache: String? = null
+    private var beforeCacheAt = 0L
+    private var ownEditAt = 0L
+
+    override fun textBefore(n: Int): String? {
+        val now = SystemClock.uptimeMillis()
+        val cached = beforeCache
+        if (cached != null && n <= TEXT_CACHE_CHARS && now - beforeCacheAt < TEXT_CACHE_MS) return cached.takeLast(n)
+        if (n > TEXT_CACHE_CHARS) return currentInputConnection?.getTextBeforeCursor(n, 0)?.toString()
+        val read = currentInputConnection?.getTextBeforeCursor(TEXT_CACHE_CHARS, 0)?.toString()
+        beforeCache = read
+        beforeCacheAt = now
+        return read?.takeLast(n)
+    }
+
+    private fun forgetTextBefore() { beforeCache = null }
     override val currentWritingSystem: WritingSystem get() = current_writingSystem
     override var isCaps: Boolean
         get() = isCapsState.value
@@ -222,7 +246,7 @@ open class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
                         currentInputConnection?.let { ic ->
                             handleKeyPress(key, ic, this@KeyboardViewControllerBase)
                         }
-                        updateTranscription()
+                        com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("updateTranscription") { updateTranscription() }
                     }, onAlphabetChange = { onAlphabetChange() }, onModeChange = { mode -> keyboardMode = mode })
                 }
             }
@@ -241,6 +265,8 @@ open class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
         refreshKeyHeight()
         imeActionState.value = com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.enterAction(info?.imeOptions ?: 0)
         TypingRules.fieldAllowsSuggestions = TypingRules.allowsSuggestions(info)
+        forgetTextBefore()
+        ownEditAt = 0L
         autoCaps.reset()
         autoCaps.refresh()
         updateTranscription()
@@ -250,8 +276,12 @@ open class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
         oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int
     ) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
-        updateTranscription()
-        autoCaps.refresh()
+        // The report that follows one of our own key edits changes nothing the key handler has not already worked out (it ran the auto-capital
+        // and the transcription right after the edit): skipped, it saves four more waits on the field's app per key. Any other change refreshes.
+        val echo = ownEditAt != 0L && SystemClock.uptimeMillis() - ownEditAt < ECHO_MS
+        if (echo) { ownEditAt = 0L; return }
+        forgetTextBefore()
+        com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("onUpdateSelection") { updateTranscription(); autoCaps.refresh() }
     }
 
     override fun onWindowHidden() {
@@ -401,14 +431,14 @@ open class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
         get() = jsTranscriber_Alphabet ?: JSTranscriber_Alphabet(this).also { jsTranscriber_Alphabet = it }
 
     private fun updateTranscription() {
-        suggestionTick.value++
+        com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("tick") { suggestionTick.value++ }
         updateTranscriptionInner()
     }
 
     private fun updateTranscriptionInner() {
         if (current_writingSystem != WritingSystem.Bitik) {
-            updateAlphabetTranscription()
-            transcriptionState.value = "" to ""
+            com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("alpha.total") { updateAlphabetTranscription() }
+            com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("alpha.bitikState") { transcriptionState.value = "" to "" }
             return
         }
 
@@ -425,7 +455,7 @@ open class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
 
         try {
             val extraSeparators = "·.,⸮⹁:;!?()[]{}\"'"
-            val rawText = ic.getTextBeforeCursor(100, 0)?.toString().orEmpty()
+            val rawText = textBefore(100).orEmpty()
             val regex = "[^\\p{L}${Regex.escape(extraSeparators)}]+".toRegex()
             var lastWord = rawText.split(regex).lastOrNull().orEmpty()
             lastWord = TranscriptionProccessor().processTranscription_bitik(lastWord, this)
@@ -465,17 +495,19 @@ open class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
         }
         try {
             val extraSeparators = "·.,⸮⹁:;!?()[]{}\"'"
-            val rawText = ic.getTextBeforeCursor(100, 0)?.toString().orEmpty()
-            val regex = "[^\\p{L}${Regex.escape(extraSeparators)}]+".toRegex()
-            val lastWord = rawText.split(regex).lastOrNull().orEmpty()
+            val rawText = com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("alpha.read") { textBefore(100).orEmpty() }
+            val lastWord = com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("alpha.regex") {
+                val regex = "[^\\p{L}${Regex.escape(extraSeparators)}]+".toRegex()
+                rawText.split(regex).lastOrNull().orEmpty()
+            }
             if (lastWord.isEmpty()) {
                 alphabetTranscriptionState.value = ""
                 return
             }
             val transcriber = jsTranscriber_Alphabet ?: JSTranscriber_Alphabet(this).also { jsTranscriber_Alphabet = it }
-            val transcribed = transcriber.getTranscription(lastWord).ifEmpty { lastWord }
-            val processed = TranscriptionProccessor().processTranscription_alphabet(transcribed, this)
-            alphabetTranscriptionState.value = processed
+            val transcribed = com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("alpha.js") { transcriber.getTranscription(lastWord).ifEmpty { lastWord } }
+            val processed = com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("alpha.process") { TranscriptionProccessor().processTranscription_alphabet(transcribed, this) }
+            com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("alpha.state") { alphabetTranscriptionState.value = processed }
             // The shared key handler (auto writing of Bitik) reads these.
             onKeyPressed.text_Original = rawText
             onKeyPressed.inputText_LastWord = lastWord
@@ -544,6 +576,7 @@ open class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
     }
 
     fun handleKeyPress(key: String, ic: InputConnection, service: InputMethodService) {
+        ownEditAt = SystemClock.uptimeMillis()
         run {
             when (key) {
                 "language" -> {
@@ -559,19 +592,21 @@ open class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
                     }
                 }
 
-                "delete" -> KeyPressHandler.performDelete(ic)
+                "delete" -> { KeyPressHandler.performDelete(ic); forgetTextBefore() }
 
                 "\n", "Return" -> {
                     val action = com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.enterAction(currentInputEditorInfo?.imeOptions ?: 0)
                     if (com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.isEditorAction(action)) ic.performEditorAction(action)
                     else ic.commitText("\n", 1)
+                    forgetTextBefore()
                 }
 
                 else -> {
                     // Everything that is text goes through the same handler as the old keyboard (smart punctuation, auto writing, learning).
                     // Compose keys mark a system key with a "sys" prefix; the shared handler takes the plain text plus a flag (what the old keyboard sends).
-                    KeyPressHandler.handle(this, ic, key.removePrefix("sys"), isSystemKey = key.startsWith("sys"))
-                    autoCaps.refresh()
+                    com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("handle") { KeyPressHandler.handle(this, ic, key.removePrefix("sys"), isSystemKey = key.startsWith("sys")) }
+                    forgetTextBefore()  // the text just changed: the next read (auto-capital, then the transcription) is fresh and then shared
+                    com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("autoCaps") { autoCaps.refresh() }
                 }
             }
         }

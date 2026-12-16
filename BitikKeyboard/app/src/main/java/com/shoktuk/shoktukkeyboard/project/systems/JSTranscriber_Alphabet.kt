@@ -61,7 +61,16 @@ class JSTranscriber_Alphabet(context: Context) {
         return call(input)
     }
 
-    private fun call(input: String): String {
+    /** The old way, a new reading object for every call: kept only so a debug check can compare it with the reused one. */
+    internal fun getTranscriptionFresh(text: String): String {
+        var input = text
+        if (appContext.latinZH == Latin_ZH.j && appContext.latinCH == Latin_CH.c) {
+            input = input.replace("c", "ç").replace("C", "Ç")
+        }
+        return call(input, fresh = true)
+    }
+
+    private fun call(input: String, fresh: Boolean = false): String {
         return try {
             val safeInput = input
                 .replace("\\", "\\\\")
@@ -70,10 +79,12 @@ class JSTranscriber_Alphabet(context: Context) {
                 .replace("\n", "\\n")
                 .replace("\r", "\\r")
 
+            val reader = if (fresh) "new Transcrptiber_Old()" else "(globalThis.__reader || (globalThis.__reader = new Transcrptiber_Old()))"
             val code = """
             (function(){
               try {
-                var t = new Transcrptiber_Old();
+                // The reading object holds a big table that takes milliseconds to build: made once, kept for the next call.
+                var t = $reader;
                 return t.GetTranscription("$safeInput");
               } catch (e) {
                 return "Error: " + e.message;

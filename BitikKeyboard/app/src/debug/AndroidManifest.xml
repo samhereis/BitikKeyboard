@@ -23,6 +23,14 @@
             android:name="com.shoktuk.shoktukkeyboard.store.DebugScriptActivity"
             android:exported="true"
             android:theme="@style/Theme.ShoktuKeyboard" />
+        <activity
+            android:name="com.shoktuk.shoktukkeyboard.store.DebugBenchActivity"
+            android:exported="true"
+            android:theme="@style/Theme.ShoktuKeyboard" />
+        <activity
+            android:name="com.shoktuk.shoktukkeyboard.store.DebugTranscriberCheckActivity"
+            android:exported="true"
+            android:theme="@style/Theme.ShoktuKeyboard" />
     </application>
 
 </manifest>

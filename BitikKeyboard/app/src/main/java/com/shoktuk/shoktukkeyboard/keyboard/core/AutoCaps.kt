@@ -25,7 +25,7 @@ class AutoCaps(private val host: KeyboardHost) {
         if (host.ctx.autoCapitalize && (ws == WritingSystem.Latin || ws == WritingSystem.Kiril) &&
             TypingRules.fieldAllowsSuggestions && host.isLettersPage
         ) {
-            val before = host.inputConnection?.getTextBeforeCursor(100, 0)?.toString() ?: return
+            val before = host.textBefore(100) ?: return
             ctx = before
             wanted = TypingRules.wantsCapital(before)
         }

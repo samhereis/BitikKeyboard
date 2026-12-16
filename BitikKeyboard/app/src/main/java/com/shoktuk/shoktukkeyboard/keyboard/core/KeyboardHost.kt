@@ -39,4 +39,7 @@ interface KeyboardHost {
 
     /** Redraws the keyboard after [isCaps] changed. */
     fun applyKeyboard()
+
+    /** Up to [n] characters before the cursor. Each read waits for the app that owns the field, so an implementation may share one read between steps. */
+    fun textBefore(n: Int): String? = inputConnection?.getTextBeforeCursor(n, 0)?.toString()
 }

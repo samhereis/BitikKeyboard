@@ -17,6 +17,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.shoktuk.shoktukkeyboard.emoji.EmojisData
@@ -52,12 +56,17 @@ fun StandardKeyboardView(
         } else switch()
     }
 
-    Column(
+    var rootOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    Box(
         modifier = modifier
             .fillMaxWidth()
             // Background first, so the bottom offset / navigation-bar space is painted too instead of showing the app through.
             .background(KeyboardStyle.getColor(0))
-            .padding(bottom = bottomPaddingDp),
+            .padding(bottom = bottomPaddingDp)
+            .onGloballyPositioned { rootOrigin = it.positionInWindow() }
+    ) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(KeyboardStyle.rowSpacingDp)
     ) {
         when (keyboardMode) {
@@ -169,6 +178,8 @@ fun StandardKeyboardView(
                 )
             }
         }
+    }
+    KeyPreviewOverlay(rootOrigin)
     }
 }
 

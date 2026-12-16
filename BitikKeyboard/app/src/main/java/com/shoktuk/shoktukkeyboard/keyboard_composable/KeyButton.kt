@@ -26,11 +26,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -158,6 +161,12 @@ fun KeyButton(
     }
     val opensOnTouch = key?.name == "modifiers"
     val usePicker = altList.isNotEmpty()
+    // The picker's gesture handler must outlive a change of these: shift on / off gives every key a new list of alternates, and a handler that
+    // restarted with it dropped the tap that was under way (the first letter after a full stop went missing when typing fast).
+    val altListNow by rememberUpdatedState(altList)
+    val altHintsNow by rememberUpdatedState(altHints)
+    val onKeyPressNow by rememberUpdatedState(onKeyPress)
+    val onAlternateNow by rememberUpdatedState(onAlternate)
     val picker = remember { mutableStateOf<PickerState?>(null) }
     val pickerView = androidx.compose.ui.platform.LocalView.current
     val showTranscription = KeyboardViewControllerBase.keyboardMode == KeyboardState.Symbols || KeyboardViewControllerBase.context.letterTranscription == LetterTranscription.On
@@ -277,7 +286,7 @@ fun KeyButton(
                     showPreview.value = false
                     onPressEnd()
                 }
-            } else if (usePicker) Modifier.pointerInput(altList) {
+            } else if (usePicker) Modifier.pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     showPreview.value = true
@@ -287,9 +296,9 @@ fun KeyButton(
                     val bounds = size
                     fun open() {
                         val anchor = anchorBounds ?: return
-                        val g = pickerGeometry(anchor, pickerView.resources.displayMetrics.widthPixels.toFloat(), altList.size, density.density)
+                        val g = pickerGeometry(anchor, pickerView.resources.displayMetrics.widthPixels.toFloat(), altListNow.size, density.density)
                         val origin = Offset(anchor.left + last.x, anchor.top + last.y)
-                        picker.value = PickerState(g, altList, altHints, if (opensOnTouch) -1 else 0, origin)
+                        picker.value = PickerState(g, altListNow, altHintsNow, if (opensOnTouch) -1 else 0, origin)
                         GlideKeys.popupOpen = true
                         showPreview.value = false
                         isHolding.value = false
@@ -309,7 +318,7 @@ fun KeyButton(
                             @Suppress("UNREACHABLE_CODE") Unit
                         } == null
                         if (!timedOut) {
-                            if (ended == "up" && inBounds) { keyFeedback(); onKeyPress() }
+                            if (ended == "up" && inBounds) { keyFeedback(); com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("onKeyPress") { onKeyPressNow() } }
                             showPreview.value = false
                             return@awaitEachGesture
                         }
@@ -331,7 +340,7 @@ fun KeyButton(
                         if (!c.pressed) {
                             val chosen = picker.value?.items?.getOrNull(picker.value?.selected ?: -1)
                             picker.value = null
-                            if (chosen != null) onAlternate(chosen)
+                            if (chosen != null) onAlternateNow(chosen)
                             break
                         }
                     }
@@ -392,6 +401,10 @@ fun KeyButton(
         AlternatesPickerPopup(st, textColor = KeyboardStyle.getColor(2), fill = KeyboardStyle.getColor(1), highlight = KeyboardStyle.getColor(4), keyHeight = keyHeight)
     }
 
+    // Who is showing the shared key preview (see [KeyPreviewHost]); a key that is not showing it makes sure it is not left behind.
+    val previewOwner = remember { Any() }
+    DisposableEffect(previewOwner) { onDispose { KeyPreviewHost.hide(previewOwner) } }
+    if (previewOnTap && !(showPreview.value && anchorBounds != null)) SideEffect { KeyPreviewHost.hide(previewOwner) }
     if (showPreview.value && previewOnTap) {
         val anchor = anchorBounds
         val previewText = if (isHolding.value) (tamgaHold ?: tamga) else tamga
@@ -406,37 +419,31 @@ fun KeyButton(
                 anchor.width.roundToInt()
             }
 
-            androidx.compose.ui.window.Popup(
-                popupPositionProvider = object : androidx.compose.ui.window.PopupPositionProvider {
-                    override fun calculatePosition(
-                        anchorBounds: androidx.compose.ui.unit.IntRect,
-                        windowSize: androidx.compose.ui.unit.IntSize,
-                        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
-                        popupContentSize: androidx.compose.ui.unit.IntSize
-                    ) = androidx.compose.ui.unit.IntOffset(
-                        x = anchor.left.roundToInt(), y = (anchor.top - gapPx - keyHpx).roundToInt()
-                    )
-                }, properties = androidx.compose.ui.window.PopupProperties(
-                    focusable = false, clippingEnabled = false
-                ), onDismissRequest = { showPreview.value = false }) {
-                Box(
-                    modifier = Modifier
-                        .width(with(density) { keyWpx.toDp() })
-                        .height(keyHeight)
-                ) {
-                    KeyFaceContent(
-                        tamga = previewText,
-                        icon = icon,
-                        textColor = effTextColor,
-                        bg = previewBg,
-                        KeyboardStyle.buttonCornerRadius,
-                        circular = circular,
-                        showTranscription = showTranscription,
-                        hintTop = hintSecondary,
-                        hintBottom = previewHintBottom,
-                        isSystem = isSystem,
-                        scale = scale
-                    )
+            // The preview is drawn by the keyboard itself, over everything (see [KeyPreviewOverlay]). It used to be a Popup, a window of its own that
+            // was made, laid out and removed for every key pressed: it took most of the time of a keystroke and made fast typing skip keys.
+            val leftPx = anchor.left
+            val topPx = (anchor.top - gapPx - keyHpx)
+            SideEffect {
+                KeyPreviewHost.show(previewOwner, leftPx, topPx) {
+                    Box(
+                        modifier = Modifier
+                            .width(with(density) { keyWpx.toDp() })
+                            .height(keyHeight)
+                    ) {
+                        KeyFaceContent(
+                            tamga = previewText,
+                            icon = icon,
+                            textColor = effTextColor,
+                            bg = previewBg,
+                            KeyboardStyle.buttonCornerRadius,
+                            circular = circular,
+                            showTranscription = showTranscription,
+                            hintTop = hintSecondary,
+                            hintBottom = previewHintBottom,
+                            isSystem = isSystem,
+                            scale = scale
+                        )
+                    }
                 }
             }
         } else {
