@@ -147,7 +147,7 @@ object ScriptConverter {
     private val latinSingles: Map<Char, String> = mapOf(
         'a' to "а", 'b' to "б", 'c' to "ч", 'ç' to "ч", 'd' to "д", 'e' to "е", 'f' to "ф", 'g' to "г", 'ğ' to "г", 'h' to "х",
         'ı' to "ы", 'i' to "и", 'j' to "ж", 'k' to "к", 'l' to "л", 'm' to "м", 'n' to "н", 'ñ' to "ң", 'ŋ' to "ң", 'o' to "о",
-        'ö' to "ө", 'ө' to "ө", 'p' to "п", 'q' to "к", 'r' to "р", 's' to "с", 'ş' to "ш", 't' to "т", 'u' to "у", 'ü' to "ү",
+        'ö' to "ө", 'ө' to "ө", 'ɵ' to "ө", 'p' to "п", 'q' to "к", 'r' to "р", 's' to "с", 'ş' to "ш", 't' to "т", 'u' to "у", 'ü' to "ү",
         'v' to "в", 'w' to "в", 'x' to "кс", 'y' to "й", 'z' to "з", '-' to "-",
     )
 
@@ -205,7 +205,7 @@ object ScriptConverter {
     private val arabicLetters = mapOf(
         'a' to 'ا', 'b' to 'ب', 'c' to 'چ', 'ç' to 'چ', 'd' to 'د', 'e' to 'ە', 'f' to 'ف', 'g' to 'گ', 'ğ' to 'ع', 'h' to 'ه',
         'ı' to 'ى', 'i' to 'ئ', 'j' to 'ج', 'k' to 'ك', 'l' to 'ل', 'm' to 'م', 'n' to 'ن', 'ñ' to 'ڭ', 'ŋ' to 'ڭ', 'o' to 'و',
-        'ö' to 'ۅ', 'ө' to 'ۅ', 'p' to 'پ', 'q' to 'ق', 'r' to 'ر', 's' to 'س', 'ş' to 'ش', 't' to 'ت', 'u' to 'ۇ', 'ü' to 'ۉ', 'v' to 'ۋ',
+        'ö' to 'ۅ', 'ө' to 'ۅ', 'ɵ' to 'ۅ', 'p' to 'پ', 'q' to 'ق', 'r' to 'ر', 's' to 'س', 'ş' to 'ش', 't' to 'ت', 'u' to 'ۇ', 'ü' to 'ۉ', 'v' to 'ۋ',
         'y' to 'ي', 'z' to 'ز',
     )
 

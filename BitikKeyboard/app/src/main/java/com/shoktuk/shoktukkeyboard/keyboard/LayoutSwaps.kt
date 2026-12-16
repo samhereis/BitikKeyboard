@@ -110,8 +110,8 @@ object LayoutSwaps {
                     ).withAlternates(listOf("ç", "ć", "č", "ĉ", "ċ"))
                 ng && minimal && key.name == "row3_1" -> key.copy(lowercase = "ŋ", uppercase = "Ŋ").withAlternates(listOf("x", "ñ"))
                 ng && !minimal && key.name == "row2_11" -> key.copy(lowercase = "ŋ", uppercase = "Ŋ").withAlternates(listOf("ŋ", "ñ"))
-                barredO && minimal && key.name == "row2_5" -> key.copy(lowercase = "ө", uppercase = "Ө").withAlternates(listOf("h", "ö"))
-                barredO && !minimal && key.name == "row3_7" -> key.copy(lowercase = "ө", uppercase = "Ө").withAlternates(listOf("ө", "ö"))
+                barredO && minimal && key.name == "row2_5" -> key.copy(lowercase = "ɵ", uppercase = "Ɵ").withAlternates(listOf("h", "ö"))
+                barredO && !minimal && key.name == "row3_7" -> key.copy(lowercase = "ɵ", uppercase = "Ɵ").withAlternates(listOf("ɵ", "ö"))
                 else -> key
             }
         }

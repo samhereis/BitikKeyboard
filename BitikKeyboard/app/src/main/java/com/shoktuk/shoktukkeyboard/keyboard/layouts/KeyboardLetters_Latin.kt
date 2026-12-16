@@ -127,11 +127,11 @@ object KeyboardLetters_Latin {
             lowercase = "ö",
             lowerCaseRomanization = "h",
             buttonType_lowerCase = 4,
-            lowerCaseAlternates = listOf("h", "ө"),
+            lowerCaseAlternates = listOf("h", "ɵ"),
             uppercase = "Ö",
             upperCaseRomanization = "H",
             buttonType_uppercase = 4,
-            upperCaseAlternates = listOf("H", "Ө")
+            upperCaseAlternates = listOf("H", "Ɵ")
         ),
         KeyEntry(
             name = "row2_6",

@@ -146,7 +146,7 @@ enum class Latin_NG(val id: String) {
 }
 
 enum class Latin_O(val id: String) {
-    oUmlaut("ö"), oBarred("ө");
+    oUmlaut("ö"), oBarred("ɵ");
 
     companion object {
         const val KEY = "Latin_O"
