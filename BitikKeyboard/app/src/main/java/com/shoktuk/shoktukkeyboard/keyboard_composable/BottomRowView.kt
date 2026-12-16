@@ -166,7 +166,9 @@ fun BottomRowView(
             )
         }
 
-        Spacer(Modifier.width(extraGap))
+        // The old dot key is 6 px wider on Arabic and Cyrillic (3 px into each neighbouring gap).
+        val wideDot = writingSystem == WritingSystem.Arab || writingSystem == WritingSystem.Kiril
+        Spacer(Modifier.width(if (wideDot) extraGap - 1.dp else extraGap))
         // The dot: hold it for the comma. Its hints show what it holds.
         val dotChar = if (isBitik) "·" else "."
         val otherDot = if (isBitik) "." else "·"
@@ -179,14 +181,14 @@ fun BottomRowView(
         KeyButton(
             key = dotKey,
             isSystem = true,
-            width = punctWidth,
+            width = if (wideDot) punctWidth + 2.dp else punctWidth,
             backgroundColorIndex = 1,
             isShiftEnabled = isShiftEnabled,
             onKeyPress = { onKeyPress("sys$dotChar ") },
             onAlternate = { onKeyPress(if (it == "'") "sys$it" else "sys$it ") }
         )
 
-        Spacer(Modifier.width(1.7.dp))
+        Spacer(Modifier.width(if (wideDot) 0.7.dp else 1.7.dp))
         val enterIcon = com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.enterIconFor(KeyboardViewControllerBase.imeActionState.value)
 
         KeyButton(

@@ -41,6 +41,10 @@ fun LetterKeyboardView(
         val padDp = KeyboardStyle.keySidePadding.value * 2f
         val roomDp = (screenDp - row3.size * (keyWidth.value + padDp)) / 2f - padDp - 1f
         val sideKeyWidth = minOf(screenDp * 0.105f, roomDp).coerceAtLeast(30f).dp
+        // Measured against the old keyboard: on Cyrillic its shift and delete are 14 / 6 px narrower than this rule gives (at 3x).
+        val isKiril = KeyboardViewControllerBase.writingSystemState.value == com.shoktuk.shoktukkeyboard.project.data.WritingSystem.Kiril
+        val shiftKeyWidth = if (isKiril) sideKeyWidth - 4.67.dp else sideKeyWidth
+        val deleteKeyWidth = if (isKiril) sideKeyWidth - 4.67.dp else sideKeyWidth
         if (modifiersKey != null) KeyButton(
             key = modifiersKey,
             width = sideKeyWidth,
@@ -53,8 +57,8 @@ fun LetterKeyboardView(
             onAlternate = { onKeyPress(it) }
         ) else if (!isArab) KeyButton(
             modifier = Modifier,
-            width = sideKeyWidth,
-            sidePaddingLeft = KeyboardStyle.keySidePadding + 1.33.dp,
+            width = shiftKeyWidth,
+            sidePaddingLeft = KeyboardStyle.keySidePadding + 1.33.dp + (if (isKiril) 0.67.dp else 0.dp),
             icon = {
                 AssetIcon(
                     assetPath = if (isShiftEnabled.value) "icons/shiftfilled_icon.png" else "icons/shift_icon.png",
@@ -95,8 +99,10 @@ fun LetterKeyboardView(
         if (!isArab) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
         KeyButton(
             modifier = if (isArab) Modifier.weight(1f) else Modifier,
-            width = if (isArab) null else sideKeyWidth,
-            sidePaddingRight = KeyboardStyle.keySidePadding + (if (isArab) 0.dp else 1.33.dp),
+            width = if (isArab) null else deleteKeyWidth,
+            // Arabic: the old delete key is 12 px narrower than the free width, 6 px on each side.
+            sidePaddingLeft = KeyboardStyle.keySidePadding + (if (isArab) 2.dp else 0.dp),
+            sidePaddingRight = KeyboardStyle.keySidePadding + (if (isArab) 2.dp else 1.33.dp + (if (isKiril) 0.67.dp else 0.dp)),
             icon = { AssetIcon(assetPath = "icons/delete_icon.png", tint = KeyboardStyle.getColor(2)) },
             isSystem = true,
             backgroundColorIndex = 6,
