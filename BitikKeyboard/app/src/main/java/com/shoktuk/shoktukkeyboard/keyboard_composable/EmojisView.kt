@@ -63,6 +63,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import com.shoktuk.shoktukkeyboard.R
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.offset
 import androidx.core.graphics.toColorInt
@@ -194,17 +198,24 @@ fun EmojisView(
                         .horizontalScroll(rememberScrollState())
                 ) {
                     recents.forEach { e ->
+                        // As in the old keyboard: half a key row tall, in the key colour, 8 dp either side.
                         Text(
-                            text = e, style = MaterialTheme.typography.titleMedium, modifier = Modifier
-                                .padding(end = 8.dp)
+                            text = e, fontSize = with(LocalDensity.current) { (keyboardRowH / 2f).toSp() }, color = KeyboardStyle.getColor(1),
+                            modifier = Modifier
+                                .padding(horizontal = 8.dp)
                                 .clickable { keyFeedback(); onKeyPress(e) })
                     }
                 }
             } else {
+                // The old keyboard centres this line across the whole row, in the Bitik font, a third of a key row tall.
                 Text(
-                    text = "𐰁𐰶𐰺𐰶 𐰅𐰢𐰈𐰙𐰄𐰠𐰅𐰼 𐰢𐰃𐰣𐰑𐰁 𐰉𐰆𐰞𐱇", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier
-                        .weight(1f)
-                        .basicMarquee()
+                    text = "𐰁𐰶𐰺𐰶 𐰅𐰢𐰈𐰙𐰄𐰠𐰅𐰼 𐰢𐰃𐰣𐰑𐰁 𐰉𐰆𐰞𐱇",
+                    fontSize = with(LocalDensity.current) { (keyboardRowH / 3f).toSp() },
+                    color = KeyboardStyle.getColor(3),
+                    fontFamily = FontFamily(Font(R.font.zamanchak)),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
