@@ -12,6 +12,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -314,6 +319,11 @@ private fun ProfilePage(page: FeedPage.Profile, store: FeedStore, nav: FeedNav) 
         posts = null
         posts = runCatching { store.userPosts(shown.id, replies = tab == 1) }.getOrDefault(emptyList())
     }
+    // Up to three of their followers, drawn overlapping before "N followers" like on iOS and Threads.
+    var followerFaces by remember(page) { mutableStateOf<List<FeedUser>>(emptyList()) }
+    LaunchedEffect(shown?.id, shown?.followerCount) {
+        followerFaces = if (shown != null && (shown.followerCount ?: 0) > 0) store.followList(shown.id, true).orEmpty().take(3) else emptyList()
+    }
     when {
         missing -> CenterNote(ft("profileGone"))
         shown == null && error != null -> CenterNote(FeedText.message(context, error!!)) { reload++ }
@@ -323,7 +333,16 @@ private fun ProfilePage(page: FeedPage.Profile, store: FeedStore, nav: FeedNav) 
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(shown.username ?: "", style = feedStyle(MaterialTheme.typography.headlineSmall))
-                        Row(Modifier.padding(top = 4.dp)) {
+                        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (followerFaces.isNotEmpty()) {
+                                Box(Modifier.padding(end = 8.dp).width((22 + 14 * (followerFaces.size - 1)).dp).clickable { nav.push(FeedPage.FollowList(shown.id, true)) }) {
+                                    followerFaces.forEachIndexed { index, person ->
+                                        Box(Modifier.offset(x = (14 * index).dp).zIndex((3 - index).toFloat()).border(2.dp, MaterialTheme.colorScheme.background, CircleShape)) {
+                                            FeedAvatar(person.id, 22.dp, person.avatarText, person.avatarVersion, person.avatarColor)
+                                        }
+                                    }
+                                }
+                            }
                             Text(ft("followersCount", shown.followerCount ?: 0), Modifier.clickable { nav.push(FeedPage.FollowList(shown.id, true)) }, style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("  ·  ", style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(ft("followingCount", shown.followingCount ?: 0), Modifier.clickable { nav.push(FeedPage.FollowList(shown.id, false)) }, style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
