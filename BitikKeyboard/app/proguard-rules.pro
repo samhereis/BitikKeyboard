@@ -47,3 +47,5 @@
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }
+# The Feed reads server answers with Gson (reflection on the field names): keep its models as they are.
+-keep class com.shoktuk.shoktukkeyboard.project.feed.** { *; }
