@@ -3,6 +3,8 @@ package com.shoktuk.shoktukkeyboard.project.feed
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +59,15 @@ fun FeedPostRow(
     store: FeedStore,
     nav: FeedNav,
     showDivider: Boolean = true,
+    /** The post page's main post: the text spans the full width. */
+    large: Boolean = false,
+    /** Part of a thread: a line joins the avatar to the post above / below. */
+    lineAbove: Boolean = false,
+    lineBelow: Boolean = false,
+    /** "Replying to @name" above a reply (a person's Replies list). */
+    showReplyingTo: Boolean = false,
+    /** The Follow pill beside the author (post page only). */
+    follow: (@Composable () -> Unit)? = null,
 ) {
     if (store.isDeleted(post.id)) return
     val onOpenPost = nav.openPost; val onOpenProfile = nav.openProfile; val onMention = nav.openMention; val onNeedsSignIn = nav.needSignIn
@@ -67,14 +78,11 @@ fun FeedPostRow(
     val context = LocalContext.current
     val liked = store.isLiked(post)
     val likes = store.likeCount(post)
-    Row(Modifier.fillMaxWidth().clickable { onOpenPost(post) }.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 4.dp)) {
-        Box(Modifier.padding(top = 4.dp).clickable { onOpenProfile(post.userId) }) { FeedAvatar(post.userId, 36.dp, post.avatarText, post.avatarVersion, post.avatarColor) }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(post.authorName, style = feedStyle(MaterialTheme.typography.titleSmall).copy(fontSize = 15.sp), maxLines = 1, modifier = Modifier.clickable { onOpenProfile(post.userId) })
-            if (post.editedAt != null) Text("  " + ft("edited"), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            Spacer(Modifier.weight(1f))
+    val threadLine = MaterialTheme.colorScheme.outlineVariant
+    val inThread = lineAbove || lineBelow
+    val showMore = !large && !inThread && post.threadCount > 0 && nav.opensPost
+    val below = lineBelow || showMore
+    val menuBox: @Composable () -> Unit = {
             Box {
                 IconButton({ menu = true }, Modifier.size(32.dp)) { Icon(Icons.Filled.MoreHoriz, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                 DropdownMenu(menu, { menu = false }) {
@@ -92,31 +100,58 @@ fun FeedPostRow(
                     }
                 }
             }
-        }
-        if (post.parentAuthorName != null) {
-            Text(ft("replyingTo", post.parentAuthorName), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+    }
+    val nameBlock: @Composable () -> Unit = {
+        Text(post.authorName, style = feedStyle(MaterialTheme.typography.titleSmall).copy(fontSize = 15.sp), maxLines = 1, modifier = Modifier.clickable { onOpenProfile(post.userId) })
+        if (post.editedAt != null) Text("  " + ft("edited"), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
+    val bodyBlock: @Composable () -> Unit = {
+        if (showReplyingTo && post.parentAuthorName != null) {
+            Text(ft("replyingTo", post.parentAuthorName), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
         }
         if (post.text.isNotEmpty()) {
             Spacer(Modifier.height(4.dp))
             FeedWordText(post.text, size = 15.sp, profile = post.scriptProfile, onMention = onMention)
         }
         FeedImages(post)
-        Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-            val grey = MaterialTheme.colorScheme.onSurfaceVariant
-            Row(Modifier.clickable { store.toggleLike(post, onNeedsSignIn) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, ft("like"), Modifier.size(20.dp), tint = if (liked) Color(0xFFE0245E) else grey)
-                if (likes > 0) Text("  $likes", style = feedStyle(MaterialTheme.typography.bodySmall), color = grey)
+        FeedActionBar(post, store, nav, liked, likes)
+    }
+    if (large && !inThread) {
+        Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.clickable { onOpenProfile(post.userId) }, verticalAlignment = Alignment.CenterVertically) {
+                        FeedAvatar(post.userId, 36.dp, post.avatarText, post.avatarVersion, post.avatarColor)
+                        Spacer(Modifier.width(12.dp))
+                    }
+                    nameBlock()
+                }
+                follow?.invoke()
+                menuBox()
             }
-            Row(Modifier.clickable { onOpenPost(post) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.ChatBubbleOutline, ft("reply"), Modifier.size(20.dp), tint = grey)
-                if (post.replyCount > 0) Text("  ${post.replyCount}", style = feedStyle(MaterialTheme.typography.bodySmall), color = grey)
-            }
-            Icon(Icons.Outlined.Link, ft("copyLink"), Modifier.clickable {
-                val link = "${FeedConfig.apiBaseUrl}/p/${post.id}"
-                (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("link", link))
-                Toast.makeText(context, FeedText.t(context, "linkCopied"), Toast.LENGTH_SHORT).show()
-            }.padding(vertical = 8.dp).size(20.dp), tint = grey)
+            bodyBlock()
         }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().clickable { onOpenPost(post) }
+                .drawBehind {
+                    val x = 29.dp.toPx(); val w = 2.dp.toPx()
+                    if (lineAbove) drawRoundRect(threadLine, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Size(w, 10.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(w / 2))
+                    if (below) { val top = (if (lineAbove) 14.dp else 8.dp).toPx() + 4.dp.toPx() + 36.dp.toPx() + 4.dp.toPx(); drawRoundRect(threadLine, androidx.compose.ui.geometry.Offset(x, top), androidx.compose.ui.geometry.Size(w, size.height - top), androidx.compose.ui.geometry.CornerRadius(w / 2)) }
+                }
+                .padding(start = 12.dp, end = 4.dp, top = if (lineAbove) 14.dp else 8.dp, bottom = if (below) 4.dp else 4.dp),
+        ) {
+            Box(Modifier.padding(top = 4.dp).clickable { onOpenProfile(post.userId) }) { FeedAvatar(post.userId, 36.dp, post.avatarText, post.avatarVersion, post.avatarColor) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) { nameBlock(); Spacer(Modifier.weight(1f)); menuBox() }
+                bodyBlock()
+            }
+        }
+        if (showMore) Row(Modifier.fillMaxWidth().padding(start = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(36.dp), Alignment.Center) { FeedAvatar(post.userId, 20.dp, post.avatarText, post.avatarVersion, post.avatarColor) }
+            Spacer(Modifier.width(12.dp))
+            Text(ft("threadMore", post.threadCount), style = feedStyle(MaterialTheme.typography.bodyMedium), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     if (confirm != null) androidx.compose.material3.AlertDialog(
@@ -132,6 +167,40 @@ fun FeedPostRow(
         dismissButton = { androidx.compose.material3.TextButton({ confirm = null }) { Text(ft("cancel"), style = feedStyle()) } },
     )
     if (showDivider) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+}
+
+@Composable
+private fun FeedActionBar(post: FeedPost, store: FeedStore, nav: FeedNav, liked: Boolean, likes: Int) {
+    val context = LocalContext.current
+    Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+        val grey = MaterialTheme.colorScheme.onSurfaceVariant
+        Row(Modifier.clickable { store.toggleLike(post, nav.needSignIn) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, ft("like"), Modifier.size(20.dp), tint = if (liked) Color(0xFFE0245E) else grey)
+            if (likes > 0) Text("  $likes", style = feedStyle(MaterialTheme.typography.bodySmall), color = grey)
+        }
+        Row(Modifier.clickable { nav.openPost(post) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.ChatBubbleOutline, ft("reply"), Modifier.size(20.dp), tint = grey)
+            if (post.replyCount > 0) Text("  ${post.replyCount}", style = feedStyle(MaterialTheme.typography.bodySmall), color = grey)
+        }
+        Icon(Icons.Outlined.Link, ft("copyLink"), Modifier.clickable {
+            val link = "${FeedConfig.apiBaseUrl}/p/${post.id}"
+            (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("link", link))
+            Toast.makeText(context, FeedText.t(context, "linkCopied"), Toast.LENGTH_SHORT).show()
+        }.padding(vertical = 8.dp).size(20.dp), tint = grey)
+    }
+}
+
+/** Threads' small Follow button: outlined while you don't follow, grey once you do. */
+@Composable
+fun FeedFollowPill(following: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.height(32.dp).clip(RoundedCornerShape(16.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick).padding(horizontal = 14.dp),
+        Alignment.Center,
+    ) {
+        Text(ft(if (following) "following" else "follow"), style = feedStyle(MaterialTheme.typography.labelLarge), color = if (following) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+    }
 }
 
 /** The photos of a post, side by side and scrolling when there are several. */

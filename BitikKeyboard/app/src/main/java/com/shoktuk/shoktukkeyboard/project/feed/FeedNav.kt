@@ -23,7 +23,9 @@ class FeedNav(
     val report: (post: FeedPost?, userId: String) -> Unit,
     val edit: (FeedPost) -> Unit,
     val needSignIn: () -> Unit,
+    /** False on the post's own page, where tapping a post does nothing. */
+    val opensPost: Boolean = true,
 ) {
     /** The same, except that tapping the post does nothing (on the post's own page). */
-    fun withoutOpenPost() = FeedNav({}, openProfile, openMention, push, back, report, edit, needSignIn)
+    fun withoutOpenPost() = FeedNav({}, openProfile, openMention, push, back, report, edit, needSignIn, opensPost = false)
 }

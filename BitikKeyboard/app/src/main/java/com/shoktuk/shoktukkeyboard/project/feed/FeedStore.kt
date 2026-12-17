@@ -122,7 +122,7 @@ class FeedStore : ViewModel() {
         if (parentId != null) body["parentId"] = parentId
         if (imageIds.isNotEmpty()) body["imageIds"] = imageIds.joinToString(",")
         FeedApi.send("POST", "/posts", FeedPost::class.java, body = body, token = FeedSession.token)
-    }
+    }.also { if (parentId == null) refresh() }
 
     suspend fun uploadImage(jpeg: ByteArray, width: Int, height: Int): FeedImage = signedCall {
         FeedApi.send("POST", "/images", FeedImage::class.java, query = mapOf("w" to "$width", "h" to "$height"), file = jpeg, token = FeedSession.token)

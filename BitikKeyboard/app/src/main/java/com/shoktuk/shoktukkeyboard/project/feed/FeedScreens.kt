@@ -2,6 +2,14 @@ package com.shoktuk.shoktukkeyboard.project.feed
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -215,11 +223,32 @@ private fun PostPage(page: FeedPage.Post, store: FeedStore, nav: FeedNav) {
                 gone -> CenterNote(ft("postGone"))
                 shown == null && error != null -> CenterNote(FeedText.message(context, error!!)) { reload++ }
                 shown == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-                else -> LazyColumn(Modifier.fillMaxSize()) {
-                    item { FeedPostRow(shown, store, nav.withoutOpenPost()) }
-                    if (replies.isNotEmpty()) item { Text(ft("repliesCount", replies.size), Modifier.padding(16.dp, 12.dp), style = feedStyle(MaterialTheme.typography.titleSmall)) }
-                    else item { Text(ft("noReplies"), Modifier.padding(16.dp), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    items(replies, key = { it.id }) { FeedPostRow(it, store, nav) }
+                else -> {
+                    // The author's own replies under their post are its continuations, joined by a line; the rest are replies.
+                    val continuations = replies.filter { it.userId == shown.userId }
+                    val others = replies.filter { it.userId != shown.userId }
+                    val scope = androidx.compose.runtime.rememberCoroutineScope()
+                    var following by remember(shown.userId) { mutableStateOf(false) }
+                    val notMine = shown.userId != FeedSession.user?.id
+                    LaunchedEffect(shown.userId, FeedSession.user) {
+                        if (notMine && FeedSession.isSignedIn) runCatching { store.user(shown.userId) }.onSuccess { following = it.followedByMe == true }
+                    }
+                    val pill: (@Composable () -> Unit)? = if (!notMine) null else ({
+                        FeedFollowPill(following) {
+                            if (!FeedSession.isSignedIn) nav.needSignIn()
+                            else scope.launch { store.setFollowing(!following, shown.userId)?.let { following = it.followedByMe } }
+                        }
+                    })
+                    LazyColumn(Modifier.fillMaxSize()) {
+                        item { FeedPostRow(shown, store, nav.withoutOpenPost(), showDivider = continuations.isEmpty(), large = true, lineBelow = continuations.isNotEmpty(), follow = pill) }
+                        itemsIndexed(continuations, key = { _, it -> it.id }) { i, part ->
+                            val last = i == continuations.lastIndex
+                            FeedPostRow(part, store, nav.withoutOpenPost(), showDivider = last, large = true, lineAbove = true, lineBelow = !last)
+                        }
+                        if (others.isNotEmpty()) item { Text(ft("repliesCount", others.size), Modifier.padding(16.dp, 12.dp), style = feedStyle(MaterialTheme.typography.titleSmall)) }
+                        else if (continuations.isEmpty()) item { Text(ft("noReplies"), Modifier.padding(16.dp), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        items(others, key = { it.id }) { FeedPostRow(it, store, nav) }
+                    }
                 }
             }
         }
@@ -286,9 +315,19 @@ private fun ProfilePage(page: FeedPage.Profile, store: FeedStore, nav: FeedNav) 
                             else scope.launch { store.setFollowing(!following, shown.id)?.let { r -> user = shown.copy(followedByMe = r.followedByMe, followerCount = r.followerCount) } }
                             Unit
                         }
-                        if (following) OutlinedButton(click, Modifier.weight(1f), content = body) else Button(click, Modifier.weight(1f), content = body)
+                        Row(
+                            Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(12.dp))
+                                .background(if (following) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f) else MaterialTheme.colorScheme.onSurface)
+                                .clickable(onClick = click),
+                            Arrangement.Center, Alignment.CenterVertically,
+                        ) {
+                            val tint = if (following) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.background
+                            Icon(if (following) Icons.Filled.Check else Icons.Filled.PersonAdd, null, Modifier.size(18.dp), tint = tint)
+                            Spacer(Modifier.width(8.dp))
+                            Text(ft(if (following) "following" else "follow"), style = feedStyle(MaterialTheme.typography.labelLarge), color = tint)
+                        }
                         Box {
-                            IconButton({ menu = true }) { Icon(Icons.Outlined.MoreVert, null) }
+                            Box(Modifier.width(44.dp).height(38.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)).clickable { menu = true }, Alignment.Center) { Icon(Icons.Filled.MoreHoriz, null) }
                             DropdownMenu(menu, { menu = false }) {
                                 DropdownMenuItem(text = { Text(ft("report"), style = feedStyle()) }, onClick = { menu = false; if (FeedSession.isSignedIn) nav.report(null, shown.id) else nav.needSignIn() })
                                 DropdownMenuItem(text = { Text(ft("block"), style = feedStyle(), color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; if (FeedSession.isSignedIn) scope.launch { if (store.block(shown.id)) reload++ } else nav.needSignIn() })
@@ -301,11 +340,11 @@ private fun ProfilePage(page: FeedPage.Profile, store: FeedStore, nav: FeedNav) 
                     Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(ft("tabReplies"), style = feedStyle()) })
                 }
             }
-            val list = posts
+            val list = posts?.filter { !store.isDeleted(it.id) }
             when {
                 list == null -> item { Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() } }
                 list.isEmpty() -> item { Text(ft(if (tab == 0) (if (mine) "noMine" else "noPostsYet") else "noReplies"), Modifier.padding(24.dp), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                else -> items(list, key = { it.id }) { FeedPostRow(it, store, nav) }
+                else -> items(list, key = { it.id }) { FeedPostRow(it, store, nav, showReplyingTo = tab == 1) }
             }
         }
     }
