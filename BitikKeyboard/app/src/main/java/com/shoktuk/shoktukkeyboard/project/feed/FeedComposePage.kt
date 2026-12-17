@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -169,8 +170,12 @@ fun FeedComposePage(store: FeedStore, nav: FeedNav) {
 
 @Composable
 private fun PartField(value: String, onChange: (String) -> Unit, placeholder: String, minLines: Int) {
-    OutlinedTextField(
+    androidx.compose.material3.TextField(
         value, onChange, Modifier.fillMaxWidth(), minLines = minLines,
+        colors = androidx.compose.material3.TextFieldDefaults.colors(
+            focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, disabledContainerColor = Color.Transparent,
+            focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+        ),
         textStyle = TextStyle(fontFamily = FeedFont.post, fontSize = MaterialTheme.typography.bodyLarge.fontSize, color = MaterialTheme.colorScheme.onSurface),
         placeholder = { Text(placeholder, style = feedStyle()) },
         supportingText = { Text("${value.length}/${FeedConfig.maxPostLength}", style = feedStyle(MaterialTheme.typography.labelSmall)) },

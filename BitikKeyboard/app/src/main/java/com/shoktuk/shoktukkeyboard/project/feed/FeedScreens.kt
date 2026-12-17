@@ -3,6 +3,7 @@ package com.shoktuk.shoktukkeyboard.project.feed
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Check
@@ -126,13 +127,29 @@ fun FeedRoot(openSettings: Boolean = false, onSettingsClosed: () -> Unit = {}) {
             TabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
                 Tab(selected = tab == 0, onClick = { tab = 0 }, icon = { Icon(if (tab == 0) Icons.Filled.Home else Icons.Outlined.Home, ft("tabFeed")) })
                 Tab(selected = tab == 1, onClick = { tab = 1 }, icon = { Icon(if (tab == 1) Icons.Filled.Search else Icons.Outlined.Search, ft("tabSearch")) })
-                Tab(selected = false, onClick = { if (FeedSession.isSignedIn) nav.push(FeedPage.Compose) else tab = 3 }, icon = { Icon(Icons.Filled.Add, ft("compose")) })
+                Tab(selected = false, onClick = { if (FeedSession.isSignedIn) nav.push(FeedPage.Compose) else tab = 3 }, icon = {
+                    // A soft filled pill like on iOS, so "write" stands apart from the four places to go.
+                    Box(Modifier.size(width = 44.dp, height = 30.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant), Alignment.Center) {
+                        Icon(Icons.Filled.Add, ft("compose"), Modifier.size(20.dp))
+                    }
+                })
                 Tab(selected = tab == 3, onClick = { tab = 3 }, icon = {
                     androidx.compose.material3.BadgedBox(badge = { if (store.hasUnseenActivity && tab != 3) androidx.compose.material3.Badge() }) {
                         Icon(if (tab == 3) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, ft("tabActivity"))
                     }
                 })
-                Tab(selected = tab == 4, onClick = { tab = 4 }, icon = { Icon(if (tab == 4) Icons.Filled.Person else Icons.Outlined.PersonOutline, ft("tabProfile")) })
+                Tab(selected = tab == 4, onClick = { tab = 4 }, icon = {
+                    val me = FeedSession.user
+                    // Your own picture, like on iOS (a ring when you are on it); the person icon before signing in.
+                    if (me != null) Box(Modifier.border(if (tab == 4) 1.5.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape).padding(2.dp)) {
+                        FeedAvatar(me.id, 26.dp, me.avatarText, me.avatarVersion, me.avatarColor)
+                    } else Icon(if (tab == 4) Icons.Filled.Person else Icons.Outlined.PersonOutline, ft("tabProfile"))
+                })
+            }
+        } else if (current != FeedPage.Compose) {
+            // Every page opened on top of the tabs has a way back (the phone's back gesture still works too).
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.IconButton(nav.back) { Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, "Back") }
             }
         }
         Box(Modifier.weight(1f)) {
