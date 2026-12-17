@@ -78,6 +78,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.async
 import androidx.compose.material.icons.outlined.AccountCircle
@@ -266,6 +267,7 @@ private fun PostPage(page: FeedPage.Post, store: FeedStore, nav: FeedNav) {
     var error by remember(page.id) { mutableStateOf<Throwable?>(null) }
     var gone by remember(page.id) { mutableStateOf(false) }
     var reload by remember(page.id) { mutableIntStateOf(0) }
+    var newestFirst by rememberSaveable(page.id) { mutableStateOf(false) }
     LaunchedEffect(page.id, reload) {
         error = null
         try {
@@ -310,9 +312,28 @@ private fun PostPage(page: FeedPage.Post, store: FeedStore, nav: FeedNav) {
                             val last = i == continuations.lastIndex
                             FeedPostRow(part, store, nav.withoutOpenPost(), showDivider = last, large = true, lineAbove = true, lineBelow = !last)
                         }
-                        if (others.isNotEmpty()) item { Text(ft("repliesCount", others.size), Modifier.padding(16.dp, 12.dp), style = feedStyle(MaterialTheme.typography.titleSmall)) }
+                        if (others.isNotEmpty()) item {
+                            // "Top ⌄" on the left (a menu to switch to the newest), the number of replies on the right, like Threads and iOS.
+                            var menu by remember { mutableStateOf(false) }
+                            Row(Modifier.fillMaxWidth().padding(16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box {
+                                    Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { menu = true }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(ft(if (newestFirst) "sortNew" else "sortTop"), style = feedStyle(MaterialTheme.typography.titleMedium).copy(fontWeight = FontWeight.SemiBold))
+                                        Icon(Icons.Filled.KeyboardArrowDown, null, Modifier.size(20.dp))
+                                    }
+                                    DropdownMenu(menu, { menu = false }) {
+                                        DropdownMenuItem(text = { Text(ft("sortTop"), style = feedStyle()) }, onClick = { newestFirst = false; menu = false })
+                                        DropdownMenuItem(text = { Text(ft("sortNew"), style = feedStyle()) }, onClick = { newestFirst = true; menu = false })
+                                    }
+                                }
+                                Spacer(Modifier.weight(1f))
+                                Text(ft("repliesCount", others.size), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                         else if (continuations.isEmpty()) item { Text(ft("noReplies"), Modifier.padding(16.dp), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        items(others, key = { it.id }) { FeedPostRow(it, store, nav) }
+                        // Top: most liked first (equal likes keep the order they were written in). Newest: the latest first.
+                        val ordered = if (newestFirst) others.sortedByDescending { it.createdAt } else others.sortedByDescending { it.likeCount }
+                        items(ordered, key = { it.id }) { FeedPostRow(it, store, nav) }
                     }
                 }
             }
