@@ -58,6 +58,7 @@ fun FeedPostRow(
     nav: FeedNav,
     showDivider: Boolean = true,
 ) {
+    if (store.isDeleted(post.id)) return
     val onOpenPost = nav.openPost; val onOpenProfile = nav.openProfile; val onMention = nav.openMention; val onNeedsSignIn = nav.needSignIn
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var menu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -66,15 +67,13 @@ fun FeedPostRow(
     val context = LocalContext.current
     val liked = store.isLiked(post)
     val likes = store.likeCount(post)
-    Column(Modifier.fillMaxWidth().clickable { onOpenPost(post) }.padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Row(Modifier.fillMaxWidth().clickable { onOpenPost(post) }.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 4.dp)) {
+        Box(Modifier.padding(top = 4.dp).clickable { onOpenProfile(post.userId) }) { FeedAvatar(post.userId, 36.dp, post.avatarText, post.avatarVersion, post.avatarColor) }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.clickable { onOpenProfile(post.userId) }, verticalAlignment = Alignment.CenterVertically) {
-                FeedAvatar(post.userId, 36.dp, post.avatarText, post.avatarVersion, post.avatarColor)
-                Spacer(Modifier.width(10.dp))
-                Text(post.authorName, style = feedStyle(MaterialTheme.typography.titleSmall))
-            }
-            Spacer(Modifier.width(8.dp))
-            Text(feedTimeAgo(context, post.createdAt) + if (post.editedAt != null) " · " + ft("edited") else "", style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(post.authorName, style = feedStyle(MaterialTheme.typography.titleSmall).copy(fontSize = 15.sp), maxLines = 1, modifier = Modifier.clickable { onOpenProfile(post.userId) })
+            if (post.editedAt != null) Text("  " + ft("edited"), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             Spacer(Modifier.weight(1f))
             Box {
                 IconButton({ menu = true }, Modifier.size(32.dp)) { Icon(Icons.Filled.MoreHoriz, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -98,24 +97,26 @@ fun FeedPostRow(
             Text(ft("replyingTo", post.parentAuthorName), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
         }
         if (post.text.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
-            FeedWordText(post.text, profile = post.scriptProfile, onMention = onMention)
+            Spacer(Modifier.height(4.dp))
+            FeedWordText(post.text, size = 15.sp, profile = post.scriptProfile, onMention = onMention)
         }
         FeedImages(post)
-        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { store.toggleLike(post, onNeedsSignIn) }) {
-                Icon(if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, ft("like"), tint = if (liked) Color(0xFFE0245E) else MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+            val grey = MaterialTheme.colorScheme.onSurfaceVariant
+            Row(Modifier.clickable { store.toggleLike(post, onNeedsSignIn) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, ft("like"), Modifier.size(20.dp), tint = if (liked) Color(0xFFE0245E) else grey)
+                if (likes > 0) Text("  $likes", style = feedStyle(MaterialTheme.typography.bodySmall), color = grey)
             }
-            if (likes > 0) Text("$likes", style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.width(12.dp))
-            IconButton(onClick = { onOpenPost(post) }) { Icon(Icons.Outlined.ChatBubbleOutline, ft("reply"), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-            if (post.replyCount > 0) Text("${post.replyCount}", style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.width(12.dp))
-            IconButton(onClick = {
+            Row(Modifier.clickable { onOpenPost(post) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.ChatBubbleOutline, ft("reply"), Modifier.size(20.dp), tint = grey)
+                if (post.replyCount > 0) Text("  ${post.replyCount}", style = feedStyle(MaterialTheme.typography.bodySmall), color = grey)
+            }
+            Icon(Icons.Outlined.Link, ft("copyLink"), Modifier.clickable {
                 val link = "${FeedConfig.apiBaseUrl}/p/${post.id}"
                 (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("link", link))
                 Toast.makeText(context, FeedText.t(context, "linkCopied"), Toast.LENGTH_SHORT).show()
-            }) { Icon(Icons.Outlined.Link, ft("copyLink"), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }.padding(vertical = 8.dp).size(20.dp), tint = grey)
+        }
         }
     }
     if (confirm != null) androidx.compose.material3.AlertDialog(

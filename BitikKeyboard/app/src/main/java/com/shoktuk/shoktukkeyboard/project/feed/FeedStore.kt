@@ -1,6 +1,7 @@
 package com.shoktuk.shoktukkeyboard.project.feed
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -22,6 +23,9 @@ class FeedStore : ViewModel() {
 
     /** Likes the person just changed win over what a list was loaded with, so a like shows everywhere at once. */
     private val likeOverrides = mutableStateMapOf<String, FeedLikeState>()
+    /** Posts deleted in this run, so the lists that keep their own copy (profiles, replies, search) drop them at once. */
+    private val deletedIds = mutableStateListOf<String>()
+    fun isDeleted(id: String) = id in deletedIds
     private val likesInFlight = mutableSetOf<String>()
     private var generation = 0
     private var job: Job? = null
@@ -131,7 +135,7 @@ class FeedStore : ViewModel() {
         saved
     }
 
-    suspend fun delete(post: FeedPost): Boolean = runCatching { signedCall { FeedApi.send("DELETE", "/posts/${post.id}", FeedEmpty::class.java, token = FeedSession.token) } }.isSuccess.also { ok -> if (ok) posts = posts.filter { it.id != post.id } }
+    suspend fun delete(post: FeedPost): Boolean = runCatching { signedCall { FeedApi.send("DELETE", "/posts/${post.id}", FeedEmpty::class.java, token = FeedSession.token) } }.isSuccess.also { ok -> if (ok) { deletedIds.add(post.id); posts = posts.filter { it.id != post.id } } }
 
     suspend fun report(post: FeedPost, reason: String, note: String): Boolean = runCatching { signedCall { FeedApi.send("POST", "/posts/${post.id}/report", FeedEmpty::class.java, body = reportBody(reason, note), token = FeedSession.token) } }.isSuccess
     suspend fun reportUser(id: String, reason: String, note: String): Boolean = runCatching { signedCall { FeedApi.send("POST", "/users/$id/report", FeedEmpty::class.java, body = reportBody(reason, note), token = FeedSession.token) } }.isSuccess
