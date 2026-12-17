@@ -45,10 +45,9 @@ fun rememberKeyFeedback(): () -> Unit {
     return remember(view) {
         {
             val ctx = KeyboardViewControllerBase.context
-            if (ctx.sounds == Sounds.On) {
-                view.playSoundEffect(SoundEffectConstants.CLICK)
-            }
-            Haptics.vibrate(ctx, HapticFeedbackConstants.KEYBOARD_TAP)
+            // The buzz first: a plain motor needs tens of milliseconds to spin up, the click sound starts at once.
+            com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("buzz") { Haptics.vibrate(ctx, HapticFeedbackConstants.KEYBOARD_TAP) }
+            com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("click") { if (ctx.sounds == Sounds.On) view.playSoundEffect(SoundEffectConstants.CLICK) }
         }
     }
 }

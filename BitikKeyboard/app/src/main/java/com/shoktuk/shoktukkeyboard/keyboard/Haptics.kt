@@ -14,8 +14,9 @@ import com.shoktuk.shoktukkeyboard.project.data.Vibrations
 object Haptics {
     /** Sound and vibration are separate settings: the click sound follows Sounds, the buzz follows Vibrations. */
     fun perform(view: View, type: Int, force: Boolean = false) {
-        ClickSounds.click(view)
-        vibrate(view.context, type)
+        // The buzz first: a plain motor needs tens of milliseconds to spin up, the click sound starts at once.
+        com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("buzz") { vibrate(view.context, type) }
+        com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("click") { ClickSounds.click(view) }
     }
 
     fun keyTap(view: View, force: Boolean = false) = perform(view, HapticFeedbackConstants.KEYBOARD_TAP, force)
@@ -48,6 +49,9 @@ object Haptics {
 
     // The phone's own tick / click / heavy click where there are such effects, a short pulse of growing strength otherwise.
     private fun effectFor(vibrator: Vibrator, strength: Int): VibrationEffect? {
+        // The system tick is a good effect on a proper haptic motor (one that reports primitives) but only a faint fallback on a plain one
+        // (a POCO X3 gave nothing you could feel), so there the lightest level is a short pulse of set strength.
+        if (strength == 0 && vibrator.hasAmplitudeControl() && !hasPrimitives(vibrator)) return VibrationEffect.createOneShot(22L, 120)
         if (Build.VERSION.SDK_INT >= 29) {
             return VibrationEffect.createPredefined(
                 when (strength) { 0 -> VibrationEffect.EFFECT_TICK; 1 -> VibrationEffect.EFFECT_CLICK; else -> VibrationEffect.EFFECT_HEAVY_CLICK }
@@ -57,6 +61,9 @@ object Haptics {
         return if (vibrator.hasAmplitudeControl()) VibrationEffect.createOneShot(ms, amplitude)
         else VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE)
     }
+
+    private fun hasPrimitives(vibrator: Vibrator): Boolean =
+        Build.VERSION.SDK_INT >= 30 && vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_TICK)
 
     @Suppress("DEPRECATION")
     private fun vibratorOf(context: Context): Vibrator? =
