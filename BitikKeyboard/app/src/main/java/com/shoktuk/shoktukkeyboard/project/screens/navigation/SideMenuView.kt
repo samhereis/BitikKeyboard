@@ -307,7 +307,7 @@ fun SideMenuView(
                         navigationIcon = {
                             Box(Modifier.padding(start = 10.dp)) {
                                 if (com.shoktuk.shoktukkeyboard.project.feed.FeedChrome.canGoBack) {
-                                    com.shoktuk.shoktukkeyboard.project.feed.FeedCircleButton("Back", { com.shoktuk.shoktukkeyboard.project.feed.FeedChrome.goBack() }) {
+                                    com.shoktuk.shoktukkeyboard.project.feed.FeedCircleButton(com.shoktuk.shoktukkeyboard.project.feed.ft("back"), { com.shoktuk.shoktukkeyboard.project.feed.FeedChrome.goBack() }) {
                                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
                                     }
                                 } else {

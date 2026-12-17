@@ -30,9 +30,9 @@ Reference = iOS `Shoktuk Keyboard/Feed/*.swift` (branch `feature/feed`). Android
 - [~] Sign-in card like iOS (icon, bold centred title, Apple + Google buttons 50dp, centred terms with · between links); not looked at, needs a signed-out state
 - [x] Choose-a-name as a full page with a card and Save pill (kept a small Sign out link as a way out)
 - [x] Empty states with an icon above the words (Home, lists, search, load errors)
-- [ ] Dividers inset like iOS (Android rows use full-width lines)
+- [x] Dividers between posts inset 12dp each side like iOS (settings / sheet rows already inset)
 - [ ] Letters editor: iOS `FeedAvatarEditor` has more than our Letters field + swatches
-- [ ] Back button label is a literal "Back" (no translated string)
+- [x] Back button label is a translated string (`back` in feed.csv; the Orkhon form 𐰀𐰺𐱅𐰴𐰀 needs your review)
 
 ## Before release
 - [ ] Second Android Google OAuth client with the Play app-signing SHA-1

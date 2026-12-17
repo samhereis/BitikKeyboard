@@ -176,7 +176,7 @@ fun FeedPostRow(
         },
         dismissButton = { androidx.compose.material3.TextButton({ confirm = null }) { Text(ft("cancel"), style = feedStyle()) } },
     )
-    if (showDivider) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    if (showDivider) HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 }
 
 @Composable
