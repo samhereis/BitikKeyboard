@@ -150,7 +150,6 @@ fun FeedRoot(openSettings: Boolean = false, onSettingsClosed: () -> Unit = {}) {
             is FeedPage.Post -> titles["post"]
             FeedPage.Blocked -> titles["blocked"]
             FeedPage.Settings -> titles["settings"]
-            is FeedPage.FollowList -> titles[if (current.followers) "followers" else "following"]
             else -> null
         }
     }
@@ -184,7 +183,7 @@ fun FeedRoot(openSettings: Boolean = false, onSettingsClosed: () -> Unit = {}) {
                 FeedPage.EditProfile, is FeedPage.Compose, FeedPage.Account -> Unit
                 is FeedPage.Post -> PostPage(current, store, nav)
                 is FeedPage.Profile -> ProfilePage(current, store, nav)
-                is FeedPage.FollowList -> FeedPeopleList({ store.followList(current.userId, current.followers) }, if (current.followers) "noFollowers" else "noFollowingYet", nav)
+                is FeedPage.FollowList -> FeedFollowListPage(current.userId, current.followers, store, nav)
             }
         }
     }

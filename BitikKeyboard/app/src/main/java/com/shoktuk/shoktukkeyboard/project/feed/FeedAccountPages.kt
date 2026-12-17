@@ -16,7 +16,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -54,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
 /** Allowed in a username: Latin letters, digits, "." and "_" (3-24, no ".." and no "." at either end). Mirror of isValidUsername in the Worker. */
@@ -246,6 +249,92 @@ fun FeedPeopleList(load: suspend () -> List<FeedUser>?, emptyKey: String, nav: F
                 }
             }
         } }
+    }
+}
+
+/**
+ * Who follows a person and whom they follow, like Threads: two tabs with their counts, a search box, and a Follow /
+ * Following button on every row. [followersFirst] picks the tab that opens first.
+ */
+@Composable
+fun FeedFollowListPage(userId: String, followersFirst: Boolean, store: FeedStore, nav: FeedNav) {
+    val scope = rememberCoroutineScope()
+    var showFollowers by remember { mutableStateOf(followersFirst) }
+    var followers by remember { mutableStateOf<List<FeedUser>?>(null) }
+    var following by remember { mutableStateOf<List<FeedUser>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var reload by remember { mutableStateOf(0) }
+    var query by remember { mutableStateOf("") }
+    val followedHere = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
+    LaunchedEffect(reload) {
+        failed = false
+        val a = scope.async { store.followList(userId, true) }
+        val b = scope.async { store.followList(userId, false) }
+        a.await()?.let { followers = it }
+        b.await()?.let { following = it }
+        failed = followers == null && following == null
+    }
+    val list = if (showFollowers) followers else following
+    val needle = query.trim().lowercase()
+    val shown = list.orEmpty().filter { needle.isEmpty() || (it.username ?: "").lowercase().contains(needle) }
+    val ink = MaterialTheme.colorScheme.onSurface
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth()) {
+            for ((isFollowers, titleKey, count) in listOf(Triple(true, "followersTitle", followers?.size), Triple(false, "followingTitle", following?.size))) {
+                val selected = showFollowers == isFollowers
+                Column(Modifier.weight(1f).clickable { showFollowers = isFollowers }.padding(top = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(ft(titleKey), style = feedStyle().copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = if (selected) ink else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(count?.toString() ?: " ", style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(6.dp))
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(if (selected) ink else androidx.compose.ui.graphics.Color.Transparent))
+                }
+            }
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        when {
+            failed -> Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Text(ft("failed"), style = feedStyle()); Spacer(Modifier.height(12.dp)); Button({ reload++ }) { Text(ft("retry"), style = feedStyle()) }
+            }
+            list == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+            else -> FeedPullRefresh({ reload++; kotlinx.coroutines.delay(700) }) { LazyColumn(Modifier.fillMaxSize()) {
+                item {
+                    Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp).height(40.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Search, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.width(8.dp))
+                        Box(Modifier.weight(1f), Alignment.CenterStart) {
+                            if (query.isEmpty()) Text(ft("searchPeople"), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            androidx.compose.foundation.text.BasicTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, textStyle = feedStyle().copy(color = ink), cursorBrush = androidx.compose.ui.graphics.SolidColor(ink))
+                        }
+                        if (query.isNotEmpty()) Icon(Icons.Filled.Close, ft("searchClear"), Modifier.size(18.dp).clickable { query = "" }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                if (shown.isEmpty()) item {
+                    Column(Modifier.fillMaxWidth().padding(top = 60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(if (query.isEmpty()) Icons.Outlined.Groups else Icons.Filled.Search, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                        Spacer(Modifier.height(12.dp))
+                        Text(ft(if (query.isNotEmpty()) "searchNothing" else if (showFollowers) "noFollowers" else "noFollowingYet"), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                items(shown, key = { it.id }) { u ->
+                    Row(Modifier.fillMaxWidth().clickable { nav.openProfile(u.id) }.padding(16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FeedAvatar(u.id, 44.dp, u.avatarText, u.avatarVersion, u.avatarColor)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(u.username ?: "", style = feedStyle().copy(fontFamily = FeedFont.post, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 17.sp), maxLines = 1)
+                            if (!u.bio.isNullOrEmpty()) Text(u.bio, style = feedStyle(MaterialTheme.typography.bodyMedium), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        }
+                        if (FeedSession.isSignedIn && u.id != FeedSession.user?.id) {
+                            val isFollowing = followedHere[u.id] ?: u.followedByMe ?: false
+                            FeedFollowPill(isFollowing) {
+                                followedHere[u.id] = !isFollowing  // shown at once; the server's answer settles it
+                                scope.launch { followedHere[u.id] = store.setFollowing(!isFollowing, u.id)?.followedByMe ?: isFollowing }
+                            }
+                        }
+                    }
+                    HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                }
+            } }
+        }
     }
 }
 
