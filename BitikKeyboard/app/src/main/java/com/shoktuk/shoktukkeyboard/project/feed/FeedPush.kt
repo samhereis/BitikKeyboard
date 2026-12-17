@@ -75,17 +75,22 @@ object FeedPush {
     /** Tells the Worker this phone's token (when signed in with a name, allowed and switched on). Safe to call as often as you like. */
     fun register() {
         val app = app ?: return
-        if (!enabled || !FeedSession.isSignedIn || FeedSession.user?.username == null || !available(app) || !hasPermission(app)) return
+        if (!enabled || !FeedSession.isSignedIn || FeedSession.user?.username == null || !available(app) || !hasPermission(app)) {
+            android.util.Log.i("FeedPush", "not registering: enabled=$enabled signedIn=${FeedSession.isSignedIn} name=${FeedSession.user?.username != null} firebase=${available(app)} permission=${hasPermission(app)}")
+            return
+        }
         ensureChannel(app)
-        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
-            scope.launch {
-                runCatching {
-                    FeedApi.send("PUT", "/devices", FeedEmpty::class.java, body = mapOf("token" to token, "platform" to "fcm", "lang" to language()), token = FeedSession.token)
-                    registeredToken = token
-                    prefs?.edit { putString("registered", token) }
+        FirebaseMessaging.getInstance().token
+            .addOnFailureListener { android.util.Log.w("FeedPush", "no Firebase token", it) }
+            .addOnSuccessListener { token ->
+                scope.launch {
+                    runCatching {
+                        FeedApi.send("PUT", "/devices", FeedEmpty::class.java, body = mapOf("token" to token, "platform" to "fcm", "lang" to language()), token = FeedSession.token)
+                        registeredToken = token
+                        prefs?.edit { putString("registered", token) }
+                    }.onFailure { android.util.Log.w("FeedPush", "could not register the token", it) }
                 }
             }
-        }
     }
 
     /** This phone no longer wants them (switched off, or signed out): the Worker forgets the token. Call before the session is cleared. */
