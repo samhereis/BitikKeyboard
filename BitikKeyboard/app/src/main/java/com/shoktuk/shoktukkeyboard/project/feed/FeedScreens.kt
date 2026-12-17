@@ -80,6 +80,24 @@ fun FeedRoot(openSettings: Boolean = false, onSettingsClosed: () -> Unit = {}) {
     var editTarget by remember { mutableStateOf<FeedPost?>(null) }
     LaunchedEffect(openSettings) { if (openSettings) { stack = stack + FeedPage.Settings; onSettingsClosed() } }
     LaunchedEffect(FeedSession.token) { if (FeedSession.isSignedIn) store.loadMe() }
+    // Notifications: once somebody is signed in with a name, the system permission is asked (once) and this phone is registered.
+    val askPermission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { FeedPush.register() }
+    LaunchedEffect(FeedSession.user?.id, FeedSession.user?.username) {
+        FeedPush.init(context)
+        if (FeedSession.user?.username != null) {
+            if (FeedPush.shouldAskPermission(context)) { FeedPush.markAsked(); askPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS) } else FeedPush.register()
+        }
+    }
+    // A tapped notification opens the post (or the person who followed).
+    LaunchedEffect(FeedPush.pending) {
+        val (kind, postId, userId) = FeedPush.pending ?: return@LaunchedEffect
+        FeedPush.pending = null
+        when {
+            kind == "follow" && userId != null -> stack = stack + FeedPage.Profile(userId, null)
+            postId != null -> stack = stack + FeedPage.Post(postId, null)
+            else -> tab = 3
+        }
+    }
 
     BackHandler(enabled = stack.isNotEmpty()) { stack = stack.dropLast(1) }
     val nav = remember {

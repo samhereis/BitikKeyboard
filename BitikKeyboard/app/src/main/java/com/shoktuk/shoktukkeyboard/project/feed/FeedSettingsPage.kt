@@ -1,6 +1,14 @@
 package com.shoktuk.shoktukkeyboard.project.feed
 
+import android.Manifest
+import android.content.Intent
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.Switch
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,5 +44,21 @@ fun FeedSettingsPage() {
             FeedReadingView(FeedReading("jaz", "yaz"), androidx.compose.ui.unit.TextUnit(20f, androidx.compose.ui.unit.TextUnitType.Sp), MaterialTheme.colorScheme.primary)
         }
         Text(ft("readingStyleHint"), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (FeedSession.isSignedIn) {
+            HorizontalDivider()
+            val context = LocalContext.current
+            val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                if (granted) FeedPush.register()
+                else context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(ft("notifications"), Modifier.weight(1f), style = feedStyle(MaterialTheme.typography.titleSmall))
+                Switch(FeedPush.enabled, { on ->
+                    FeedPush.switchTo(on)
+                    if (on && !FeedPush.hasPermission(context)) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                })
+            }
+            Text(ft("notificationsNote"), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }

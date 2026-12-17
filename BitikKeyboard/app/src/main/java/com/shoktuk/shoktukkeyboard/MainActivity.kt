@@ -33,6 +33,12 @@ class MainActivity : ComponentActivity() {
 
     /** The way back from Sign in with Apple (a browser tab): bitikkeyboard://apple?id_token=... */
     private fun handleFeedSignInIntent(intent: Intent?) {
+        // A tapped Feed notification carries what happened (k), the post (p) and who did it (u).
+        intent?.getStringExtra("k")?.let { kind ->
+            com.shoktuk.shoktukkeyboard.project.feed.FeedPush.open(kind, intent.getStringExtra("p"), intent.getStringExtra("u"))
+            requestedDestination = com.shoktuk.shoktukkeyboard.project.screens.navigation.MainTabs.FEED.route
+            intent.removeExtra("k")
+        }
         if (intent?.data?.scheme != "bitikkeyboard") return
         lifecycleScope.launch {
             if (com.shoktuk.shoktukkeyboard.project.feed.FeedSignIn.handleIntent(this@MainActivity, intent)) {
@@ -45,6 +51,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         com.shoktuk.shoktukkeyboard.project.data.SettingsManager.migrateKeyboardHeight(this)
+        com.shoktuk.shoktukkeyboard.project.feed.FeedPush.init(this)
+        com.shoktuk.shoktukkeyboard.project.feed.FeedPush.ensureChannel(this)
         enableEdgeToEdge()
         requestedDestination = intent?.getStringExtra(EXTRA_DESTINATION)
         handleFeedSignInIntent(intent)

@@ -100,6 +100,9 @@ dependencies {
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)
     implementation(libs.androidx.browser)
+    // Feed push notifications (Firebase Cloud Messaging)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 
     // Google Play In-App Review (native rate-us popup)
     implementation(libs.play.review.ktx)

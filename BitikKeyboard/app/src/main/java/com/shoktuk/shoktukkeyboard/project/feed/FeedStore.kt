@@ -165,11 +165,12 @@ class FeedStore : ViewModel() {
     /** Removes the account and everything of it on the server, then signs out here. */
     suspend fun deleteAccount(): Boolean {
         val ok = runCatching { signedCall { FeedApi.send("DELETE", "/me", FeedEmpty::class.java, token = FeedSession.token) } }.isSuccess
-        if (ok) signOut()
+        if (ok) { FeedPush.forget(); signOut() }
         return ok
     }
 
     fun signOut() {
+        FeedPush.unregister() // before the session goes, so the Worker still knows who is asking
         FeedSession.signOut()
         posts = emptyList(); likeOverrides.clear(); following = false
         refresh()

@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Only the Feed (Bitme) tab uses the network: nothing typed on the keyboard is ever sent. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Feed notifications (a like, a reply, a new follower, a mention): asked once, after signing in, and switchable in Feed settings. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="true"
@@ -67,6 +69,21 @@
                 android:name="android.view.im"
                 android:resource="@xml/method" />
         </service>
+
+        <!-- Feed notifications arrive through Firebase Cloud Messaging. -->
+        <service
+            android:name=".project.feed.FeedMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="feed" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
 
     </application>
 
