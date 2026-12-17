@@ -111,7 +111,8 @@ fun SideMenuView(
     LaunchedEffect(requestedDestination) {
         val known = MainTabs.entries.map { it.route } + SettingScreens.entries.map { it.id }
         if (requestedDestination != null && requestedDestination in known) {
-            navController.navigate(requestedDestination)
+            // Already on that page (a tapped Feed notification while the Feed is open): stay, or the page would be rebuilt and lose what it was just told to show.
+            if (navController.currentDestination?.route != requestedDestination) navController.navigate(requestedDestination) { launchSingleTop = true }
         }
         if (requestedDestination != null) onDestinationHandled()
     }
