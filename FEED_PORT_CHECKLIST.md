@@ -23,9 +23,9 @@ Reference = iOS `Shoktuk Keyboard/Feed/*.swift` (branch `feature/feed`). Android
 - [x] Post `…` menu as a bottom sheet (grouped rows, title left + icon right, red group), with Copy link
 - [x] Report as a sheet (reason card, details, also block, Send) · [~] Edit post as a sheet (needs a post under 15 min old to try)
 - [x] Reply bar expand button: opens the Reply composer with the parent above and the typed text
-- [ ] Activity grouping: New / Today / Yesterday / Earlier and "@a and 3 more" lines (strings exist, list is flat)
-- [ ] Pull to refresh on lists (iOS has it)
-- [ ] Full-size profile picture viewer (tap the picture)
+- [~] Activity grouping: New / Today / Yesterday / Earlier, "@a and 3 more" lines, coloured badges, Follow back, chips All / Replies / Follows / Mentions (compiles; this account has no activity, so only the empty state was seen). Missing: heart / reply counts under a reply line
+- [x] Pull to refresh: Home, post page, profile, Activity, follower / blocked lists
+- [x] Full-size profile picture viewer (tap the picture on a profile)
 - [ ] Follow list and Blocked list rows: not compared with iOS yet
 - [ ] Sign-in card / sheet: not compared with iOS yet
 - [ ] Empty states with icons on every list (profile tabs, lists)

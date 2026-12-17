@@ -13,6 +13,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.fillMaxSize
+import kotlinx.coroutines.launch
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -98,6 +100,39 @@ fun FeedMenuSheet(groups: List<List<FeedMenuItem>>, onClose: () -> Unit) {
                         if (index < items.lastIndex) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 16.dp), color = ink.copy(alpha = 0.1f))
                     }
                 }
+            }
+        }
+    }
+}
+
+
+/** Pull down to load again, like iOS `refreshable`. [onRefresh] runs while the spinner shows. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FeedPullRefresh(onRefresh: suspend () -> Unit, modifier: Modifier = Modifier.fillMaxSize(), content: @Composable () -> Unit) {
+    var refreshing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = { scope.launch { refreshing = true; try { onRefresh() } finally { refreshing = false } } },
+        modifier = modifier,
+    ) { content() }
+}
+
+
+/** A profile picture shown large on a dark background. Tap anywhere (or the close button) to leave, like iOS. */
+@Composable
+fun FeedAvatarViewer(user: FeedUser, onClose: () -> Unit) {
+    androidx.compose.ui.window.Dialog(onClose, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.92f)).clickable(interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onClose() },
+        ) {
+            androidx.compose.foundation.layout.Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+                FeedAvatar(user.id, 320.dp, user.avatarText, user.avatarVersion, user.avatarColor)
+                Text(user.username ?: "", style = feedStyle(MaterialTheme.typography.titleLarge), color = androidx.compose.ui.graphics.Color.White)
+            }
+            Box(Modifier.align(Alignment.TopEnd).padding(16.dp).padding(top = 24.dp).size(40.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.18f)).clickable { onClose() }, Alignment.Center) {
+                Icon(Icons.Filled.Close, "Close", Modifier.size(20.dp), tint = androidx.compose.ui.graphics.Color.White)
             }
         }
     }

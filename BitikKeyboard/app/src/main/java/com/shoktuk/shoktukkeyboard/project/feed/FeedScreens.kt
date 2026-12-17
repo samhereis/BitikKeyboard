@@ -78,6 +78,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import kotlinx.coroutines.awaitAll
@@ -248,13 +249,13 @@ private fun HomePage(store: FeedStore, nav: FeedNav) {
                 store.posts.isEmpty() && store.isLoading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
                 store.posts.isEmpty() && store.loadError != null -> CenterNote(FeedText.message(context, store.loadError!!)) { store.refresh() }
                 store.posts.isEmpty() -> CenterNote(ft(if (store.following) "emptyFollowing" else "empty"))
-                else -> LazyColumn(Modifier.fillMaxSize()) {
+                else -> FeedPullRefresh({ store.refresh(); kotlinx.coroutines.delay(200); androidx.compose.runtime.snapshotFlow { store.isLoading }.first { !it } }) { LazyColumn(Modifier.fillMaxSize()) {
                     items(store.posts, key = { it.id }) { post ->
                         FeedPostRow(post, store, nav)
                         LaunchedEffect(post.id) { store.loadMoreIfNeeded(post) }
                     }
                     if (store.isLoading) item { Box(Modifier.fillMaxWidth().padding(16.dp), Alignment.Center) { CircularProgressIndicator() } }
-                }
+                } }
             }
         }
     }
@@ -308,7 +309,7 @@ private fun PostPage(page: FeedPage.Post, store: FeedStore, nav: FeedNav) {
                     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
                     // Like Threads, the page opens on the post itself, with what it answers just above.
                     LaunchedEffect(ancestors.size) { if (ancestors.isNotEmpty()) listState.scrollToItem(ancestors.size) }
-                    LazyColumn(Modifier.fillMaxSize(), state = listState) {
+                    FeedPullRefresh({ reload++; kotlinx.coroutines.delay(700) }) { LazyColumn(Modifier.fillMaxSize(), state = listState) {
                         itemsIndexed(ancestors, key = { _, it -> "up-" + it.id }) { _, parent -> FeedPostRow(parent, store, nav, showDivider = false, lineBelow = true) }
                         item { FeedPostRow(shown, store, nav.withoutOpenPost(), showDivider = continuations.isEmpty(), large = true, lineAbove = ancestors.isNotEmpty(), lineBelow = continuations.isNotEmpty(), follow = pill) }
                         itemsIndexed(continuations, key = { _, it -> it.id }) { i, part ->
@@ -337,7 +338,7 @@ private fun PostPage(page: FeedPage.Post, store: FeedStore, nav: FeedNav) {
                         // Top: most liked first (equal likes keep the order they were written in). Newest: the latest first.
                         val ordered = if (newestFirst) others.sortedByDescending { it.createdAt } else others.sortedByDescending { it.likeCount }
                         items(ordered, key = { it.id }) { FeedPostRow(it, store, nav) }
-                    }
+                    } }
                 }
             }
         }
@@ -388,6 +389,7 @@ private fun ProfilePage(page: FeedPage.Profile, store: FeedStore, nav: FeedNav) 
     }
     // Up to three of their followers, drawn overlapping before "N followers" like on iOS and Threads.
     var followerFaces by remember(page) { mutableStateOf<List<FeedUser>>(emptyList()) }
+    var viewer by remember(page) { mutableStateOf(false) }
     LaunchedEffect(shown?.id, shown?.followerCount) {
         followerFaces = if (shown != null && (shown.followerCount ?: 0) > 0) store.followList(shown.id, true).orEmpty().take(3) else emptyList()
     }
@@ -395,7 +397,7 @@ private fun ProfilePage(page: FeedPage.Profile, store: FeedStore, nav: FeedNav) 
         missing -> CenterNote(ft("profileGone"))
         shown == null && error != null -> CenterNote(FeedText.message(context, error!!)) { reload++ }
         shown == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-        else -> LazyColumn(Modifier.fillMaxSize()) {
+        else -> FeedPullRefresh({ reload++; kotlinx.coroutines.delay(700) }) { LazyColumn(Modifier.fillMaxSize()) {
             item {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -415,7 +417,8 @@ private fun ProfilePage(page: FeedPage.Profile, store: FeedStore, nav: FeedNav) 
                             Text(ft("followingCount", shown.followingCount ?: 0), Modifier.clickable { nav.push(FeedPage.FollowList(shown.id, false)) }, style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    FeedAvatar(shown.id, 76.dp, shown.avatarText, shown.avatarVersion, shown.avatarColor)
+                    Box(Modifier.clip(CircleShape).clickable { viewer = true }) { FeedAvatar(shown.id, 76.dp, shown.avatarText, shown.avatarVersion, shown.avatarColor) }
+                    if (viewer) FeedAvatarViewer(shown) { viewer = false }
                 }
                 if (!shown.bio.isNullOrEmpty()) Box(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) { FeedWordText(shown.bio, onMention = nav.openMention) }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -476,7 +479,7 @@ private fun ProfilePage(page: FeedPage.Profile, store: FeedStore, nav: FeedNav) 
                     } else FeedPostRow(post, store, nav, showReplyingTo = tab == 1)
                 }
             }
-        }
+        } }
     }
 }
 

@@ -183,7 +183,7 @@ fun FeedPeopleList(load: suspend () -> List<FeedUser>?, emptyKey: String, nav: F
         }
         list == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
         list.isEmpty() -> Box(Modifier.fillMaxSize().padding(32.dp), Alignment.Center) { Text(ft(emptyKey), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        else -> LazyColumn(Modifier.fillMaxSize()) {
+        else -> FeedPullRefresh({ reload++; kotlinx.coroutines.delay(700) }) { LazyColumn(Modifier.fillMaxSize()) {
             items(list, key = { it.id }) { u ->
                 Row(Modifier.fillMaxWidth().clickable { nav.openProfile(u.id) }.padding(16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     FeedAvatar(u.id, 40.dp, u.avatarText, u.avatarVersion, u.avatarColor)
@@ -192,7 +192,7 @@ fun FeedPeopleList(load: suspend () -> List<FeedUser>?, emptyKey: String, nav: F
                     action?.invoke(u) { reload++ }
                 }
             }
-        }
+        } }
     }
 }
 
