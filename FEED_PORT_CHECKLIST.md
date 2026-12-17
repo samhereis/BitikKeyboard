@@ -55,4 +55,4 @@ Media tab layout · follow lists · blocked list · report reasons · edit-post 
 - Own-post menu (Threads): Ask Meta AI, Copy link, Save, Pin to profile, Archive, Hide like and share counts, Post options, Delete. Ours (Edit, Copy link, Copy text, Delete) already covers what the Feed has; nothing to add.
 - Other people's post menu (Threads): translation, Copy link, Save, Interested / Not interested, Mute, Restrict, Block, Report. Ours has Copy link, Report, Block (no mute/restrict/save in the Feed).
 - Report reasons (Threads): don't like it, bullying, self-harm, violence/hate, restricted items, nudity, scam/spam, fake account, false information. Ours (spam, harassment, hate, violence, self-harm, impersonation, other) covers the same ground; nothing to change.
-- Activity (Threads): a "New" section above the day sections; ours should show the same split if it doesn't already.
+- Activity (Threads): a "New" section above the day sections; ours already has New / Today / Yesterday / Earlier.
