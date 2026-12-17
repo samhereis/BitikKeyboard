@@ -31,7 +31,7 @@ Reference = iOS `Shoktuk Keyboard/Feed/*.swift` (branch `feature/feed`). Android
 - [x] Choose-a-name as a full page with a card and Save pill (kept a small Sign out link as a way out)
 - [x] Empty states with an icon above the words (Home, lists, search, load errors)
 - [x] Dividers between posts inset 12dp each side like iOS (settings / sheet rows already inset)
-- [ ] Letters editor: iOS `FeedAvatarEditor` has more than our Letters field + swatches
+- [x] Profile picture studio like iOS `FeedAvatarEditor`: the big circle is the text field (2 symbols, no spaces), 12 colours in two rows with a ring, Letters / Photo / Remove round buttons, ✓ saves at once and closes (a picked or removed photo closes it too). Typing and colour tried; not saved on the test account
 - [x] Back button label is a translated string (`back` in feed.csv; the Orkhon form 𐰀𐰺𐱅𐰴𐰀 needs your review)
 
 ## Before release

@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -62,6 +64,7 @@ fun FeedEditProfilePage(store: FeedStore, nav: FeedNav) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val badBio = FeedScript.disallowed(bio)
+    var picture by remember { mutableStateOf(false) }
     val hasPicture = me.avatarText != null || me.avatarVersion != null
     val photoPicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
@@ -70,14 +73,13 @@ fun FeedEditProfilePage(store: FeedStore, nav: FeedNav) {
                 try {
                     val jpeg = FeedImageTools.squareAvatar(context, uri) ?: throw FeedApiError.Rejected("bad_image")
                     store.uploadAvatar(jpeg)
-                    symbols = ""
+                    symbols = ""; picture = false
                 } catch (e: Exception) { error = FeedText.message(context, e) }
                 busy = false
             }
         }
     }
 
-    var picture by remember { mutableStateOf(false) }
     var lettersOpen by remember { mutableStateOf(false) }
     val ink = MaterialTheme.colorScheme.onSurface
     val valid = !busy && FeedUsername.isValid(username) && badBio.isEmpty()
@@ -136,40 +138,83 @@ fun FeedEditProfilePage(store: FeedStore, nav: FeedNav) {
         }
     }
 
-    if (picture) FeedSheet(ft("profilePicture"), onClose = { picture = false; lettersOpen = false }, trailing = {
-        FeedCircleButton("Done", { picture = false; lettersOpen = false }) { Icon(Icons.Filled.Check, null, Modifier.size(22.dp)) }
-    }) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(24.dp)) {
-            Box(Modifier.padding(top = 20.dp)) { FeedAvatar(me.id, 140.dp, symbols.ifEmpty { null }, if (symbols.isEmpty()) me.avatarVersion else null, color) }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                @Composable
-                fun Option(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, onClick: () -> Unit) {
-                    Column(Modifier.width(96.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.size(58.dp).clip(CircleShape).background(ink.copy(alpha = 0.1f)), Alignment.Center) { Icon(icon, null, tint = tint) }
-                        Text(label, Modifier.padding(top = 8.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = if (tint == ink) MaterialTheme.colorScheme.onSurfaceVariant else tint, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    }
-                }
-                Option(ft("avatarLetters"), Icons.Filled.TextFields, ink) { lettersOpen = !lettersOpen }
-                Option(ft("choosePhoto"), Icons.Outlined.Image, ink) { if (!busy) pickPhoto() }
-                if (hasPicture) Option(ft("removePicture"), Icons.Outlined.Delete, MaterialTheme.colorScheme.error) { if (!busy) removePhoto() }
+    // The picture studio, like iOS: the big circle is the text field in Letters mode, 12 colours below, ✓ saves at once.
+    var sSymbols by remember(picture) { mutableStateOf(symbols) }
+    var sColor by remember(picture) { mutableStateOf(color) }
+    var lettersMode by remember(picture) { mutableStateOf(me.avatarVersion == null) }
+    val sBad = FeedScript.disallowed(sSymbols)
+    val sChanged = sSymbols != (me.avatarText ?: "") || sColor != me.avatarColor
+    val canSaveLetters = lettersMode && sBad.isEmpty() && sChanged && !busy
+    if (picture) FeedSheet(ft("profilePicture"), onClose = { picture = false }, trailing = {
+        FeedCircleButton(ft("save"), {
+            busy = true; error = null
+            scope.launch {
+                try {
+                    store.updateMe(mapOf("avatarText" to sSymbols.trim(), "avatarColor" to sColor))
+                    symbols = sSymbols; color = sColor; picture = false
+                } catch (e: Exception) { error = FeedText.message(context, e) }
+                busy = false
             }
-            if (lettersOpen) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ink.copy(alpha = 0.06f)).padding(14.dp)) {
-                    Box {
-                        if (symbols.isEmpty()) Text(ft("symbolsPlaceholder"), style = feedStyle(MaterialTheme.typography.bodyLarge), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+        }, enabled = canSaveLetters) { Icon(Icons.Filled.Check, null, Modifier.size(22.dp)) }
+    }) {
+        val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+        var typing by remember { mutableStateOf(false) }
+        androidx.compose.runtime.LaunchedEffect(Unit) { if (lettersMode) runCatching { focus.requestFocus() } }
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp)) {
+            val big = 156.dp
+            Box(Modifier.padding(top = 14.dp)) {
+                if (lettersMode) {
+                    val two = sSymbols.codePointCount(0, sSymbols.length) >= 2
+                    val size = (big.value * if (two) 0.38f else 0.5f).sp
+                    Box(
+                        Modifier.size(big).clip(CircleShape).background(FeedTheme.sealColor(me.id, sColor))
+                            .border(if (typing) 2.dp else 0.dp, ink.copy(alpha = 0.35f), CircleShape)
+                            .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { focus.requestFocus() },
+                        Alignment.Center,
+                    ) {
+                        if (sSymbols.isEmpty()) Text(FeedTheme.sealGlyph(me.id), color = Color.White.copy(alpha = 0.35f), fontFamily = FeedFont.post, fontSize = size)
                         BasicTextField(
-                            symbols, { symbols = it.codePoints().toArray().take(2).joinToString("") { cp -> String(Character.toChars(cp)) } }, Modifier.fillMaxWidth(),
-                            singleLine = true, textStyle = fieldStyle, cursorBrush = SolidColor(ink),
+                            sSymbols,
+                            { new -> sSymbols = new.filter { !it.isWhitespace() }.codePoints().toArray().take(2).joinToString("") { cp -> String(Character.toChars(cp)) }; error = null },
+                            Modifier.padding(horizontal = big * 0.08f).focusRequester(focus).onFocusChanged { typing = it.isFocused },
+                            singleLine = true,
+                            textStyle = TextStyle(fontFamily = FeedFont.post, fontSize = size, color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                            cursorBrush = SolidColor(Color.White),
                         )
                     }
+                } else {
+                    FeedAvatar(me.id, big, me.avatarText, me.avatarVersion, me.avatarColor)
                 }
-                Text(ft("symbolsHint"), Modifier.padding(horizontal = 4.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FeedTheme.palette.forEachIndexed { index, c ->
-                        val selected = (color ?: FeedTheme.stableHash(me.id).rem(6).toInt()) == index
-                        Box(Modifier.size(34.dp).clip(CircleShape).background(c).border(if (selected) 3.dp else 0.dp, ink, CircleShape).clickable { color = index })
+            }
+            Text(ft("avatarTypeHint"), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (lettersMode) 1f else 0f))
+            error?.let { Text(it, style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error) }
+            if (sBad.isNotEmpty()) Text(ft("notAllowed", sBad.take(8).joinToString(" ")), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error)
+            if (lettersMode) {
+                val current = sColor ?: FeedTheme.stableHash(me.id).rem(6).toInt()
+                Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    FeedTheme.palette.withIndex().toList().chunked(6).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            row.forEach { (index, c) ->
+                                Box(Modifier.size(46.dp).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { sColor = index }, Alignment.Center) {
+                                    Box(Modifier.size(38.dp).clip(CircleShape).background(c))
+                                    if (current == index) Box(Modifier.size(46.dp).border(2.dp, ink, CircleShape))
+                                }
+                            }
+                        }
                     }
                 }
+            }
+            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                @Composable
+                fun Option(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, highlighted: Boolean = false, onClick: () -> Unit) {
+                    Column(Modifier.width(84.dp).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(56.dp).clip(CircleShape).background(ink.copy(alpha = if (highlighted) 0.14f else 0.07f)), Alignment.Center) { Icon(icon, null, tint = tint) }
+                        Text(label, Modifier.padding(top = 8.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = if (tint == ink) MaterialTheme.colorScheme.onSurfaceVariant else tint, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
+                    }
+                }
+                Option(ft("avatarLetters"), Icons.Filled.TextFields, ink, lettersMode) { lettersMode = true; runCatching { focus.requestFocus() } }
+                Option(ft("choosePhoto"), Icons.Outlined.Image, ink, !lettersMode) { if (!busy) pickPhoto() }
+                if (hasPicture) Option(ft("removePicture"), Icons.Outlined.Delete, MaterialTheme.colorScheme.error) { if (!busy) { removePhoto(); picture = false } }
             }
         }
     }
