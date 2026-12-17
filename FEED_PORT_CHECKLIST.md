@@ -14,7 +14,7 @@ Reference = iOS `Shoktuk Keyboard/Feed/*.swift` (branch `feature/feed`). Android
 - [x] Profile photo (choose, remove, letters + colour)
 - [x] Push notifications (FCM) and the Feed settings page (script, reading style, notifications switch)
 - [x] Photo upload from the system gallery picker (posted, shows in Media tab, deleted), notification tap (follow → profile; fixed a bug when the Feed was already open), a second account liking / following (tested emulator `samhereis` ↔ iOS `shoktuk_bitik`). Not tried: reply notification tap
-- [ ] Tested on the real phone (POCO X3) and in dark mode
+- [x] Dark mode on the emulator (Home, profile, Activity look right) · [ ] Tested on the real phone (POCO X3), still yours to try
 
 ## Look (page by page)
 - [x] Header (round buttons, title, back), tab strip and underline, For you / Following pill
