@@ -1,6 +1,7 @@
 package com.shoktuk.shoktukkeyboard
 
 import BasicInfo_Screen
+import com.shoktuk.shoktukkeyboard.project.screens.navigation.BetaBadge
 import HowToEnable_Screen
 import Language
 import LetterMemorizeScreenCompose
@@ -205,6 +206,7 @@ fun SideMenuView(
                             }
                         },
                         label = {},
+                        badge = { if (drawerItem.path == Loc_SideMenu.FEED) BetaBadge() },
                         modifier = Modifier.padding(5.dp)
                     )
                 }
@@ -300,8 +302,10 @@ fun SideMenuView(
                     androidx.compose.material3.CenterAlignedTopAppBar(
                         title = {
                             Text(
-                                text = com.shoktuk.shoktukkeyboard.project.feed.FeedChrome.title ?: Loc_SideMenu.FEED.titleKey.localized("sideBar", context),
+                                text = com.shoktuk.shoktukkeyboard.project.feed.FeedChrome.title
+                                    ?: if (com.shoktuk.shoktukkeyboard.project.feed.FeedSettings.isBitikInterface) com.shoktuk.shoktukkeyboard.project.feed.ft("postTitle") else Loc_SideMenu.FEED.titleKey.localized("sideBar", context),
                                 fontSize = 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                fontFamily = com.shoktuk.shoktukkeyboard.project.feed.FeedFont.ui,
                             )
                         },
                         navigationIcon = {
