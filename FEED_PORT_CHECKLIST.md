@@ -36,7 +36,7 @@ Reference = iOS `Shoktuk Keyboard/Feed/*.swift` (branch `feature/feed`). Android
 - [x] Back button label is a translated string (`back` in feed.csv; the Orkhon form 𐰀𐰺𐱅𐰴𐰀 needs your review)
 
 ## Before release
-- [ ] Second Android Google OAuth client with the Play app-signing SHA-1
+- [x] Second Android Google OAuth client with the Play app-signing SHA-1 (Google Cloud project bitik-feed, "Shoktuk Bitik Android (Play app signing)", created Dec 17; SHA-1 ends …1E:17; the first Android client is the debug key; may take a few hours to take effect; test with a Play internal/closed build)
 - [x] Play data-safety form filled in and saved (Dec 17): collects User IDs, Photos, App interactions, Other user-generated content, Device IDs (push token); nothing shared; encrypted in transit; delete-account and delete-data link = the privacy policy page. Shows "Ready to send for review" — goes out with the Feed release
 - [~] Play content rating: new questionnaire filled in (All Other App Types, users share content, block + report + moderation, rest no) → 3+ / Everyone / PEGI 3 with "Users Interact"; the final Save on its Summary page is the owner's
 - [ ] Play: public web page for account deletion (the privacy policy has the steps; Play may want a dedicated page)
