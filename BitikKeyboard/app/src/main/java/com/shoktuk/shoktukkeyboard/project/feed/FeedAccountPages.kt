@@ -77,10 +77,29 @@ fun FeedSignInCard(modifier: Modifier = Modifier) {
         Spacer(Modifier.height(24.dp))
         if (FeedSignIn.busy) CircularProgressIndicator()
         else {
-            if (FeedSignIn.googleAvailable) OutlinedButton({ scope.launch { FeedSignIn.withGoogle(context) } }, Modifier.fillMaxWidth().height(50.dp)) { Text(ft("signInGoogle"), style = feedStyle()) }
+            if (FeedSignIn.googleAvailable) {
+                // Google's own look: the four-colour G, a neutral fill with a thin outline, medium-weight text (like iOS).
+                val dark = androidx.compose.foundation.isSystemInDarkTheme()
+                val fill = if (dark) androidx.compose.ui.graphics.Color(0xFF131314) else androidx.compose.ui.graphics.Color.White
+                val outline = if (dark) androidx.compose.ui.graphics.Color(0xFF8E918F) else androidx.compose.ui.graphics.Color(0xFF747775)
+                val label = if (dark) androidx.compose.ui.graphics.Color(0xFFE3E3E3) else androidx.compose.ui.graphics.Color(0xFF1F1F1F)
+                OutlinedButton(
+                    { scope.launch { FeedSignIn.withGoogle(context) } }, Modifier.fillMaxWidth().height(50.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = fill, contentColor = label),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, outline),
+                ) {
+                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.shoktuk.shoktukkeyboard.R.drawable.feed_google_g), null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(ft("signInGoogle"), style = feedStyle().copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, fontSize = 17.sp))
+                }
+            }
             if (FeedSignIn.appleAvailable) {
                 Spacer(Modifier.height(10.dp))
-                Button({ FeedSignIn.startApple(context) }, Modifier.fillMaxWidth().height(50.dp), colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.onSurface, contentColor = MaterialTheme.colorScheme.background)) { Text("Sign in with Apple", style = feedStyle()) }
+                Button({ FeedSignIn.startApple(context) }, Modifier.fillMaxWidth().height(50.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.onSurface, contentColor = MaterialTheme.colorScheme.background)) {
+                    androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.shoktuk.shoktukkeyboard.R.drawable.feed_apple_logo), null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Sign in with Apple", style = feedStyle().copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, fontSize = 17.sp))
+                }
             }
             if (!FeedSignIn.googleAvailable && !FeedSignIn.appleAvailable) Text(ft("notConfigured"), style = feedStyle(), color = MaterialTheme.colorScheme.error)
         }

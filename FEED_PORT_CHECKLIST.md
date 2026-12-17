@@ -28,7 +28,7 @@ Reference = iOS `Shoktuk Keyboard/Feed/*.swift` (branch `feature/feed`). Android
 - [x] Pull to refresh: Home, post page, profile, Activity, follower / blocked lists
 - [x] Full-size profile picture viewer (tap the picture on a profile)
 - [x] Follow list rows (avatar, bold name, bio line) and Blocked list rows (Unblock with undo icon)
-- [~] Sign-in card like iOS (icon, bold centred title, Apple + Google buttons 50dp, centred terms with · between links); not looked at, needs a signed-out state
+- [x] Sign-in card like iOS (icon, bold centred title, Apple button with the logo, Google button with the four-colour G on a white / dark fill with a thin outline, centred terms with · between links); looked at in light and dark (forced, then removed)
 - [x] Choose-a-name as a full page with a card and Save pill (kept a small Sign out link as a way out)
 - [x] Empty states with an icon above the words (Home, lists, search, load errors)
 - [x] Dividers between posts inset 12dp each side like iOS (settings / sheet rows already inset)

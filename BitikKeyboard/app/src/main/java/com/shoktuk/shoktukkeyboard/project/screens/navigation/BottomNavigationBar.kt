@@ -15,7 +15,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Surface
@@ -36,7 +35,7 @@ import localized
 /** The small red "Beta" capsule on the Feed's tab and side-menu entry (a literal word, as on iOS). */
 @Composable
 fun BetaBadge() {
-    Badge(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError) {
+    Badge(containerColor = androidx.compose.ui.graphics.Color(0xFFD92D20), contentColor = androidx.compose.ui.graphics.Color.White) {
         Text(com.shoktuk.shoktukkeyboard.project.feed.ft("beta"), style = com.shoktuk.shoktukkeyboard.project.feed.feedStyle(size = 10.sp), modifier = Modifier.padding(horizontal = 3.dp))
     }
 }
