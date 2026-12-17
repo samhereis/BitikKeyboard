@@ -47,3 +47,8 @@ Reference = iOS `Shoktuk Keyboard/Feed/*.swift` (branch `feature/feed`). Android
 
 ## Not sure what Threads does (decide before copying)
 Media tab layout · follow lists · blocked list · report reasons · edit-post · Activity grouping · empty states · Feed settings · sign-in card · choose-a-name dialog · profile picture viewer
+
+### Looked at on the real Threads app (via Device Hub, user's iPhone)
+- Media tab: a plain list of the person's posts with images, image full width under the text — same as our Media tab. Nothing to change.
+- Follow lists: one sheet with two tabs, Followers and Following (each tab shows its count under the name), a search box, a Sort button on Following, rows of avatar + username + display name + a pill on the right (Follow back / Following / Unfollow / Message) + a ⋯ menu. Ours (both apps) is one page per list, rows of avatar + username + bio, no pill, no search. **Decision needed:** copy Threads here?
+- Activity: rows are grouped ("name and N others", time, text snippet) under day headers like "Today"; filter chips All / Follows / Conversations / Mentions.
