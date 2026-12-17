@@ -16,8 +16,29 @@ object Haptics {
     fun perform(view: View, type: Int, force: Boolean = false) {
         // The buzz first: a plain motor needs tens of milliseconds to spin up, the click sound starts at once.
         com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("buzz") { vibrate(view.context, type) }
-        com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("click") { ClickSounds.click(view) }
+        com.shoktuk.shoktukkeyboard.bench.TypingBench.measure("click") { afterBuzzStarts(view.context, view) { ClickSounds.click(view) } }
     }
+
+    /**
+     * Runs [sound] together with the buzz felt: a plain (non-haptic-engine) motor takes about this long to spin up, and a click heard
+     * before the buzz is felt reads as a delay between them. Phones with a real haptic engine buzz at once, so nothing waits there.
+     */
+    fun afterBuzzStarts(context: Context, view: View, sound: () -> Unit) {
+        val wait = motorSpinUpMs(context)
+        if (wait <= 0L) sound() else view.postDelayed({ sound() }, wait)
+    }
+
+    private var spinUpMs = -1L
+    private fun motorSpinUpMs(context: Context): Long {
+        if (context.vibrations == Vibrations.Off) return 0L
+        if (spinUpMs < 0) {
+            val v = vibratorOf(context)
+            spinUpMs = if (v != null && v.hasVibrator() && v.hasAmplitudeControl() && !hasPrimitives(v)) MOTOR_SPIN_UP_MS else 0L
+        }
+        return spinUpMs
+    }
+
+    private const val MOTOR_SPIN_UP_MS = 25L
 
     fun keyTap(view: View, force: Boolean = false) = perform(view, HapticFeedbackConstants.KEYBOARD_TAP, force)
 
