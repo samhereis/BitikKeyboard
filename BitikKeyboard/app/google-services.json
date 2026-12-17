@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "107862473000",
+    "project_id": "bitik-feed",
+    "storage_bucket": "bitik-feed.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:107862473000:android:45a045f8d559911a9df81d",
+        "android_client_info": {
+          "package_name": "com.shoktuk.shoktukkeyboard"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "107862473000-qjisd69uetejmsh7ffksf28pova51g9t.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCw4aRsd_3McROHBvAj0pLnGCZCdC6LDQw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "107862473000-qjisd69uetejmsh7ffksf28pova51g9t.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "107862473000-3lgie7fhjj8mfjn1rrbajq5r8g6msl7t.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.shoktuk.bitikkeyboard"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
