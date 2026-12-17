@@ -281,7 +281,7 @@ fun KeyButton(
                     while (!ended) {
                         whilePressing()
                         tap()
-                        ended = withTimeoutOrNull(100L) { waitForEnd(down.id, bounds) } != null
+                        ended = withTimeoutOrNull(67L) { waitForEnd(down.id, bounds) } != null  // was 100 ms: repeats 1.5 times as fast
                     }
                     showPreview.value = false
                     onPressEnd()

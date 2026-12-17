@@ -270,7 +270,7 @@ object SystemKeyBuilder {
 
     private fun wireDelete(root: View, service: InputMethodService) {
         val handler = Handler(Looper.getMainLooper())
-        val interval = 100L
+        val interval = 67L  // was 100: a held backspace repeats 1.5 times as fast
         val repeater = object : Runnable {
             override fun run() {
                 // The finger may have gone without an UP reaching us (the bar rebuilt, the key got hidden): never keep deleting then.
