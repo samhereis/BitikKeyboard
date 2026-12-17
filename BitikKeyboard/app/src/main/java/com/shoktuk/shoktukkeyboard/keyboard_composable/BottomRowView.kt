@@ -88,7 +88,8 @@ fun BottomRowView(
     // The old row has ~18 px of margin on both sides at 3x.
     Row(Modifier.padding(start = 1.dp, end = 1.33.dp)) {
         KeyButton(
-            title = if (isSymbolsEnabled.value) switcherTitle else switcherTitle_Alt,
+            // As the old row: the 12 label only on the letters page; every other page (symbols, saved strings) offers the way back to the letters.
+            title = if (keyboardMode != KeyboardState.Main || isSymbolsEnabled.value) switcherTitle else switcherTitle_Alt,
             emojiSizeOverride = rowLabelSize,
             isSystem = true,
             width = switchWidth,
