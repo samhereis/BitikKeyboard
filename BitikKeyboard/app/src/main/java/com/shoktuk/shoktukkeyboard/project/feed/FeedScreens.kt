@@ -36,6 +36,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
@@ -176,7 +180,7 @@ fun FeedRoot(openSettings: Boolean = false, onSettingsClosed: () -> Unit = {}) {
                 FeedPage.Settings -> FeedSettingsPage()
                 FeedPage.Blocked -> FeedPeopleList({ store.blockedUsers() }, "noBlocked", nav) { u, reload ->
                     val scope = rememberCoroutineScope()
-                    OutlinedButton({ scope.launch { if (store.unblock(u.id)) reload() } }) { Text(ft("unblock"), style = feedStyle()) }
+                    OutlinedButton({ scope.launch { if (store.unblock(u.id)) reload() } }) { Icon(Icons.AutoMirrored.Filled.Undo, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text(ft("unblock"), style = feedStyle()) }
                 }
                 FeedPage.EditProfile, is FeedPage.Compose, FeedPage.Account -> Unit
                 is FeedPage.Post -> PostPage(current, store, nav)
@@ -197,9 +201,11 @@ fun FeedRoot(openSettings: Boolean = false, onSettingsClosed: () -> Unit = {}) {
 }
 
 @Composable
-private fun CenterNote(text: String, retry: (() -> Unit)? = null) {
+private fun CenterNote(text: String, retry: (() -> Unit)? = null, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text(text, style = feedStyle(MaterialTheme.typography.bodyMedium), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Like iOS: a quiet icon above the words.
+        if (icon != null) { Icon(icon, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)); Spacer(Modifier.height(14.dp)) }
+        Text(text, style = feedStyle(MaterialTheme.typography.bodyMedium), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         if (retry != null) {
             Spacer(Modifier.height(12.dp))
             Button(onClick = retry) { Icon(Icons.Rounded.Refresh, null); Spacer(Modifier.width(6.dp)); Text(ft("retry"), style = feedStyle()) }
@@ -247,8 +253,8 @@ private fun HomePage(store: FeedStore, nav: FeedNav) {
             when {
                 store.following && !FeedSession.isSignedIn -> FeedSignInCard()
                 store.posts.isEmpty() && store.isLoading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-                store.posts.isEmpty() && store.loadError != null -> CenterNote(FeedText.message(context, store.loadError!!)) { store.refresh() }
-                store.posts.isEmpty() -> CenterNote(ft(if (store.following) "emptyFollowing" else "empty"))
+                store.posts.isEmpty() && store.loadError != null -> CenterNote(FeedText.message(context, store.loadError!!), { store.refresh() }, Icons.Outlined.WifiOff)
+                store.posts.isEmpty() -> CenterNote(ft(if (store.following) "emptyFollowing" else "empty"), icon = if (store.following) Icons.Outlined.Groups else Icons.Outlined.ChatBubbleOutline)
                 else -> FeedPullRefresh({ store.refresh(); kotlinx.coroutines.delay(200); androidx.compose.runtime.snapshotFlow { store.isLoading }.first { !it } }) { LazyColumn(Modifier.fillMaxSize()) {
                     items(store.posts, key = { it.id }) { post ->
                         FeedPostRow(post, store, nav)
@@ -288,7 +294,7 @@ private fun PostPage(page: FeedPage.Post, store: FeedStore, nav: FeedNav) {
         Box(Modifier.weight(1f)) {
             when {
                 gone -> CenterNote(ft("postGone"))
-                shown == null && error != null -> CenterNote(FeedText.message(context, error!!)) { reload++ }
+                shown == null && error != null -> CenterNote(FeedText.message(context, error!!), { reload++ }, Icons.Outlined.WifiOff)
                 shown == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
                 else -> {
                     // The author's own replies under their post are its continuations, joined by a line; the rest are replies.
@@ -395,7 +401,7 @@ private fun ProfilePage(page: FeedPage.Profile, store: FeedStore, nav: FeedNav) 
     }
     when {
         missing -> CenterNote(ft("profileGone"))
-        shown == null && error != null -> CenterNote(FeedText.message(context, error!!)) { reload++ }
+        shown == null && error != null -> CenterNote(FeedText.message(context, error!!), { reload++ }, Icons.Outlined.WifiOff)
         shown == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
         else -> FeedPullRefresh({ reload++; kotlinx.coroutines.delay(700) }) { LazyColumn(Modifier.fillMaxSize()) {
             item {
@@ -551,8 +557,8 @@ private fun SearchPage(store: FeedStore, nav: FeedNav) {
                 }
             }
             r == null && busy -> Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() }
-            r == null -> CenterNote(ft("searchNothing"))
-            r.users.isEmpty() && r.posts.isEmpty() -> if (busy) Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() } else CenterNote(ft("searchNothing"))
+            r == null -> CenterNote(ft("searchNothing"), icon = Icons.Outlined.Search)
+            r.users.isEmpty() && r.posts.isEmpty() -> if (busy) Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() } else CenterNote(ft("searchNothing"), icon = Icons.Outlined.Search)
             else -> LazyColumn(Modifier.fillMaxSize()) {
                 if (r.users.isNotEmpty()) {
                     item { Text(ft("searchPeople"), Modifier.padding(16.dp, 8.dp), style = feedStyle(MaterialTheme.typography.titleSmall), color = MaterialTheme.colorScheme.onSurfaceVariant) }

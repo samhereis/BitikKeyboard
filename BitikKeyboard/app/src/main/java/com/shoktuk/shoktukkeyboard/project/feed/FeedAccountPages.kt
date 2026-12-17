@@ -16,6 +16,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Logout
@@ -67,25 +69,28 @@ fun FeedSignInCard(modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text(ft("signInTitle"), style = feedStyle(MaterialTheme.typography.headlineSmall))
-        Spacer(Modifier.height(8.dp))
-        Text(ft("signInBody"), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(20.dp))
+        androidx.compose.material3.Icon(Icons.Filled.Forum, null, Modifier.size(44.dp))
+        Spacer(Modifier.height(16.dp))
+        Text(ft("signInTitle"), style = feedStyle(MaterialTheme.typography.headlineSmall).copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Spacer(Modifier.height(16.dp))
+        Text(ft("signInBody"), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Spacer(Modifier.height(24.dp))
         if (FeedSignIn.busy) CircularProgressIndicator()
         else {
-            if (FeedSignIn.googleAvailable) Button({ scope.launch { FeedSignIn.withGoogle(context) } }, Modifier.fillMaxWidth()) { Text(ft("signInGoogle"), style = feedStyle()) }
+            if (FeedSignIn.googleAvailable) OutlinedButton({ scope.launch { FeedSignIn.withGoogle(context) } }, Modifier.fillMaxWidth().height(50.dp)) { Text(ft("signInGoogle"), style = feedStyle()) }
             if (FeedSignIn.appleAvailable) {
                 Spacer(Modifier.height(10.dp))
-                Button({ FeedSignIn.startApple(context) }, Modifier.fillMaxWidth()) { Text("Sign in with Apple", style = feedStyle()) }
+                Button({ FeedSignIn.startApple(context) }, Modifier.fillMaxWidth().height(50.dp), colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.onSurface, contentColor = MaterialTheme.colorScheme.background)) { Text("Sign in with Apple", style = feedStyle()) }
             }
             if (!FeedSignIn.googleAvailable && !FeedSignIn.appleAvailable) Text(ft("notConfigured"), style = feedStyle(), color = MaterialTheme.colorScheme.error)
         }
         FeedSignIn.error?.let { Spacer(Modifier.height(10.dp)); Text(FeedText.message(context, it), style = feedStyle(), color = MaterialTheme.colorScheme.error) }
         Spacer(Modifier.height(16.dp))
-        Text(ft("terms"), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            TextButton({ uriHandler.openUri(FeedConfig.termsUrl) }) { Text(ft("termsLink"), style = feedStyle()) }
-            TextButton({ uriHandler.openUri(FeedConfig.privacyPolicyUrl) }) { Text(ft("privacyLink"), style = feedStyle()) }
+        Text(ft("terms"), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton({ uriHandler.openUri(FeedConfig.termsUrl) }) { Text(ft("termsLink"), style = feedStyle().copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)) }
+            Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton({ uriHandler.openUri(FeedConfig.privacyPolicyUrl) }) { Text(ft("privacyLink"), style = feedStyle().copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)) }
         }
     }
 }
@@ -182,13 +187,20 @@ fun FeedPeopleList(load: suspend () -> List<FeedUser>?, emptyKey: String, nav: F
             Text(ft("failed"), style = feedStyle()); Spacer(Modifier.height(12.dp)); Button({ reload++ }) { Text(ft("retry"), style = feedStyle()) }
         }
         list == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-        list.isEmpty() -> Box(Modifier.fillMaxSize().padding(32.dp), Alignment.Center) { Text(ft(emptyKey), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        list.isEmpty() -> Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Icon(if (emptyKey == "noBlocked") Icons.Outlined.Block else Icons.Outlined.Groups, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+            Spacer(Modifier.height(12.dp))
+            Text(ft(emptyKey), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         else -> FeedPullRefresh({ reload++; kotlinx.coroutines.delay(700) }) { LazyColumn(Modifier.fillMaxSize()) {
             items(list, key = { it.id }) { u ->
                 Row(Modifier.fillMaxWidth().clickable { nav.openProfile(u.id) }.padding(16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     FeedAvatar(u.id, 40.dp, u.avatarText, u.avatarVersion, u.avatarColor)
                     Spacer(Modifier.width(12.dp))
-                    Text(u.username ?: "", Modifier.weight(1f), style = feedStyle(MaterialTheme.typography.titleSmall))
+                    Column(Modifier.weight(1f)) {
+                        Text(u.username ?: "", style = feedStyle().copy(fontFamily = FeedFont.post, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 17.sp), maxLines = 1)
+                        if (!u.bio.isNullOrEmpty()) Text(u.bio, style = feedStyle(MaterialTheme.typography.bodyMedium), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
                     action?.invoke(u) { reload++ }
                 }
             }

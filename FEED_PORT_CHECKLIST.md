@@ -26,9 +26,10 @@ Reference = iOS `Shoktuk Keyboard/Feed/*.swift` (branch `feature/feed`). Android
 - [~] Activity grouping: New / Today / Yesterday / Earlier, "@a and 3 more" lines, coloured badges, Follow back, chips All / Replies / Follows / Mentions (compiles; this account has no activity, so only the empty state was seen). Missing: heart / reply counts under a reply line
 - [x] Pull to refresh: Home, post page, profile, Activity, follower / blocked lists
 - [x] Full-size profile picture viewer (tap the picture on a profile)
-- [ ] Follow list and Blocked list rows: not compared with iOS yet
-- [ ] Sign-in card / sheet: not compared with iOS yet
-- [ ] Empty states with icons on every list (profile tabs, lists)
+- [x] Follow list rows (avatar, bold name, bio line) and Blocked list rows (Unblock with undo icon)
+- [~] Sign-in card like iOS (icon, bold centred title, Apple + Google buttons 50dp, centred terms with · between links); not looked at, needs a signed-out state
+- [ ] Choose-a-name: iOS is a full page with a card and Save pill; Android is still a dialog
+- [x] Empty states with an icon above the words (Home, lists, search, load errors)
 - [ ] Dividers inset like iOS (Android rows use full-width lines)
 - [ ] Letters editor: iOS `FeedAvatarEditor` has more than our Letters field + swatches
 - [ ] Back button label is a literal "Back" (no translated string)
