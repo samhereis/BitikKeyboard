@@ -78,6 +78,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.async
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.outlined.Cancel
@@ -349,6 +351,17 @@ private fun ProfilePage(page: FeedPage.Profile, store: FeedStore, nav: FeedNav) 
             else store.userPosts(shown.id, replies = tab == 1)
         }.getOrDefault(emptyList())
     }
+    // Replies tab: the post each reply answers (its direct parent) is shown above it, joined by a thread line, like Threads.
+    var parents by remember(page) { mutableStateOf<Map<String, FeedPost>>(emptyMap()) }
+    LaunchedEffect(posts, tab) {
+        val replies = posts
+        if (tab != 1 || replies == null) { parents = emptyMap(); return@LaunchedEffect }
+        parents = kotlinx.coroutines.coroutineScope {
+            replies.filter { it.parentId != null }
+                .map { r -> async { r.id to runCatching { store.ancestors(r.id) }.getOrNull()?.lastOrNull() } }
+                .awaitAll().mapNotNull { (id, parent) -> parent?.let { id to it } }.toMap()
+        }
+    }
     // Up to three of their followers, drawn overlapping before "N followers" like on iOS and Threads.
     var followerFaces by remember(page) { mutableStateOf<List<FeedUser>>(emptyList()) }
     LaunchedEffect(shown?.id, shown?.followerCount) {
@@ -431,7 +444,13 @@ private fun ProfilePage(page: FeedPage.Profile, store: FeedStore, nav: FeedNav) 
             when {
                 list == null -> item { Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() } }
                 list.isEmpty() -> item { Text(ft(when (tab) { 0 -> if (mine) "noMine" else "noPostsYet"; 1 -> "noReplies"; else -> "noMedia" }), Modifier.padding(24.dp), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                else -> items(list, key = { it.id }) { FeedPostRow(it, store, nav, showReplyingTo = tab == 1) }
+                else -> items(list, key = { it.id }) { post ->
+                    val parent = if (tab == 1) parents[post.id] else null
+                    if (parent != null) {
+                        FeedPostRow(parent, store, nav, showDivider = false, lineBelow = true)
+                        FeedPostRow(post, store, nav, lineAbove = true)
+                    } else FeedPostRow(post, store, nav, showReplyingTo = tab == 1)
+                }
             }
         }
     }
