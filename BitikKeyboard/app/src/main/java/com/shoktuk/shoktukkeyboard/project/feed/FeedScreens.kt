@@ -222,14 +222,18 @@ private fun PostPage(page: FeedPage.Post, store: FeedStore, nav: FeedNav) {
     val context = LocalContext.current
     var post by remember(page.id) { mutableStateOf(page.first) }
     var replies by remember(page.id) { mutableStateOf<List<FeedPost>>(emptyList()) }
+    // What this post is a reply to (empty for a top-level post), oldest first.
+    var ancestors by remember(page.id) { mutableStateOf<List<FeedPost>>(emptyList()) }
     var error by remember(page.id) { mutableStateOf<Throwable?>(null) }
     var gone by remember(page.id) { mutableStateOf(false) }
     var reload by remember(page.id) { mutableIntStateOf(0) }
     LaunchedEffect(page.id, reload) {
         error = null
         try {
-            post = store.post(page.id)
+            val fresh = store.post(page.id)
+            post = fresh
             replies = store.replies(page.id)
+            ancestors = if (fresh.parentId == null) emptyList() else runCatching { store.ancestors(page.id) }.getOrDefault(emptyList())
         } catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (e: FeedApiError.Rejected) { gone = true }
         catch (e: Exception) { error = e }
@@ -257,8 +261,12 @@ private fun PostPage(page: FeedPage.Post, store: FeedStore, nav: FeedNav) {
                             else scope.launch { store.setFollowing(!following, shown.userId)?.let { following = it.followedByMe } }
                         }
                     })
-                    LazyColumn(Modifier.fillMaxSize()) {
-                        item { FeedPostRow(shown, store, nav.withoutOpenPost(), showDivider = continuations.isEmpty(), large = true, lineBelow = continuations.isNotEmpty(), follow = pill) }
+                    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+                    // Like Threads, the page opens on the post itself, with what it answers just above.
+                    LaunchedEffect(ancestors.size) { if (ancestors.isNotEmpty()) listState.scrollToItem(ancestors.size) }
+                    LazyColumn(Modifier.fillMaxSize(), state = listState) {
+                        itemsIndexed(ancestors, key = { _, it -> "up-" + it.id }) { _, parent -> FeedPostRow(parent, store, nav, showDivider = false, lineBelow = true) }
+                        item { FeedPostRow(shown, store, nav.withoutOpenPost(), showDivider = continuations.isEmpty(), large = true, lineAbove = ancestors.isNotEmpty(), lineBelow = continuations.isNotEmpty(), follow = pill) }
                         itemsIndexed(continuations, key = { _, it -> it.id }) { i, part ->
                             val last = i == continuations.lastIndex
                             FeedPostRow(part, store, nav.withoutOpenPost(), showDivider = last, large = true, lineAbove = true, lineBelow = !last)

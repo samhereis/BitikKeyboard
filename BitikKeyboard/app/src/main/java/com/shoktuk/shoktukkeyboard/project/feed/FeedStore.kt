@@ -102,6 +102,8 @@ class FeedStore : ViewModel() {
     // One-off reads for the other screens. They return the answer; the screen keeps it.
     suspend fun post(id: String): FeedPost = FeedApi.send("GET", "/posts/$id", FeedPost::class.java, token = FeedSession.token)
     suspend fun replies(id: String): List<FeedPost> = FeedApi.send("GET", "/posts/$id/replies", FeedPostsResponse::class.java, token = FeedSession.token).posts.filter { !it.isExpired }
+    /** What a reply is a reply to, oldest first (the top-level post first, its direct parent last). */
+    suspend fun ancestors(id: String): List<FeedPost> = FeedApi.send("GET", "/posts/$id/ancestors", FeedPostsResponse::class.java, token = FeedSession.token).posts.filter { !it.isExpired }
     suspend fun user(id: String): FeedUser = FeedApi.send("GET", "/users/$id", FeedUserResponse::class.java, token = FeedSession.token).user
     suspend fun user(username: String, byName: Boolean): FeedUser = FeedApi.send("GET", "/users/by-name/$username", FeedUserResponse::class.java, token = FeedSession.token).user
     suspend fun userPosts(id: String, replies: Boolean): List<FeedPost> {
