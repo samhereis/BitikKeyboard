@@ -36,6 +36,7 @@ fun FeedActivityPage(store: FeedStore, nav: FeedNav) {
     var items by remember { mutableStateOf<List<FeedActivityItem>?>(null) }
     var filter by remember { mutableStateOf("all") }
     LaunchedEffect(FeedSession.token) { items = store.activity() ?: emptyList() }
+    LaunchedEffect(items) { items?.maxOfOrNull { it.at }?.let { store.markActivitySeen(context, it) } }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("all" to "activityAll", "like" to "activityLikes", "follow" to "activityFollows", "mention" to "activityMentions").forEach { (code, key) ->

@@ -113,6 +113,8 @@ fun FeedRoot(openSettings: Boolean = false, onSettingsClosed: () -> Unit = {}) {
         )
     }
     val current = stack.lastOrNull()
+    // Asks what is new for the dot on the Activity tab (again whenever the person moves to another tab).
+    LaunchedEffect(FeedSession.user?.id, tab) { store.refreshActivity(context) }
 
     Column(Modifier.fillMaxSize()) {
         if (current == null) {
@@ -120,7 +122,11 @@ fun FeedRoot(openSettings: Boolean = false, onSettingsClosed: () -> Unit = {}) {
                 Tab(selected = tab == 0, onClick = { tab = 0 }, icon = { Icon(if (tab == 0) Icons.Filled.Home else Icons.Outlined.Home, ft("tabFeed")) })
                 Tab(selected = tab == 1, onClick = { tab = 1 }, icon = { Icon(if (tab == 1) Icons.Filled.Search else Icons.Outlined.Search, ft("tabSearch")) })
                 Tab(selected = false, onClick = { if (FeedSession.isSignedIn) nav.push(FeedPage.Compose) else tab = 3 }, icon = { Icon(Icons.Filled.Add, ft("compose")) })
-                Tab(selected = tab == 3, onClick = { tab = 3 }, icon = { Icon(if (tab == 3) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, ft("tabActivity")) })
+                Tab(selected = tab == 3, onClick = { tab = 3 }, icon = {
+                    androidx.compose.material3.BadgedBox(badge = { if (store.hasUnseenActivity && tab != 3) androidx.compose.material3.Badge() }) {
+                        Icon(if (tab == 3) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, ft("tabActivity"))
+                    }
+                })
                 Tab(selected = tab == 4, onClick = { tab = 4 }, icon = { Icon(if (tab == 4) Icons.Filled.Person else Icons.Outlined.PersonOutline, ft("tabProfile")) })
             }
         }

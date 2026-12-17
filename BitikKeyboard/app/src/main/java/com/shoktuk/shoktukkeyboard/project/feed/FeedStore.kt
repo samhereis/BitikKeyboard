@@ -21,6 +21,27 @@ class FeedStore : ViewModel() {
     var following by mutableStateOf(false); private set
     var loadError by mutableStateOf<FeedApiError?>(null); private set
 
+    /** The newest activity (likes, replies, follows) of the signed-in person, and the newest one they have looked at: a dot on the tab for what is new. */
+    var latestActivity by androidx.compose.runtime.mutableLongStateOf(0L); private set
+    var activitySeenUpTo by androidx.compose.runtime.mutableLongStateOf(0L); private set
+    val hasUnseenActivity: Boolean get() = latestActivity > activitySeenUpTo
+    private fun seenKey() = "seen." + (FeedSession.user?.id ?: "")
+
+    /** Reads what this account has already seen and asks the server what is new. Quietly does nothing without an account or a connection. */
+    suspend fun refreshActivity(context: android.content.Context) {
+        if (!FeedSession.isSignedIn) { latestActivity = 0; activitySeenUpTo = 0; return }
+        activitySeenUpTo = context.getSharedPreferences("FeedActivity", android.content.Context.MODE_PRIVATE).getLong(seenKey(), 0L)
+        activity()?.maxOfOrNull { it.at }?.let { latestActivity = it }
+    }
+
+    /** The Activity tab was looked at: nothing up to [newest] is new any more. */
+    fun markActivitySeen(context: android.content.Context, newest: Long) {
+        if (newest <= activitySeenUpTo) return
+        activitySeenUpTo = newest
+        if (newest > latestActivity) latestActivity = newest
+        context.getSharedPreferences("FeedActivity", android.content.Context.MODE_PRIVATE).edit().putLong(seenKey(), newest).apply()
+    }
+
     /** Likes the person just changed win over what a list was loaded with, so a like shows everywhere at once. */
     private val likeOverrides = mutableStateMapOf<String, FeedLikeState>()
     /** Posts deleted in this run, so the lists that keep their own copy (profiles, replies, search) drop them at once. */
