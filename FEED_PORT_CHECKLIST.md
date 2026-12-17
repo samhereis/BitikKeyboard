@@ -13,7 +13,7 @@ Reference = iOS `Shoktuk Keyboard/Feed/*.swift` (branch `feature/feed`). Android
 - [x] Activity list and the new-activity dot
 - [x] Profile photo (choose, remove, letters + colour)
 - [x] Push notifications (FCM) and the Feed settings page (script, reading style, notifications switch)
-- [x] Photo upload from the system gallery picker (posted, shows in Media tab, deleted), notification tap (follow → profile; fixed a bug when the Feed was already open), a second account liking / following (tested emulator `samhereis` ↔ iOS `shoktuk_bitik`). reply notification tap (opens the post with the new reply; test reply deleted afterwards)
+- [x] Photo upload from the system gallery picker (posted, shows in Media tab, deleted), notification tap (follow → profile; fixed a bug when the Feed was already open), a second account liking / following (tested emulator `samhereis` ↔ iOS `shoktuk_bitik`). reply notification tap (opens the post with the new reply; test reply deleted afterwards), and a cold start (app closed) from a reply notification opens the post
 - [x] Beta badge on the Feed tab and side-menu entry like iOS (red capsule; translated `beta` key, Zamanchak in Bitik) · [x] Every Old Turkic letter anywhere in the Feed is drawn in Zamanchak (the Feed's own `Text` wrapper, `FeedOldTurkicText.kt`), other letters use the normal font · [x] In Bitik mode the top-bar title, Feed tab label and badge are Zamanchak too
 - [x] Dark mode on the emulator (Home, profile, Activity look right) · [ ] Tested on the real phone (POCO X3), still yours to try
 
