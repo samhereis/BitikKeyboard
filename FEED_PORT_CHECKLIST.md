@@ -13,7 +13,7 @@ Reference = iOS `Shoktuk Keyboard/Feed/*.swift` (branch `feature/feed`). Android
 - [x] Activity list and the new-activity dot
 - [x] Profile photo (choose, remove, letters + colour)
 - [x] Push notifications (FCM) and the Feed settings page (script, reading style, notifications switch)
-- [~] Photo upload from a real gallery, notification taps, a second account liking/replying
+- [x] Photo upload from the system gallery picker (posted, shows in Media tab, deleted), notification tap (follow → profile; fixed a bug when the Feed was already open), a second account liking / following (tested emulator `samhereis` ↔ iOS `shoktuk_bitik`). Not tried: reply notification tap
 - [ ] Tested on the real phone (POCO X3) and in dark mode
 
 ## Look (page by page)
@@ -21,9 +21,9 @@ Reference = iOS `Shoktuk Keyboard/Feed/*.swift` (branch `feature/feed`). Android
 - [x] Search, Activity (title, empty state), Profile, Edit profile, Profile picture sheet, Account sheet, Compose sheet
 - [x] Post page (header, Follow pill, Top / Newest row, reply pill)
 - [x] Post `…` menu as a bottom sheet (grouped rows, title left + icon right, red group), with Copy link
-- [x] Report as a sheet (reason card, details, also block, Send) · [~] Edit post as a sheet (needs a post under 15 min old to try)
+- [x] Report as a sheet (reason card, details, also block, Send) · [x] Edit post as a sheet (opened on a fresh post, not saved)
 - [x] Reply bar expand button: opens the Reply composer with the parent above and the typed text
-- [~] Activity grouping: New / Today / Yesterday / Earlier, "@a and 3 more" lines, coloured badges, Follow back, chips All / Replies / Follows / Mentions (compiles; this account has no activity, so only the empty state was seen). Heart (tap to like) and reply counts under reply / mention lines are in, not tried with data
+- [~] Activity grouping: New / Today / Yesterday / Earlier, "@a and 3 more" lines, coloured badges, Follow back, chips All / Replies / Follows / Mentions (tried with real data: sections, badges, Follow back, heart + like push, Follows chip). "@a and 3 more" not tried (needs 2+ other accounts)
 - [x] Pull to refresh: Home, post page, profile, Activity, follower / blocked lists
 - [x] Full-size profile picture viewer (tap the picture on a profile)
 - [x] Follow list rows (avatar, bold name, bio line) and Blocked list rows (Unblock with undo icon)
