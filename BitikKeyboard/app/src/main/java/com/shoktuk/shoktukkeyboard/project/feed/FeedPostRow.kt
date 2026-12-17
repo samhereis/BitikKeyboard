@@ -70,6 +70,7 @@ fun FeedPostRow(
     follow: (@Composable () -> Unit)? = null,
 ) {
     if (store.isDeleted(post.id)) return
+    @Suppress("NAME_SHADOWING") val post = store.withEdit(post)
     val onOpenPost = nav.openPost; val onOpenProfile = nav.openProfile; val onMention = nav.openMention; val onNeedsSignIn = nav.needSignIn
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var menu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -157,7 +158,7 @@ fun FeedPostRow(
     if (confirm != null) androidx.compose.material3.AlertDialog(
         onDismissRequest = { confirm = null },
         title = { Text(ft(if (confirm == "delete") "delete" else "block"), style = feedStyle(MaterialTheme.typography.titleMedium)) },
-        text = { if (confirm == "block") Text(ft("blockBody"), style = feedStyle()) },
+        text = if (confirm == "block") ({ Text(ft("blockBody"), style = feedStyle()) }) else null,
         confirmButton = {
             androidx.compose.material3.TextButton({
                 val action = confirm; confirm = null

@@ -47,6 +47,9 @@ class FeedStore : ViewModel() {
     /** Posts deleted in this run, so the lists that keep their own copy (profiles, replies, search) drop them at once. */
     private val deletedIds = mutableStateListOf<String>()
     fun isDeleted(id: String) = id in deletedIds
+    /** Words the person just changed, so a list that kept its own copy of the post shows them at once. */
+    private val edits = mutableStateMapOf<String, FeedPost>()
+    fun withEdit(post: FeedPost): FeedPost = edits[post.id]?.let { post.copy(text = it.text, editedAt = it.editedAt, scriptProfile = it.scriptProfile) } ?: post
     private val likesInFlight = mutableSetOf<String>()
     private var generation = 0
     private var job: Job? = null
@@ -154,6 +157,7 @@ class FeedStore : ViewModel() {
     /** Changes the words of your own post (the server only allows it for 15 minutes). */
     suspend fun edit(context: android.content.Context, post: FeedPost, text: String): FeedPost = signedCall {
         val saved = FeedApi.send("PATCH", "/posts/${post.id}", FeedPost::class.java, body = mapOf("text" to text, "scriptProfile" to FeedScript.currentProfile(context)), token = FeedSession.token)
+        edits[saved.id] = saved
         posts = posts.map { if (it.id == saved.id) saved else it }
         saved
     }
