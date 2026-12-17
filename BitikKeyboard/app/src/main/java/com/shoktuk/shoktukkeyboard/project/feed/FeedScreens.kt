@@ -3,6 +3,11 @@ package com.shoktuk.shoktukkeyboard.project.feed
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.PersonAdd
@@ -124,28 +129,12 @@ fun FeedRoot(openSettings: Boolean = false, onSettingsClosed: () -> Unit = {}) {
 
     Column(Modifier.fillMaxSize()) {
         if (current == null) {
-            TabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
-                Tab(selected = tab == 0, onClick = { tab = 0 }, icon = { Icon(if (tab == 0) Icons.Filled.Home else Icons.Outlined.Home, ft("tabFeed")) })
-                Tab(selected = tab == 1, onClick = { tab = 1 }, icon = { Icon(if (tab == 1) Icons.Filled.Search else Icons.Outlined.Search, ft("tabSearch")) })
-                Tab(selected = false, onClick = { if (FeedSession.isSignedIn) nav.push(FeedPage.Compose) else tab = 3 }, icon = {
-                    // A soft filled pill like on iOS, so "write" stands apart from the four places to go.
-                    Box(Modifier.size(width = 44.dp, height = 30.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant), Alignment.Center) {
-                        Icon(Icons.Filled.Add, ft("compose"), Modifier.size(20.dp))
-                    }
-                })
-                Tab(selected = tab == 3, onClick = { tab = 3 }, icon = {
-                    androidx.compose.material3.BadgedBox(badge = { if (store.hasUnseenActivity && tab != 3) androidx.compose.material3.Badge() }) {
-                        Icon(if (tab == 3) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, ft("tabActivity"))
-                    }
-                })
-                Tab(selected = tab == 4, onClick = { tab = 4 }, icon = {
-                    val me = FeedSession.user
-                    // Your own picture, like on iOS (a ring when you are on it); the person icon before signing in.
-                    if (me != null) Box(Modifier.border(if (tab == 4) 1.5.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape).padding(2.dp)) {
-                        FeedAvatar(me.id, 26.dp, me.avatarText, me.avatarVersion, me.avatarColor)
-                    } else Icon(if (tab == 4) Icons.Filled.Person else Icons.Outlined.PersonOutline, ft("tabProfile"))
-                })
-            }
+            FeedTabStrip(
+                selected = tab,
+                unseen = store.hasUnseenActivity && tab != 3,
+                onSelect = { tab = it },
+                onCompose = { if (FeedSession.isSignedIn) nav.push(FeedPage.Compose) else tab = 3 },
+            )
         } else if (current != FeedPage.Compose) {
             // Every page opened on top of the tabs has a way back (the phone's back gesture still works too).
             androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -403,10 +392,7 @@ private fun ProfilePage(page: FeedPage.Profile, store: FeedStore, nav: FeedNav) 
                         }
                     }
                 }
-                TabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
-                    Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(ft("tabPosts"), style = feedStyle()) })
-                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(ft("tabReplies"), style = feedStyle()) })
-                }
+                FeedTitleTabs(listOf(ft("tabPosts"), ft("tabReplies")), tab) { tab = it }
             }
             val list = posts?.filter { !store.isDeleted(it.id) }
             when {
@@ -458,6 +444,62 @@ private fun SearchPage(store: FeedStore, nav: FeedNav) {
                     item { Text(ft("searchPosts"), Modifier.padding(16.dp, 8.dp), style = feedStyle(MaterialTheme.typography.titleSmall)) }
                     items(r.posts, key = { "p" + it.id }) { FeedPostRow(it, store, nav) }
                 }
+            }
+        }
+    }
+}
+
+/** Threads/iOS-style tabs: small icons, a short underline in the text colour under the chosen one, the compose pill in the middle. */
+@Composable
+private fun FeedTabStrip(selected: Int, unseen: Boolean, onSelect: (Int) -> Unit, onCompose: () -> Unit) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    val me = FeedSession.user
+    @Composable
+    fun androidx.compose.foundation.layout.RowScope.Slot(index: Int, label: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+        Column(
+            Modifier.weight(1f).semantics { contentDescription = label }.clickable(onClick = onClick),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.padding(top = 6.dp).height(30.dp), Alignment.Center) { content() }
+            Spacer(Modifier.height(6.dp))
+            // The same 2 dp line under every slot, so the icons line up; only the chosen tab's is drawn.
+            Box(Modifier.fillMaxWidth().height(2.dp).background(if (index == selected) ink else Color.Transparent))
+        }
+    }
+    Row(Modifier.fillMaxWidth()) {
+        Slot(0, ft("tabFeed"), { onSelect(0) }) { Icon(if (selected == 0) Icons.Filled.Home else Icons.Outlined.Home, null, Modifier.size(24.dp), tint = if (selected == 0) ink else MaterialTheme.colorScheme.onSurfaceVariant) }
+        Slot(1, ft("tabSearch"), { onSelect(1) }) { Icon(if (selected == 1) Icons.Filled.Search else Icons.Outlined.Search, null, Modifier.size(24.dp), tint = if (selected == 1) ink else MaterialTheme.colorScheme.onSurfaceVariant) }
+        Slot(2, ft("compose"), onCompose) {
+            Box(Modifier.size(width = 44.dp, height = 30.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant), Alignment.Center) {
+                Icon(Icons.Filled.Add, null, Modifier.size(20.dp), tint = ink)
+            }
+        }
+        Slot(3, ft("tabActivity"), { onSelect(3) }) {
+            androidx.compose.material3.BadgedBox(badge = { if (unseen) androidx.compose.material3.Badge() }) {
+                Icon(if (selected == 3) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null, Modifier.size(24.dp), tint = if (selected == 3) ink else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Slot(4, ft("tabProfile"), { onSelect(4) }) {
+            // Your own picture, like on iOS; the person icon before signing in.
+            if (me != null) Box(Modifier.alpha(if (selected == 4) 1f else 0.85f)) { FeedAvatar(me.id, 26.dp, me.avatarText, me.avatarVersion, me.avatarColor) }
+            else Icon(if (selected == 4) Icons.Filled.Person else Icons.Outlined.PersonOutline, null, Modifier.size(24.dp), tint = if (selected == 4) ink else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Tabs that are plain words (Bitmes / Replies): the chosen one is darker and bold, with the same short underline as the icon tabs. */
+@Composable
+private fun FeedTitleTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth()) {
+        titles.forEachIndexed { index, title ->
+            Column(Modifier.weight(1f).clickable { onSelect(index) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    title, Modifier.padding(top = 10.dp),
+                    style = feedStyle(MaterialTheme.typography.bodyMedium).copy(fontWeight = if (index == selected) FontWeight.SemiBold else FontWeight.Normal),
+                    color = if (index == selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(6.dp))
+                Box(Modifier.fillMaxWidth().height(2.dp).background(if (index == selected) MaterialTheme.colorScheme.onSurface else Color.Transparent))
             }
         }
     }
