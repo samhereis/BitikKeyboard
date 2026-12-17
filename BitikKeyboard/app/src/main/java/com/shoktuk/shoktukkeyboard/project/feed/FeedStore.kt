@@ -102,23 +102,28 @@ class FeedStore : ViewModel() {
     }
 
     /** Likes or unlikes at once on screen, then tells the server; goes back if the server refuses. */
-    fun toggleLike(post: FeedPost, onNeedsSignIn: () -> Unit) {
+    fun toggleLike(post: FeedPost, onNeedsSignIn: () -> Unit) = toggleLike(post.id, isLiked(post), likeCount(post), onNeedsSignIn)
+
+    /** The like state of a post known only by its id (a line of the Activity tab): what the server said, unless it was changed here since. */
+    fun likeState(id: String, liked: Boolean, count: Int) = likeOverrides[id] ?: FeedLikeState(liked, count)
+
+    fun toggleLike(id: String, liked: Boolean, count: Int, onNeedsSignIn: () -> Unit) {
         if (!FeedSession.isSignedIn) { onNeedsSignIn(); return }
-        if (!likesInFlight.add(post.id)) return
-        val before = FeedLikeState(isLiked(post), likeCount(post))
+        if (!likesInFlight.add(id)) return
+        val before = likeState(id, liked, count)
         val after = if (before.liked) FeedLikeState(false, (before.count - 1).coerceAtLeast(0)) else FeedLikeState(true, before.count + 1)
-        likeOverrides[post.id] = after
+        likeOverrides[id] = after
         viewModelScope.launch {
             try {
-                val r = FeedApi.send(if (after.liked) "POST" else "DELETE", "/posts/${post.id}/like", FeedLikeResponse::class.java, token = FeedSession.token)
-                likeOverrides[post.id] = FeedLikeState(r.likedByMe, r.likeCount)
+                val r = FeedApi.send(if (after.liked) "POST" else "DELETE", "/posts/$id/like", FeedLikeResponse::class.java, token = FeedSession.token)
+                likeOverrides[id] = FeedLikeState(r.likedByMe, r.likeCount)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                likeOverrides[post.id] = before
+                likeOverrides[id] = before
                 if (e is FeedApiError.Unauthorized) FeedSession.handleUnauthorized()
             } finally {
-                likesInFlight.remove(post.id)
+                likesInFlight.remove(id)
             }
         }
     }

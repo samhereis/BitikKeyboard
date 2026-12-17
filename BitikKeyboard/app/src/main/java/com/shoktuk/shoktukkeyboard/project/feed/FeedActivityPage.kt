@@ -18,6 +18,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
@@ -108,7 +109,7 @@ fun FeedActivityPage(store: FeedStore, nav: FeedNav) {
                         groups.forEach { (titleKey, lines) ->
                             item(key = "h-$titleKey") { Text(ft(titleKey), Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), style = feedStyle(MaterialTheme.typography.titleMedium).copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)) }
                             items(lines, key = { line -> "${titleKey}-${line[0].kind}-${line[0].actorId}-${line[0].at}-${line[0].postId}" }) { line ->
-                                ActivityLine(line, nav, followedHere) { item, follow -> scope.launch { store.setFollowing(follow, item.actorId)?.let { followedHere[item.actorId] = it.followedByMe } } }
+                                ActivityLine(line, store, nav, followedHere) { item, follow -> scope.launch { store.setFollowing(follow, item.actorId)?.let { followedHere[item.actorId] = it.followedByMe } } }
                                 HorizontalDivider(Modifier.padding(start = 76.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             }
                         }
@@ -120,7 +121,7 @@ fun FeedActivityPage(store: FeedStore, nav: FeedNav) {
 }
 
 @Composable
-private fun ActivityLine(line: List<FeedActivityItem>, nav: FeedNav, followedHere: Map<String, Boolean>, onFollow: (FeedActivityItem, Boolean) -> Unit) {
+private fun ActivityLine(line: List<FeedActivityItem>, store: FeedStore, nav: FeedNav, followedHere: Map<String, Boolean>, onFollow: (FeedActivityItem, Boolean) -> Unit) {
     val context = LocalContext.current
     val item = line[0]
     val others = line.size - 1
@@ -154,16 +155,37 @@ private fun ActivityLine(line: List<FeedActivityItem>, nav: FeedNav, followedHer
                 "reply" -> {
                     if (!item.context.isNullOrEmpty()) Text(item.context, style = feedStyle().copy(fontFamily = FeedFont.post), color = grey, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(item.excerpt, style = feedStyle().copy(fontFamily = FeedFont.post), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    ActivityActions(item, store, nav)
                 }
                 else -> {
                     Text(ft("activityMentioned"), style = feedStyle(), color = grey)
                     Text(item.excerpt, style = feedStyle().copy(fontFamily = FeedFont.post), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    ActivityActions(item, store, nav)
                 }
             }
         }
         if (item.kind == "follow" && others == 0) {
             val following = followedHere[item.actorId] ?: item.followedByMe ?: false
             FeedFollowPill(following) { onFollow(item, !following) }
+        }
+    }
+}
+
+/** The heart and the reply count under a reply or a mention, as Threads has them. */
+@Composable
+private fun ActivityActions(item: FeedActivityItem, store: FeedStore, nav: FeedNav) {
+    val id = item.itemId ?: return
+    val state = store.likeState(id, item.likedByMe ?: false, item.likeCount ?: 0)
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.clickable { store.toggleLike(id, item.likedByMe ?: false, item.likeCount ?: 0) { nav.needSignIn() } }, verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Icon(if (state.liked) androidx.compose.material.icons.Icons.Filled.Favorite else androidx.compose.material.icons.Icons.Outlined.FavoriteBorder, null, Modifier.size(20.dp), tint = if (state.liked) androidx.compose.ui.graphics.Color(0xFFFF4073) else grey)
+            if (state.count > 0) Text("  ${state.count}", style = feedStyle(MaterialTheme.typography.bodySmall), color = grey)
+        }
+        Row(Modifier.clickable { if (item.postId != null) nav.push(FeedPage.Post(item.postId, null)) }, verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.ChatBubbleOutline, null, Modifier.size(20.dp), tint = grey)
+            val n = item.replyCount ?: 0
+            if (n > 0) Text("  $n", style = feedStyle(MaterialTheme.typography.bodySmall), color = grey)
         }
     }
 }

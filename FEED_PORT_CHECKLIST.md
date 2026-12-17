@@ -23,12 +23,12 @@ Reference = iOS `Shoktuk Keyboard/Feed/*.swift` (branch `feature/feed`). Android
 - [x] Post `…` menu as a bottom sheet (grouped rows, title left + icon right, red group), with Copy link
 - [x] Report as a sheet (reason card, details, also block, Send) · [~] Edit post as a sheet (needs a post under 15 min old to try)
 - [x] Reply bar expand button: opens the Reply composer with the parent above and the typed text
-- [~] Activity grouping: New / Today / Yesterday / Earlier, "@a and 3 more" lines, coloured badges, Follow back, chips All / Replies / Follows / Mentions (compiles; this account has no activity, so only the empty state was seen). Missing: heart / reply counts under a reply line
+- [~] Activity grouping: New / Today / Yesterday / Earlier, "@a and 3 more" lines, coloured badges, Follow back, chips All / Replies / Follows / Mentions (compiles; this account has no activity, so only the empty state was seen). Heart (tap to like) and reply counts under reply / mention lines are in, not tried with data
 - [x] Pull to refresh: Home, post page, profile, Activity, follower / blocked lists
 - [x] Full-size profile picture viewer (tap the picture on a profile)
 - [x] Follow list rows (avatar, bold name, bio line) and Blocked list rows (Unblock with undo icon)
 - [~] Sign-in card like iOS (icon, bold centred title, Apple + Google buttons 50dp, centred terms with · between links); not looked at, needs a signed-out state
-- [ ] Choose-a-name: iOS is a full page with a card and Save pill; Android is still a dialog
+- [x] Choose-a-name as a full page with a card and Save pill (kept a small Sign out link as a way out)
 - [x] Empty states with an icon above the words (Home, lists, search, load errors)
 - [ ] Dividers inset like iOS (Android rows use full-width lines)
 - [ ] Letters editor: iOS `FeedAvatarEditor` has more than our Letters field + swatches

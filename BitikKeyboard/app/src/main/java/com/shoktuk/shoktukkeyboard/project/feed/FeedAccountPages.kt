@@ -34,6 +34,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.outlined.Circle
@@ -95,7 +96,7 @@ fun FeedSignInCard(modifier: Modifier = Modifier) {
     }
 }
 
-/** Right after the first sign-in the person has no username yet: this asks for one and can't be dismissed. */
+/** Right after the first sign-in the person has no username yet: a full page asks for one and can't be dismissed, like iOS. */
 @Composable
 fun FeedChooseNameDialog(store: FeedStore) {
     val context = LocalContext.current
@@ -103,26 +104,48 @@ fun FeedChooseNameDialog(store: FeedStore) {
     var name by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    AlertDialog(
+    val ink = MaterialTheme.colorScheme.onSurface
+    val canSave = FeedUsername.isValid(name) && !busy
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = {},
-        title = { Text(ft("chooseName"), style = feedStyle(MaterialTheme.typography.titleMedium)) },
-        text = {
-            Column {
-                OutlinedTextField(name, { name = FeedUsername.sanitize(it); error = null }, singleLine = true, prefix = { Text("@") })
-                Text(error ?: ft("nameHint"), Modifier.padding(top = 6.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        },
-        confirmButton = {
-            Button(enabled = FeedUsername.isValid(name) && !busy, onClick = {
-                busy = true
-                scope.launch {
-                    try { store.updateMe(mapOf("username" to name)) } catch (e: Exception) { error = FeedText.message(context, e) }
-                    busy = false
+        properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Text(ft("chooseName"), style = feedStyle(MaterialTheme.typography.headlineSmall).copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Spacer(Modifier.height(16.dp))
+                Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(16.dp)).background(ink.copy(alpha = 0.07f)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("@", style = feedStyle(MaterialTheme.typography.titleMedium), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(4.dp))
+                    androidx.compose.foundation.text.BasicTextField(
+                        name, { name = FeedUsername.sanitize(it); error = null }, Modifier.fillMaxWidth(), singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 20.sp, color = ink), cursorBrush = androidx.compose.ui.graphics.SolidColor(ink),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = androidx.compose.ui.text.input.KeyboardType.Ascii),
+                    )
                 }
-            }) { Text(ft("save"), style = feedStyle()) }
-        },
-        dismissButton = { TextButton({ store.signOut() }) { Text(ft("signOut"), style = feedStyle()) } },
-    )
+                Spacer(Modifier.height(16.dp))
+                Text(ft("nameHint"), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                if (error != null) { Spacer(Modifier.height(16.dp)); Text(error!!, style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                Spacer(Modifier.height(16.dp))
+                Box(
+                    Modifier.fillMaxWidth().height(50.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (canSave) ink else ink.copy(alpha = 0.1f))
+                        .clickable(enabled = canSave) {
+                            busy = true; error = null
+                            scope.launch {
+                                try { store.updateMe(mapOf("username" to name)) } catch (e: Exception) { error = FeedText.message(context, e) }
+                                busy = false
+                            }
+                        },
+                    Alignment.Center,
+                ) {
+                    if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.background)
+                    else Text(ft("save"), style = feedStyle(MaterialTheme.typography.titleSmall).copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = if (canSave) MaterialTheme.colorScheme.background else ink.copy(alpha = 0.4f))
+                }
+                // A way out if they signed in by mistake (iOS has its own sign-out in Settings).
+                TextButton({ store.signOut() }, Modifier.padding(top = 8.dp)) { Text(ft("signOut"), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+        }
+    }
 }
 
 @Composable
