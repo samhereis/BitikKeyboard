@@ -169,7 +169,7 @@ fun FeedComposePage(store: FeedStore, nav: FeedNav, page: FeedPage.Compose = Fee
                         photos.forEachIndexed { i, p ->
                             Box {
                                 Image(p.preview.asImageBitmap(), null, Modifier.size(84.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
-                                IconButton({ photos.removeAt(i) }, Modifier.align(Alignment.TopEnd).size(28.dp)) { Icon(Icons.Filled.Close, ft("delete")) }
+                                Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(24.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).clickable { photos.removeAt(i) }, contentAlignment = Alignment.Center) { Icon(Icons.Filled.Close, ft("delete"), Modifier.size(15.dp), tint = Color.White) }
                             }
                         }
                         if (photos.size < 4) IconButton({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
