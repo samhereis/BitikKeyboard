@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.draw.shadow
 import Haptics
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.vibrations
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -350,24 +349,29 @@ fun KeyButton(
                 }
             } else Modifier
                 .pointerInput(Unit) {
-                detectTapGestures(onPress = {
-                        showPreview.value = true
-                        val released = try {
-                            tryAwaitRelease()
-                        } catch (_: Throwable) {
-                            false
-                        }
-                        if (released) {
-                            keyFeedback()
-                            onKeyPress()
-                        }
-                        isHolding.value = false
-                        showPreview.value = false
-                    }, onLongPress = {
+                // The press is handled right where the finger lifts, in the gesture itself. It used to be detectTapGestures, which hands the press
+                // to a coroutine it launches: when the main thread was busy that ran late, and the space key (handled on the spot) overtook the
+                // letter typed just before it.
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    val down = currentEvent.changes.first()
+                    showPreview.value = true
+                    val bounds = size
+                    var released = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { waitForRelease(down.id, bounds) }
+                    if (released == null) {
+                        // Held: the long press fires now, the lift after it still types the key, as before.
                         isHolding.value = true
                         showPreview.value = true
                         onLongPress()
-                    })
+                        released = waitForRelease(down.id, bounds)
+                    }
+                    if (released) {
+                        keyFeedback()
+                        onKeyPress()
+                    }
+                    isHolding.value = false
+                    showPreview.value = false
+                }
                 }
                 .pointerInput(Unit) {
                     detectDragGestures(
@@ -675,6 +679,16 @@ private fun AlternatesPickerPopup(st: PickerState, textColor: Color, fill: Color
     }
 }
 
+
+/** True when the finger lifts on the key; false when another gesture took it over or it slid off the key. */
+private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.waitForRelease(id: androidx.compose.ui.input.pointer.PointerId, bounds: androidx.compose.ui.unit.IntSize): Boolean {
+    while (true) {
+        val c = awaitPointerEvent().changes.firstOrNull { it.id == id } ?: return false
+        if (c.isConsumed) return false
+        if (!c.pressed) return true
+        if (c.position.x < 0f || c.position.y < 0f || c.position.x > bounds.width || c.position.y > bounds.height) return false
+    }
+}
 
 /** Returns once the finger is up, taken over by another gesture, or slid off the key. */
 private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.waitForEnd(id: androidx.compose.ui.input.pointer.PointerId, bounds: androidx.compose.ui.unit.IntSize) {
