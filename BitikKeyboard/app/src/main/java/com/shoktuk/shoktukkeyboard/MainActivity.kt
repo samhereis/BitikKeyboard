@@ -31,11 +31,23 @@ class MainActivity : ComponentActivity() {
 
     private var requestedDestination by mutableStateOf<String?>(null)
 
+    /** The way back from Sign in with Apple (a browser tab): bitikkeyboard://apple?id_token=... */
+    private fun handleFeedSignInIntent(intent: Intent?) {
+        if (intent?.data?.scheme != "bitikkeyboard") return
+        lifecycleScope.launch {
+            if (com.shoktuk.shoktukkeyboard.project.feed.FeedSignIn.handleIntent(this@MainActivity, intent)) {
+                com.shoktuk.shoktukkeyboard.project.feed.FeedSession.init(this@MainActivity)
+                requestedDestination = com.shoktuk.shoktukkeyboard.project.screens.navigation.MainTabs.FEED.route
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         com.shoktuk.shoktukkeyboard.project.data.SettingsManager.migrateKeyboardHeight(this)
         enableEdgeToEdge()
         requestedDestination = intent?.getStringExtra(EXTRA_DESTINATION)
+        handleFeedSignInIntent(intent)
         applyScreenshotLanguage()
 
         if (CLOUD_SYNC_ENABLED) {
@@ -75,6 +87,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         requestedDestination = intent.getStringExtra(EXTRA_DESTINATION)
+        handleFeedSignInIntent(intent)
         applyScreenshotLanguage()
     }
 

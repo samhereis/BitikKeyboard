@@ -106,4 +106,68 @@ class FeedStore : ViewModel() {
         return FeedApi.send("GET", "/posts", FeedPostsResponse::class.java, query = query, token = FeedSession.token).posts.filter { !it.isExpired }
     }
     suspend fun search(q: String): FeedSearchResponse = FeedApi.send("GET", "/search", FeedSearchResponse::class.java, query = mapOf("q" to q), token = FeedSession.token)
+
+    // ---- Things that need an account ----
+
+    private suspend fun <T> signedCall(block: suspend () -> T): T = try { block() } catch (e: FeedApiError.Unauthorized) { FeedSession.handleUnauthorized(); throw e }
+
+    /** Writes a post, or a reply when [parentId] is given. Returns what the server stored. */
+    suspend fun publish(context: android.content.Context, text: String, parentId: String? = null, imageIds: List<String> = emptyList(), more: List<String> = emptyList()): FeedPost = signedCall {
+        val body = mutableMapOf<String, Any?>("text" to text, "scriptProfile" to FeedScript.currentProfile(context))
+        if (more.isNotEmpty()) body["more"] = FeedApi.gson.toJson(more)
+        if (parentId != null) body["parentId"] = parentId
+        if (imageIds.isNotEmpty()) body["imageIds"] = imageIds.joinToString(",")
+        FeedApi.send("POST", "/posts", FeedPost::class.java, body = body, token = FeedSession.token)
+    }
+
+    suspend fun uploadImage(jpeg: ByteArray, width: Int, height: Int): FeedImage = signedCall {
+        FeedApi.send("POST", "/images", FeedImage::class.java, query = mapOf("w" to "$width", "h" to "$height"), file = jpeg, token = FeedSession.token)
+    }
+
+    /** Changes the words of your own post (the server only allows it for 15 minutes). */
+    suspend fun edit(context: android.content.Context, post: FeedPost, text: String): FeedPost = signedCall {
+        val saved = FeedApi.send("PATCH", "/posts/${post.id}", FeedPost::class.java, body = mapOf("text" to text, "scriptProfile" to FeedScript.currentProfile(context)), token = FeedSession.token)
+        posts = posts.map { if (it.id == saved.id) saved else it }
+        saved
+    }
+
+    suspend fun delete(post: FeedPost): Boolean = runCatching { signedCall { FeedApi.send("DELETE", "/posts/${post.id}", FeedEmpty::class.java, token = FeedSession.token) } }.isSuccess.also { ok -> if (ok) posts = posts.filter { it.id != post.id } }
+
+    suspend fun report(post: FeedPost, reason: String, note: String): Boolean = runCatching { signedCall { FeedApi.send("POST", "/posts/${post.id}/report", FeedEmpty::class.java, body = reportBody(reason, note), token = FeedSession.token) } }.isSuccess
+    suspend fun reportUser(id: String, reason: String, note: String): Boolean = runCatching { signedCall { FeedApi.send("POST", "/users/$id/report", FeedEmpty::class.java, body = reportBody(reason, note), token = FeedSession.token) } }.isSuccess
+    private fun reportBody(reason: String, note: String): Map<String, Any?> = if (note.isEmpty()) mapOf("reason" to reason) else mapOf("reason" to reason, "note" to note)
+
+    suspend fun setFollowing(follow: Boolean, userId: String): FeedFollowResponse? =
+        runCatching { signedCall { FeedApi.send(if (follow) "POST" else "DELETE", "/users/$userId/follow", FeedFollowResponse::class.java, token = FeedSession.token) } }.getOrNull()
+
+    /** Hides everything by that person, here and from now on (the server remembers it for this account). */
+    suspend fun block(userId: String): Boolean = runCatching { signedCall { FeedApi.send("POST", "/users/$userId/block", FeedEmpty::class.java, token = FeedSession.token) } }.isSuccess.also { ok -> if (ok) posts = posts.filter { it.userId != userId } }
+    suspend fun unblock(userId: String): Boolean = runCatching { signedCall { FeedApi.send("DELETE", "/users/$userId/block", FeedEmpty::class.java, token = FeedSession.token) } }.isSuccess.also { if (it) refresh() }
+    suspend fun blockedUsers(): List<FeedUser>? = runCatching { signedCall { FeedApi.send("GET", "/blocks", FeedUsersResponse::class.java, token = FeedSession.token) }.users }.getOrNull()
+    suspend fun followList(userId: String, followers: Boolean): List<FeedUser>? =
+        runCatching { FeedApi.send("GET", "/users/$userId/${if (followers) "followers" else "following"}", FeedUsersResponse::class.java, token = FeedSession.token).users }.getOrNull()
+
+    suspend fun activity(): List<FeedActivityItem>? = runCatching { signedCall { FeedApi.send("GET", "/activity", FeedActivityResponse::class.java, token = FeedSession.token) }.items }.getOrNull()
+
+    /** Changes the signed-in person's own profile: only the fields given are sent. */
+    suspend fun updateMe(fields: Map<String, Any?>): FeedUser = signedCall {
+        val user = FeedApi.send("PATCH", "/me", FeedUserResponse::class.java, body = fields, token = FeedSession.token).user
+        FeedSession.updateUser(user)
+        user
+    }
+
+    suspend fun loadMe() { runCatching { signedCall { FeedApi.send("GET", "/me", FeedUserResponse::class.java, token = FeedSession.token) }.user }.onSuccess { FeedSession.updateUser(it) } }
+
+    /** Removes the account and everything of it on the server, then signs out here. */
+    suspend fun deleteAccount(): Boolean {
+        val ok = runCatching { signedCall { FeedApi.send("DELETE", "/me", FeedEmpty::class.java, token = FeedSession.token) } }.isSuccess
+        if (ok) signOut()
+        return ok
+    }
+
+    fun signOut() {
+        FeedSession.signOut()
+        posts = emptyList(); likeOverrides.clear(); following = false
+        refresh()
+    }
 }

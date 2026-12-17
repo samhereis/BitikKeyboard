@@ -52,6 +52,33 @@ object FeedScript {
         return c in 0x600..0x77F || c in 0x10C00..0x10FFF
     }
 
+    /** How this phone reads Bitik right now (keyboard type, ң, the ай letter), sent with a post so readers can read it the way it was written. */
+    fun currentProfile(context: android.content.Context): String = with(com.shoktuk.shoktukkeyboard.project.data.SettingsManager) {
+        val variant = context.keyboardVariant
+        val code = when (variant) { com.shoktuk.shoktukkeyboard.project.data.BitikVariant.CLASSIC -> "orig"; com.shoktuk.shoktukkeyboard.project.data.BitikVariant.SAMAGAN -> "mod"; else -> "std" }
+        val ang = !(context.bitikDialect == com.shoktuk.shoktukkeyboard.project.data.BitikDialect.Orkon && context.angVariant == com.shoktuk.shoktukkeyboard.project.data.ANG_Letter_Variant.Off)
+        val ay = variant != com.shoktuk.shoktukkeyboard.project.data.BitikVariant.CLASSIC && context.ajVariant == com.shoktuk.shoktukkeyboard.project.data.AJ_Letter_Variant.Jaa
+        "var=$code;ang=${if (ang) 1 else 0};ay=${if (ay) 1 else 0}"
+    }
+
+    // The feed is written in Bitik, Latin or Arabic letters only. Everything that is not a letter is fine; a letter of any other script is not.
+    // The Worker applies the same rule (src/script.ts): keep them in step.
+    private val allowedLetters = listOf(
+        0x41..0x5A, 0x61..0x7A, 0xAA..0xAA, 0xBA..0xBA, 0xC0..0x24F, 0x2B0..0x2FF, 0x1E00..0x1EFF,
+        0x600..0x6FF, 0x750..0x77F, 0x870..0x89F, 0x8A0..0x8FF, 0xFB50..0xFDFF, 0xFE70..0xFEFF,
+        0x10C00..0x10C4F, 0x10F70..0x10FAF,
+    )
+
+    private fun isAllowed(cp: Int): Boolean = when (Character.getType(cp).toByte()) {
+        Character.UPPERCASE_LETTER, Character.LOWERCASE_LETTER, Character.TITLECASE_LETTER, Character.MODIFIER_LETTER, Character.OTHER_LETTER -> allowedLetters.any { cp in it }
+        Character.CONTROL -> cp == '\n'.code
+        Character.UNASSIGNED, Character.PRIVATE_USE, Character.SURROGATE -> false
+        else -> true
+    }
+
+    /** The characters of [text] that break the rule, each listed once. */
+    fun disallowed(text: String): List<String> = text.codePoints().toArray().filter { !isAllowed(it) }.distinct().map { String(Character.toChars(it)) }
+
     fun isBitik(word: String) = word.codePoints().anyMatch { it in 0x10C00..0x10C4F || it in 0x10F70..0x10FAF }
 
     /** The Latin reading of a Bitik word with this phone's Bitik settings; empty for anything that is not Bitik. Call off the main thread. */

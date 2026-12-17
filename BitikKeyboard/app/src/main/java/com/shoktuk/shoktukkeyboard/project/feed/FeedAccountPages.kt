@@ -1,0 +1,216 @@
+package com.shoktuk.shoktukkeyboard.project.feed
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Logout
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+
+/** Allowed in a username: Latin letters, digits, "." and "_" (3-24, no ".." and no "." at either end). Mirror of isValidUsername in the Worker. */
+object FeedUsername {
+    fun sanitize(text: String) = text.filter { it in '0'..'9' || it in 'A'..'Z' || it in 'a'..'z' || it == '.' || it == '_' }.take(24)
+    fun isValid(name: String) = name.length in 3..24 && sanitize(name) == name && !name.contains("..") && !name.startsWith(".") && !name.endsWith(".")
+}
+
+/** The sign-in card shown in place of a page that needs an account. */
+@Composable
+fun FeedSignInCard(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val uriHandler = LocalUriHandler.current
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Text(ft("signInTitle"), style = feedStyle(MaterialTheme.typography.headlineSmall))
+        Spacer(Modifier.height(8.dp))
+        Text(ft("signInBody"), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(20.dp))
+        if (FeedSignIn.busy) CircularProgressIndicator()
+        else {
+            if (FeedSignIn.googleAvailable) Button({ scope.launch { FeedSignIn.withGoogle(context) } }, Modifier.fillMaxWidth()) { Text(ft("signInGoogle"), style = feedStyle()) }
+            if (FeedSignIn.appleAvailable) {
+                Spacer(Modifier.height(10.dp))
+                Button({ FeedSignIn.startApple(context) }, Modifier.fillMaxWidth()) { Text("Sign in with Apple", style = feedStyle()) }
+            }
+            if (!FeedSignIn.googleAvailable && !FeedSignIn.appleAvailable) Text(ft("notConfigured"), style = feedStyle(), color = MaterialTheme.colorScheme.error)
+        }
+        FeedSignIn.error?.let { Spacer(Modifier.height(10.dp)); Text(FeedText.message(context, it), style = feedStyle(), color = MaterialTheme.colorScheme.error) }
+        Spacer(Modifier.height(16.dp))
+        Text(ft("terms"), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            TextButton({ uriHandler.openUri(FeedConfig.termsUrl) }) { Text(ft("termsLink"), style = feedStyle()) }
+            TextButton({ uriHandler.openUri(FeedConfig.privacyPolicyUrl) }) { Text(ft("privacyLink"), style = feedStyle()) }
+        }
+    }
+}
+
+/** Right after the first sign-in the person has no username yet: this asks for one and can't be dismissed. */
+@Composable
+fun FeedChooseNameDialog(store: FeedStore) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text(ft("chooseName"), style = feedStyle(MaterialTheme.typography.titleMedium)) },
+        text = {
+            Column {
+                OutlinedTextField(name, { name = FeedUsername.sanitize(it); error = null }, singleLine = true, prefix = { Text("@") })
+                Text(error ?: ft("nameHint"), Modifier.padding(top = 6.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = {
+            Button(enabled = FeedUsername.isValid(name) && !busy, onClick = {
+                busy = true
+                scope.launch {
+                    try { store.updateMe(mapOf("username" to name)) } catch (e: Exception) { error = FeedText.message(context, e) }
+                    busy = false
+                }
+            }) { Text(ft("save"), style = feedStyle()) }
+        },
+        dismissButton = { TextButton({ store.signOut() }) { Text(ft("signOut"), style = feedStyle()) } },
+    )
+}
+
+@Composable
+fun FeedAccountPage(store: FeedStore, nav: FeedNav) {
+    val user = FeedSession.user
+    var confirmDelete by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val uriHandler = LocalUriHandler.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(ft("signedInAs"), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("@" + (user?.username ?: ""), style = feedStyle(MaterialTheme.typography.titleLarge))
+        Spacer(Modifier.height(12.dp))
+        AccountRow(ft("editProfile"), null) { nav.push(FeedPage.EditProfile) }
+        AccountRow(ft("blockedPeople"), Icons.Outlined.Block) { nav.push(FeedPage.Blocked) }
+        AccountRow(ft("signOut"), Icons.Outlined.Logout) { store.signOut(); nav.back() }
+        AccountRow(ft("deleteAccount"), Icons.Outlined.DeleteOutline, danger = true) { confirmDelete = true }
+        HorizontalDivider(Modifier.padding(vertical = 12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            TextButton({ uriHandler.openUri(FeedConfig.termsUrl) }) { Text(ft("termsLink"), style = feedStyle()) }
+            TextButton({ uriHandler.openUri(FeedConfig.privacyPolicyUrl) }) { Text(ft("privacyLink"), style = feedStyle()) }
+        }
+    }
+    if (confirmDelete) AlertDialog(
+        onDismissRequest = { confirmDelete = false },
+        title = { Text(ft("deleteAccount"), style = feedStyle(MaterialTheme.typography.titleMedium)) },
+        text = { Text(ft("deleteAccountBody"), style = feedStyle()) },
+        confirmButton = { TextButton({ confirmDelete = false; scope.launch { if (store.deleteAccount()) nav.back() } }) { Text(ft("delete"), style = feedStyle(), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton({ confirmDelete = false }) { Text(ft("cancel"), style = feedStyle()) } },
+    )
+}
+
+@Composable
+private fun AccountRow(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, danger: Boolean = false, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) { Icon(icon, null, tint = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface); Spacer(Modifier.width(12.dp)) }
+        Text(title, style = feedStyle(MaterialTheme.typography.bodyLarge), color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** A list of people (followers, following, blocked), loaded by [load]. [action] is a button on each row, e.g. Unblock. */
+@Composable
+fun FeedPeopleList(load: suspend () -> List<FeedUser>?, emptyKey: String, nav: FeedNav, action: (@Composable (FeedUser, () -> Unit) -> Unit)? = null) {
+    var people by remember { mutableStateOf<List<FeedUser>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var reload by remember { mutableStateOf(0) }
+    LaunchedEffect(reload) { failed = false; people = load(); failed = people == null }
+    val list = people
+    when {
+        failed -> Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Text(ft("failed"), style = feedStyle()); Spacer(Modifier.height(12.dp)); Button({ reload++ }) { Text(ft("retry"), style = feedStyle()) }
+        }
+        list == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+        list.isEmpty() -> Box(Modifier.fillMaxSize().padding(32.dp), Alignment.Center) { Text(ft(emptyKey), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        else -> LazyColumn(Modifier.fillMaxSize()) {
+            items(list, key = { it.id }) { u ->
+                Row(Modifier.fillMaxWidth().clickable { nav.openProfile(u.id) }.padding(16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FeedAvatar(u.id, 40.dp, u.avatarText, u.avatarVersion, u.avatarColor)
+                    Spacer(Modifier.width(12.dp))
+                    Text(u.username ?: "", Modifier.weight(1f), style = feedStyle(MaterialTheme.typography.titleSmall))
+                    action?.invoke(u) { reload++ }
+                }
+            }
+        }
+    }
+}
+
+/** Report a post or a person: pick a reason, add words if you like, send; offers to block them too. */
+@Composable
+fun FeedReportDialog(post: FeedPost?, userId: String, store: FeedStore, onDone: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var reason by remember { mutableStateOf<String?>(null) }
+    var note by remember { mutableStateOf("") }
+    var alsoBlock by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text(ft("reportWhy"), style = feedStyle(MaterialTheme.typography.titleMedium)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                feedReportReasons.forEach { (code, key) ->
+                    Row(Modifier.fillMaxWidth().clickable { reason = code }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(reason == code, { reason = code })
+                        Text(ft(key), style = feedStyle())
+                    }
+                }
+                OutlinedTextField(note, { note = it.take(300) }, Modifier.fillMaxWidth().padding(top = 8.dp), placeholder = { Text(ft("reportNote"), style = feedStyle()) })
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Switch(alsoBlock, { alsoBlock = it }); Spacer(Modifier.width(8.dp)); Text(ft("reportAlsoBlock"), style = feedStyle())
+                }
+            }
+        },
+        confirmButton = {
+            Button(enabled = reason != null, onClick = {
+                val chosen = reason ?: return@Button
+                scope.launch {
+                    val ok = if (post != null) store.report(post, chosen, note.trim()) else store.reportUser(userId, chosen, note.trim())
+                    if (alsoBlock) store.block(userId)
+                    android.widget.Toast.makeText(context, FeedText.t(context, if (ok) "reported" else "failed"), android.widget.Toast.LENGTH_SHORT).show()
+                    onDone()
+                }
+            }) { Text(ft("reportSend"), style = feedStyle()) }
+        },
+        dismissButton = { TextButton(onDone) { Text(ft("cancel"), style = feedStyle()) } },
+    )
+}

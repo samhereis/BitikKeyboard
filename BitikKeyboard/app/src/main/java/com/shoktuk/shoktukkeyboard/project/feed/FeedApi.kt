@@ -30,6 +30,9 @@ object FeedApi {
         query: Map<String, String> = emptyMap(),
         body: Map<String, Any?>? = null,
         token: String? = null,
+        /** A file instead of JSON (a photo), with its content type. */
+        file: ByteArray? = null,
+        fileType: String = "image/jpeg",
     ): T = withContext(Dispatchers.IO) {
         val queryText = if (query.isEmpty()) "" else "?" + query.entries.joinToString("&") { "${it.key}=${URLEncoder.encode(it.value, "UTF-8")}" }
         val connection = try {
@@ -41,7 +44,11 @@ object FeedApi {
             connection.readTimeout = 20_000
             connection.setRequestProperty("Accept", "application/json")
             if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
-            if (body != null) {
+            if (file != null) {
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", fileType)
+                connection.outputStream.use { it.write(file) }
+            } else if (body != null) {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json")
                 val json = JsonObject().also { o -> body.forEach { (k, v) -> when (v) { null -> o.add(k, com.google.gson.JsonNull.INSTANCE); is Number -> o.addProperty(k, v); is Boolean -> o.addProperty(k, v); else -> o.addProperty(k, v.toString()) } } }

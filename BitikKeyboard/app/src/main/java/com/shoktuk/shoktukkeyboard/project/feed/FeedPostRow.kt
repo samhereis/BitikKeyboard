@@ -20,6 +20,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Image
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Link
@@ -47,12 +55,14 @@ fun ft(key: String, vararg args: Any): String = FeedText.t(androidx.compose.ui.p
 fun FeedPostRow(
     post: FeedPost,
     store: FeedStore,
-    onOpenPost: (FeedPost) -> Unit,
-    onOpenProfile: (String) -> Unit,
-    onMention: (String) -> Unit,
-    onNeedsSignIn: () -> Unit,
+    nav: FeedNav,
     showDivider: Boolean = true,
 ) {
+    val onOpenPost = nav.openPost; val onOpenProfile = nav.openProfile; val onMention = nav.openMention; val onNeedsSignIn = nav.needSignIn
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var menu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var confirm by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val mine = FeedSession.user?.id == post.userId
     val context = LocalContext.current
     val liked = store.isLiked(post)
     val likes = store.likeCount(post)
@@ -65,6 +75,24 @@ fun FeedPostRow(
             }
             Spacer(Modifier.width(8.dp))
             Text(feedTimeAgo(context, post.createdAt) + if (post.editedAt != null) " · " + ft("edited") else "", style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.weight(1f))
+            Box {
+                IconButton({ menu = true }, Modifier.size(32.dp)) { Icon(Icons.Filled.MoreHoriz, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                DropdownMenu(menu, { menu = false }) {
+                    DropdownMenuItem(text = { Text(ft("copyText"), style = feedStyle()) }, onClick = {
+                        menu = false
+                        (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("text", post.text))
+                        Toast.makeText(context, FeedText.t(context, "textCopied"), Toast.LENGTH_SHORT).show()
+                    })
+                    if (mine) {
+                        if (post.canStillEdit) DropdownMenuItem(text = { Text(ft("edit"), style = feedStyle()) }, onClick = { menu = false; nav.edit(post) })
+                        DropdownMenuItem(text = { Text(ft("delete"), style = feedStyle(), color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; confirm = "delete" })
+                    } else {
+                        DropdownMenuItem(text = { Text(ft("report"), style = feedStyle()) }, onClick = { menu = false; if (FeedSession.isSignedIn) nav.report(post, post.userId) else onNeedsSignIn() })
+                        DropdownMenuItem(text = { Text(ft("block"), style = feedStyle(), color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; if (FeedSession.isSignedIn) confirm = "block" else onNeedsSignIn() })
+                    }
+                }
+            }
         }
         if (post.parentAuthorName != null) {
             Text(ft("replyingTo", post.parentAuthorName), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
@@ -90,6 +118,18 @@ fun FeedPostRow(
             }) { Icon(Icons.Outlined.Link, ft("copyLink"), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
+    if (confirm != null) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { confirm = null },
+        title = { Text(ft(if (confirm == "delete") "delete" else "block"), style = feedStyle(MaterialTheme.typography.titleMedium)) },
+        text = { if (confirm == "block") Text(ft("blockBody"), style = feedStyle()) },
+        confirmButton = {
+            androidx.compose.material3.TextButton({
+                val action = confirm; confirm = null
+                scope.launch { if (action == "delete") store.delete(post) else store.block(post.userId) }
+            }) { Text(ft(if (confirm == "delete") "delete" else "block"), style = feedStyle(), color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton({ confirm = null }) { Text(ft("cancel"), style = feedStyle()) } },
+    )
     if (showDivider) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 }
 

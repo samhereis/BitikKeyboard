@@ -95,6 +95,12 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
 
+    // Feed sign-in: Google through the system account picker, Apple through a browser tab
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
+    implementation(libs.androidx.browser)
+
     // Google Play In-App Review (native rate-us popup)
     implementation(libs.play.review.ktx)
 

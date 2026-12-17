@@ -1,0 +1,29 @@
+package com.shoktuk.shoktukkeyboard.project.feed
+
+/** Where the Feed tab is: a page on top of the tab's own back stack. */
+sealed interface FeedPage {
+    data object Settings : FeedPage
+    data object Account : FeedPage
+    data object Blocked : FeedPage
+    data object EditProfile : FeedPage
+    data object Compose : FeedPage
+    data class Post(val id: String, val first: FeedPost?) : FeedPage
+    data class Profile(val userId: String?, val username: String?) : FeedPage
+    data class FollowList(val userId: String, val followers: Boolean) : FeedPage
+}
+
+/** What any Feed screen can ask for. Built once by [FeedRoot]. */
+class FeedNav(
+    val openPost: (FeedPost) -> Unit,
+    val openProfile: (String) -> Unit,
+    val openMention: (String) -> Unit,
+    val push: (FeedPage) -> Unit,
+    val back: () -> Unit,
+    /** Opens the report sheet for a post (or, with a null post, for a person). */
+    val report: (post: FeedPost?, userId: String) -> Unit,
+    val edit: (FeedPost) -> Unit,
+    val needSignIn: () -> Unit,
+) {
+    /** The same, except that tapping the post does nothing (on the post's own page). */
+    fun withoutOpenPost() = FeedNav({}, openProfile, openMention, push, back, report, edit, needSignIn)
+}

@@ -72,3 +72,9 @@ data class FeedLikeResponse(val likeCount: Int, val likedByMe: Boolean)
 data class FeedFollowResponse(val followedByMe: Boolean, val followerCount: Int)
 data class FeedAuthResponse(val token: String, val user: FeedUser)
 data class FeedSearchResponse(val users: List<FeedUser> = emptyList(), val posts: List<FeedPost> = emptyList())
+
+class FeedEmpty
+
+/** Why someone is reported: the code is what the server stores. */
+val feedReportReasons = listOf("spam" to "reasonSpam", "harassment" to "reasonHarassment", "hate" to "reasonHate", "violence" to "reasonViolence",
+    "selfHarm" to "reasonSelfHarm", "impersonation" to "reasonImpersonation", "other" to "reasonOther")

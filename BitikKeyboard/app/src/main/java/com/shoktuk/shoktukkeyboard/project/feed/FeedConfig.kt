@@ -11,6 +11,15 @@ object FeedConfig {
     const val privacyPolicyUrl = "https://sites.google.com/view/privacy-policy-shoktuk/home"
     const val termsUrl = "https://sites.google.com/view/privacy-policy-shoktuk/terms-of-use-and-community-rules"
 
+    /**
+     * The *Web application* OAuth client id from Google Cloud Console (not the Android one): the Android app asks Google for a token meant for it,
+     * and the Worker must list it in GOOGLE_CLIENT_ID. Empty = the Google button is hidden.
+     */
+    const val googleWebClientId = ""
+
+    /** The Apple *Services ID* (with the Worker's /auth/apple/callback as its return URL): Apple signs in on Android through a web page. Empty = the Apple button is hidden. */
+    const val appleServicesId = ""
+
     const val maxPostLength = 500
     const val maxThreadParts = 10
     const val editWindowMs = 15L * 60 * 1000

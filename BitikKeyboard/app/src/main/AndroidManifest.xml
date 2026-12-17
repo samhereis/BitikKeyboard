@@ -27,6 +27,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- The way back from Sign in with Apple, which runs in a browser tab: bitikkeyboard://apple?id_token=... -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="bitikkeyboard" android:host="apple" />
+            </intent-filter>
         </activity>
 
         <!-- The old View keyboard: kept for a quick way back, switched off in res/values/keyboard_switch.xml. -->
