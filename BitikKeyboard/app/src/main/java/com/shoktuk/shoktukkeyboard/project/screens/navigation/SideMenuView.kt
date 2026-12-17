@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
@@ -120,6 +121,7 @@ fun SideMenuView(
 
     val isMainScreen = MainTabs.entries.any { it.route == currentRoute }
 
+    var feedSettingsRequest by remember { mutableStateOf(false) }
     val items = Loc_SideMenu.entries.map { SideMenuItem(it, it.systemImage) }
 
     var currentLanguage by remember { mutableStateOf(LocalizationManager.currentLanguage) }
@@ -142,6 +144,7 @@ fun SideMenuView(
                         Loc_SideMenu.HOW_TO_ENABLE,
                         Loc_SideMenu.TEST_KEYBOARD,
                         Loc_SideMenu.BASIC_INFO,
+                        Loc_SideMenu.FEED,
                         Loc_SideMenu.SETTINGS -> true
                         else -> false
                     }
@@ -151,6 +154,7 @@ fun SideMenuView(
                             Loc_SideMenu.HOW_TO_ENABLE -> MainTabs.HOW_TO_ENABLE.route
                             Loc_SideMenu.TEST_KEYBOARD -> MainTabs.TEST_KEYBOARD.route
                             Loc_SideMenu.BASIC_INFO -> MainTabs.BASIC_INFO.route
+                            Loc_SideMenu.FEED -> MainTabs.FEED.route
                             Loc_SideMenu.SETTINGS -> MainTabs.SETTINGS.route
                             else -> ""
                         }
@@ -167,6 +171,7 @@ fun SideMenuView(
                                     Loc_SideMenu.HOW_TO_ENABLE -> MainTabs.HOW_TO_ENABLE.route
                                     Loc_SideMenu.TEST_KEYBOARD -> MainTabs.TEST_KEYBOARD.route
                                     Loc_SideMenu.BASIC_INFO -> MainTabs.BASIC_INFO.route
+                                    Loc_SideMenu.FEED -> MainTabs.FEED.route
                                     Loc_SideMenu.SETTINGS -> MainTabs.SETTINGS.route
                                     else -> MainTabs.HOW_TO_ENABLE.route
                                 }
@@ -296,6 +301,7 @@ fun SideMenuView(
                                 MainTabs.HOW_TO_ENABLE -> Loc_SideMenu.HOW_TO_ENABLE.titleKey.localized("sideBar", context)
                                 MainTabs.TEST_KEYBOARD -> Loc_SideMenu.TEST_KEYBOARD.titleKey.localized("sideBar", context)
                                 MainTabs.BASIC_INFO -> Loc_SideMenu.BASIC_INFO.titleKey.localized("sideBar", context)
+                                MainTabs.FEED -> Loc_SideMenu.FEED.titleKey.localized("sideBar", context)
                                 MainTabs.SETTINGS -> Loc_SideMenu.SETTINGS.titleKey.localized("sideBar", context)
                             }
                             Text(text = title, fontSize = 15.sp)
@@ -303,6 +309,13 @@ fun SideMenuView(
                         navigationIcon = {
                             IconButton(onClick = { scope.launch { drawerState.open() } }) {
                                 Icon(Icons.Rounded.Menu, contentDescription = "Menu")
+                            }
+                        },
+                        actions = {
+                            if (currentRoute == MainTabs.FEED.route) {
+                                IconButton(onClick = { feedSettingsRequest = true }) {
+                                    Icon(Icons.Outlined.Settings, contentDescription = com.shoktuk.shoktukkeyboard.project.feed.FeedText.t(context, "settings"))
+                                }
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(MaterialTheme.colorScheme.background)
@@ -364,6 +377,9 @@ fun SideMenuView(
                     BasicInfo_Screen(
                         navController = navController
                     )
+                }
+                composable(MainTabs.FEED.route) {
+                    com.shoktuk.shoktukkeyboard.project.feed.FeedRoot(openSettings = feedSettingsRequest, onSettingsClosed = { feedSettingsRequest = false })
                 }
                 composable(MainTabs.SETTINGS.route) {
                     SettingsScreen(navController = navController)

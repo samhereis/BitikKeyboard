@@ -6,6 +6,7 @@ import android.content.Context
 import com.shoktuk.shoktukkeyboard.keyboard.BitikReadings
 import com.shoktuk.shoktukkeyboard.keyboard.TranscriptionProccessor
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.angVariant
+import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.ajVariant
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.bitikDialect
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.keyboardVariant
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.latinCH
@@ -37,6 +38,12 @@ object ScriptConverter {
 
     fun convert(context: Context, text: String): Result = onWorker { convertOnWorker(context, text) }
 
+    /** The same, read with someone else's Bitik settings (a Feed post's author), given as the server stores them ("var=std;ang=1;ay=0"). */
+    fun convert(context: Context, text: String, profile: String?): Result {
+        if (profile.isNullOrEmpty()) return convert(context, text)
+        return onWorker { convertOnWorker(AuthorSettingsContext(context.applicationContext, profile), text) }
+    }
+
     /** Letters, Mongol (U+1800..18AF) and Old Turkic / Bitik (U+10C00..10C4F). Emoji and symbols are none of these and pass through untouched. */
     private fun isScriptText(token: String): Boolean = token.codePoints().anyMatch { cp ->
         if (cp in 0x10C00..0x10C4F) true
@@ -46,8 +53,8 @@ object ScriptConverter {
     private val separatorsOnly = Regex("""[\s\p{P}⁚·]+""")
 
     private fun convertOnWorker(context: Context, text: String): Result = synchronized(lock) {
-        val ctx = context.applicationContext
-        val now = "${ctx.keyboardVariant}|${ctx.bitikDialect}|${ctx.angVariant}|${ctx.latinZH}|${ctx.latinCH}"
+        val ctx = if (context is AuthorSettingsContext) context else context.applicationContext
+        val now = "${ctx.keyboardVariant}|${ctx.bitikDialect}|${ctx.angVariant}|${ctx.ajVariant}|${ctx.latinZH}|${ctx.latinCH}"
         if (now != key) {
             toLatin?.close(); toBitik?.close()
             toLatin = JSTranscriber(ctx); toBitik = JSTranscriber_Alphabet(ctx)

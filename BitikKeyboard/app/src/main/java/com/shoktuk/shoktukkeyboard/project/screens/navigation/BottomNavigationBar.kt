@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -49,6 +50,7 @@ fun BottomNavigationBar(
                                 MainTabs.HOW_TO_ENABLE -> Icons.Default.Info
                                 MainTabs.TEST_KEYBOARD -> Icons.Default.Keyboard
                                 MainTabs.BASIC_INFO -> Icons.Default.Book
+                                MainTabs.FEED -> Icons.Default.Forum
                                 MainTabs.SETTINGS -> Icons.Default.Settings
                             }, contentDescription = null
                         )
@@ -61,6 +63,7 @@ fun BottomNavigationBar(
                             MainTabs.HOW_TO_ENABLE -> Loc_SideMenu.HOW_TO_ENABLE.titleKey.localized("sideBar", context)
                             MainTabs.TEST_KEYBOARD -> Loc_SideMenu.TEST_KEYBOARD.titleKey.localized("sideBar", context)
                             MainTabs.BASIC_INFO -> Loc_SideMenu.BASIC_INFO.titleKey.localized("sideBar", context)
+                            MainTabs.FEED -> Loc_SideMenu.FEED.titleKey.localized("sideBar", context)
                             MainTabs.SETTINGS -> Loc_SideMenu.SETTINGS.titleKey.localized("sideBar", context)
                         }, fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 2
                     )

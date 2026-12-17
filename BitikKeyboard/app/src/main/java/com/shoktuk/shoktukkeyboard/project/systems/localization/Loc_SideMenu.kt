@@ -3,6 +3,7 @@ package com.shoktuk.shoktukkeyboard.project.systems.localization
 import android.content.Context
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -12,6 +13,7 @@ enum class Loc_SideMenu(val titleKey: String, val systemImage: ImageVector) {
     HOW_TO_ENABLE("sideBar_howToEbable", Icons.Filled.Settings),
     TEST_KEYBOARD("sideBar_testTheKeyboard", Icons.Filled.CheckCircle),
     BASIC_INFO("sideBar_basicInfo", Icons.Filled.Info),
+    FEED("sideBar_feed", Icons.Filled.Forum),
     SETTINGS("sideBar_settings",  Icons.Filled.Settings);
 
     val fileName: String

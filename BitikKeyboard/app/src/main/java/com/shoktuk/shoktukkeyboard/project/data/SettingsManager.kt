@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 
 object SettingsManager {
-    private const val PREFS_NAME = "settings_prefs"
+    const val PREFS_NAME = "settings_prefs"
 
     /**
      * Only the debug store-screenshot tool ever sets this (always null in the app): the settings are then read from and
