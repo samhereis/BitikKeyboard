@@ -134,13 +134,23 @@ object TypingBench {
     }
 
     /** The centre (window pixels) of the on-screen letter key that types [ch], or null when there is none. The Compose keys report where they are to [GlideKeys]. */
-    private fun keyCentre(ch: String): Pair<Float, Float>? =
-        GlideKeys.byText()[ch.lowercase()]?.let { Pair(it.x, it.y) }
+    private fun keyCentre(ch: String, decor: android.view.View? = null): Pair<Float, Float>? =
+        GlideKeys.byText()[ch.lowercase()]?.let { Pair(it.x, it.y) } ?: decor?.let { legacyKeyCentre(it, ch) }
+
+    /** The old View keyboard: the letter's KeyView is found in the window and its centre taken (the Compose keys report theirs to GlideKeys instead). */
+    private fun legacyKeyCentre(root: android.view.View, ch: String): Pair<Float, Float>? {
+        if (root is com.shoktuk.shoktukkeyboard.keyboard.KeyView && root.isShown && root.width > 0 && root.key.lowercase == ch.lowercase()) {
+            val loc = IntArray(2); root.getLocationInWindow(loc)
+            return Pair(loc[0] + root.width / 2f, loc[1] + root.height / 2f)
+        }
+        if (root is android.view.ViewGroup) for (i in 0 until root.childCount) legacyKeyCentre(root.getChildAt(i), ch)?.let { return it }
+        return null
+    }
 
     /** Sends a finger-down and, [TAP_MS] later, a finger-up at the key's screen position through the window, exactly where a thumb would. */
     private fun tap(service: InputMethodService, ch: String): Boolean {
         val decor = service.window?.window?.decorView ?: return false
-        val (x, y) = keyCentre(ch) ?: return false
+        val (x, y) = keyCentre(ch, decor) ?: return false
         val at = intArrayOf(0, 0)  // the keys' positions are already in window pixels
         fun event(action: Int, t0: Long, now: Long) = MotionEvent.obtain(t0, now, action, x, y, 0).also { it.offsetLocation(-at[0].toFloat(), -at[1].toFloat()) }
         val t0 = SystemClock.uptimeMillis()
