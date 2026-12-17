@@ -37,7 +37,10 @@ Reference = iOS `Shoktuk Keyboard/Feed/*.swift` (branch `feature/feed`). Android
 
 ## Before release
 - [ ] Second Android Google OAuth client with the Play app-signing SHA-1
-- [ ] Play data-safety form (INTERNET, Google/Apple sign-in, push/Firebase)
+- [x] Play data-safety form filled in and saved (Dec 17): collects User IDs, Photos, App interactions, Other user-generated content, Device IDs (push token); nothing shared; encrypted in transit; delete-account and delete-data link = the privacy policy page. Shows "Ready to send for review" — goes out with the Feed release
+- [~] Play content rating: new questionnaire filled in (All Other App Types, users share content, block + report + moderation, rest no) → 3+ / Everyone / PEGI 3 with "Users Interact"; the final Save on its Summary page is the owner's
+- [ ] Play: public web page for account deletion (the privacy policy has the steps; Play may want a dedicated page)
+- [ ] Play: send the Data safety + content rating changes for review together with the Feed build
 - [ ] Push `feature/feed-android` and open the PR (needs working GitHub SSH key / `gh`)
 - [ ] Test report left in D1 (post `27e6b967…`, note "android port test") — delete after OK
 - [ ] Sign the emulator out of the real `shoktuk_bitik` account
