@@ -48,10 +48,34 @@ fun FeedEditProfilePage(store: FeedStore, nav: FeedNav) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val badBio = FeedScript.disallowed(bio)
+    val hasPicture = me.avatarText != null || me.avatarVersion != null
+    val photoPicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            busy = true; error = null
+            scope.launch {
+                try {
+                    val jpeg = FeedImageTools.squareAvatar(context, uri) ?: throw FeedApiError.Rejected("bad_image")
+                    store.uploadAvatar(jpeg)
+                    symbols = ""
+                } catch (e: Exception) { error = FeedText.message(context, e) }
+                busy = false
+            }
+        }
+    }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             FeedAvatar(me.id, 88.dp, symbols.ifEmpty { null }, if (symbols.isEmpty()) me.avatarVersion else null, color)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
+            androidx.compose.material3.OutlinedButton(enabled = !busy, onClick = { photoPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text(ft("choosePhoto"), style = feedStyle()) }
+            if (hasPicture) androidx.compose.material3.OutlinedButton(enabled = !busy, onClick = {
+                busy = true; error = null
+                scope.launch {
+                    try { store.removeAvatar(); symbols = ""; color = null } catch (e: Exception) { error = FeedText.message(context, e) }
+                    busy = false
+                }
+            }) { Text(ft("removePicture"), style = feedStyle()) }
         }
         Text(ft("avatarLetters"), style = feedStyle(MaterialTheme.typography.titleSmall))
         OutlinedTextField(

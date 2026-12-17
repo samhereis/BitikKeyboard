@@ -55,6 +55,29 @@ import java.io.ByteArrayOutputStream
 class FeedPreparedPhoto(val jpeg: ByteArray, val width: Int, val height: Int, val preview: Bitmap)
 
 object FeedImageTools {
+    /** The middle square of the photo, 512 px, as a JPEG under 90 KB (the server takes up to 100 KB). */
+    suspend fun squareAvatar(context: android.content.Context, uri: Uri): ByteArray? = withContext(Dispatchers.IO) {
+        runCatching {
+            val resolver = context.contentResolver
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            var sample = 1
+            while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 512) sample *= 2
+            val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) } ?: return@runCatching null
+            val side = minOf(decoded.width, decoded.height)
+            val cropped = Bitmap.createBitmap(decoded, (decoded.width - side) / 2, (decoded.height - side) / 2, side, side)
+            val square = if (side != 512) Bitmap.createScaledBitmap(cropped, 512, 512, true) else cropped
+            var quality = 85
+            while (quality >= 30) {
+                val out = ByteArrayOutputStream()
+                square.compress(Bitmap.CompressFormat.JPEG, quality, out)
+                if (out.size() <= 90_000) return@runCatching out.toByteArray()
+                quality -= 10
+            }
+            null
+        }.getOrNull()
+    }
+
     private const val MAX_BYTES = 440 * 1024
 
     suspend fun prepare(context: android.content.Context, uri: Uri): FeedPreparedPhoto? = withContext(Dispatchers.IO) {

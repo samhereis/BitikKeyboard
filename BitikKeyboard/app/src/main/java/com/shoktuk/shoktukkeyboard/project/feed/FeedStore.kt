@@ -183,6 +183,20 @@ class FeedStore : ViewModel() {
         user
     }
 
+    /** Sets a photo as the signed-in person's picture (a square JPEG; it replaces any symbols). */
+    suspend fun uploadAvatar(jpeg: ByteArray): FeedUser = signedCall {
+        val user = FeedApi.send("PUT", "/me/avatar", FeedUserResponse::class.java, file = jpeg, token = FeedSession.token).user
+        FeedSession.updateUser(user)
+        user
+    }
+
+    /** Takes the picture away (photo or symbols): back to the Bitik letter. */
+    suspend fun removeAvatar(): FeedUser = signedCall {
+        val user = FeedApi.send("DELETE", "/me/avatar", FeedUserResponse::class.java, token = FeedSession.token).user
+        FeedSession.updateUser(user)
+        user
+    }
+
     suspend fun loadMe() { runCatching { signedCall { FeedApi.send("GET", "/me", FeedUserResponse::class.java, token = FeedSession.token) }.user }.onSuccess { FeedSession.updateUser(it) } }
 
     /** Removes the account and everything of it on the server, then signs out here. */
