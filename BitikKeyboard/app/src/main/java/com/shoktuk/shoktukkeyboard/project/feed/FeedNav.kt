@@ -6,7 +6,8 @@ sealed interface FeedPage {
     data object Account : FeedPage
     data object Blocked : FeedPage
     data object EditProfile : FeedPage
-    data object Compose : FeedPage
+    /** The composer sheet: a new bitme, or (with a parent) a reply; [draft] is text already typed in the reply bar. */
+    data class Compose(val parent: FeedPost? = null, val draft: String = "") : FeedPage
     data class Post(val id: String, val first: FeedPost?) : FeedPage
     data class Profile(val userId: String?, val username: String?) : FeedPage
     data class FollowList(val userId: String, val followers: Boolean) : FeedPage

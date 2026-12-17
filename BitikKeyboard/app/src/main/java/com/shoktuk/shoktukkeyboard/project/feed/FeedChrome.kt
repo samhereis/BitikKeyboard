@@ -68,3 +68,37 @@ fun FeedSheet(title: String, onClose: () -> Unit, trailing: (@Composable () -> U
         }
     }
 }
+
+/** One row of a [FeedMenuSheet]. */
+class FeedMenuItem(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val destructive: Boolean = false, val action: () -> Unit)
+
+/** The post's `…` menu as a bottom sheet, like iOS and Threads: rows in rounded groups, the title on the left and its icon on the right, delete / report / block in red in a group of their own. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FeedMenuSheet(groups: List<List<FeedMenuItem>>, onClose: () -> Unit) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = MaterialTheme.colorScheme.background,
+    ) {
+        androidx.compose.foundation.layout.Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+            groups.filter { it.isNotEmpty() }.forEach { items ->
+                androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ink.copy(alpha = 0.07f))) {
+                    items.forEachIndexed { index, item ->
+                        val tint = if (item.destructive) MaterialTheme.colorScheme.error else ink
+                        androidx.compose.foundation.layout.Row(
+                            Modifier.fillMaxWidth().clickable { onClose(); item.action() }.padding(horizontal = 16.dp, vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(item.title, Modifier.weight(1f), style = feedStyle(MaterialTheme.typography.bodyLarge).copy(fontWeight = FontWeight.SemiBold), color = tint)
+                            Icon(item.icon, null, Modifier.size(22.dp), tint = tint)
+                        }
+                        if (index < items.lastIndex) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 16.dp), color = ink.copy(alpha = 0.1f))
+                    }
+                }
+            }
+        }
+    }
+}

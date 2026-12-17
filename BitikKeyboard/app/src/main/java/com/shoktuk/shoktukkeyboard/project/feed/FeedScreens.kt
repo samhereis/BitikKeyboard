@@ -78,6 +78,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.async
@@ -134,8 +135,8 @@ fun FeedRoot(openSettings: Boolean = false, onSettingsClosed: () -> Unit = {}) {
         )
     }
     // Compose, Edit profile and Account slide up as sheets over whatever is below, like iOS.
-    val sheet = stack.lastOrNull()?.takeIf { it == FeedPage.Compose || it == FeedPage.EditProfile || it == FeedPage.Account }
-    val current = stack.lastOrNull { it != FeedPage.Compose && it != FeedPage.EditProfile && it != FeedPage.Account }
+    val sheet = stack.lastOrNull()?.takeIf { it is FeedPage.Compose || it == FeedPage.EditProfile || it == FeedPage.Account }
+    val current = stack.lastOrNull { it !is FeedPage.Compose && it != FeedPage.EditProfile && it != FeedPage.Account }
     // The app's top bar follows: a title and a back button while a page is open over the tabs.
     val titles = mapOf("post" to ft("postTitle"), "blocked" to ft("blockedPeople"), "settings" to ft("settings"), "followers" to ft("followersTitle"), "following" to ft("followingTitle"))
     SideEffect {
@@ -159,7 +160,7 @@ fun FeedRoot(openSettings: Boolean = false, onSettingsClosed: () -> Unit = {}) {
                 selected = tab,
                 unseen = store.hasUnseenActivity && tab != 3,
                 onSelect = { tab = it },
-                onCompose = { if (FeedSession.isSignedIn) nav.push(FeedPage.Compose) else tab = 3 },
+                onCompose = { if (FeedSession.isSignedIn) nav.push(FeedPage.Compose()) else tab = 3 },
             )
             androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
         }
@@ -176,7 +177,7 @@ fun FeedRoot(openSettings: Boolean = false, onSettingsClosed: () -> Unit = {}) {
                     val scope = rememberCoroutineScope()
                     OutlinedButton({ scope.launch { if (store.unblock(u.id)) reload() } }) { Text(ft("unblock"), style = feedStyle()) }
                 }
-                FeedPage.EditProfile, FeedPage.Compose, FeedPage.Account -> Unit
+                FeedPage.EditProfile, is FeedPage.Compose, FeedPage.Account -> Unit
                 is FeedPage.Post -> PostPage(current, store, nav)
                 is FeedPage.Profile -> ProfilePage(current, store, nav)
                 is FeedPage.FollowList -> FeedPeopleList({ store.followList(current.userId, current.followers) }, if (current.followers) "noFollowers" else "noFollowingYet", nav)
@@ -184,7 +185,7 @@ fun FeedRoot(openSettings: Boolean = false, onSettingsClosed: () -> Unit = {}) {
         }
     }
     when (sheet) {
-        FeedPage.Compose -> FeedComposePage(store, nav)
+        is FeedPage.Compose -> FeedComposePage(store, nav, sheet)
         FeedPage.EditProfile -> FeedEditProfilePage(store, nav)
         FeedPage.Account -> FeedAccountPage(store, nav)
         else -> Unit
@@ -205,32 +206,34 @@ private fun CenterNote(text: String, retry: (() -> Unit)? = null) {
     }
 }
 
-/** Change the words of your own post (the server only allows it for 15 minutes). */
+/** Change the words of your own post (the server only allows it for 15 minutes). A sheet, like iOS. */
 @Composable
 private fun FeedEditPostDialog(post: FeedPost, store: FeedStore, onDone: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var text by remember { mutableStateOf(post.text) }
     var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
     val bad = FeedScript.disallowed(text)
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDone,
-        title = { Text(ft("edit"), style = feedStyle(MaterialTheme.typography.titleMedium)) },
-        text = {
-            Column {
-                OutlinedTextField(text, { text = it.take(FeedConfig.maxPostLength) }, Modifier.fillMaxWidth(), minLines = 4,
-                    textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FeedFont.post, color = MaterialTheme.colorScheme.onSurface))
-                val note = error ?: if (bad.isNotEmpty()) ft("notAllowed", bad.joinToString(" ")) else null
-                if (note != null) Text(note, style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error)
+    val ink = MaterialTheme.colorScheme.onSurface
+    val canSave = !busy && bad.isEmpty() && (text.isNotBlank() || post.images.orEmpty().isNotEmpty())
+    FeedSheet(ft("edit"), onClose = onDone, trailing = {
+        FeedCircleButton("Save", {
+            busy = true
+            scope.launch { try { store.edit(context, post, text.trim()); onDone() } catch (e: Exception) { error = FeedText.message(context, e); busy = false } }
+        }, enabled = canSave) { Icon(Icons.Filled.Check, null, Modifier.size(22.dp)) }
+    }) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ink.copy(alpha = 0.07f)).padding(16.dp)) {
+                androidx.compose.foundation.text.BasicTextField(
+                    text, { text = it.take(FeedConfig.maxPostLength) }, Modifier.fillMaxWidth().heightIn(min = 140.dp),
+                    textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FeedFont.post, fontSize = 17.sp, color = ink), cursorBrush = androidx.compose.ui.graphics.SolidColor(ink),
+                )
             }
-        },
-        confirmButton = {
-            androidx.compose.material3.TextButton(enabled = bad.isEmpty() && (text.isNotBlank() || post.images.orEmpty().isNotEmpty()), onClick = {
-                scope.launch { try { store.edit(context, post, text.trim()); onDone() } catch (e: Exception) { error = FeedText.message(context, e) } }
-            }) { Text(ft("save"), style = feedStyle()) }
-        },
-        dismissButton = { androidx.compose.material3.TextButton(onDone) { Text(ft("cancel"), style = feedStyle()) } },
-    )
+            val note = error ?: if (bad.isNotEmpty()) ft("notAllowed", bad.joinToString(" ")) else null
+            if (note != null) Text(note, Modifier.padding(top = 8.dp, start = 4.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error)
+        }
+    }
 }
 
 @Composable
@@ -268,7 +271,7 @@ private fun PostPage(page: FeedPage.Post, store: FeedStore, nav: FeedNav) {
     var gone by remember(page.id) { mutableStateOf(false) }
     var reload by remember(page.id) { mutableIntStateOf(0) }
     var newestFirst by rememberSaveable(page.id) { mutableStateOf(false) }
-    LaunchedEffect(page.id, reload) {
+    LaunchedEffect(page.id, reload, store.postedTick) {
         error = null
         try {
             val fresh = store.post(page.id)
@@ -338,7 +341,7 @@ private fun PostPage(page: FeedPage.Post, store: FeedStore, nav: FeedNav) {
                 }
             }
         }
-        if (shown != null && FeedSession.isSignedIn) FeedReplyBar(shown, store) { reload++ }
+        if (shown != null && FeedSession.isSignedIn) FeedReplyBar(shown, store, onExpand = { draft -> nav.push(FeedPage.Compose(shown, draft)) }) { reload++ }
     }
 }
 

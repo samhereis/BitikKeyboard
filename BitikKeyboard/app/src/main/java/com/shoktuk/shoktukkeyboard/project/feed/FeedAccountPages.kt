@@ -32,6 +32,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.outlined.Circle
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
@@ -192,7 +196,7 @@ fun FeedPeopleList(load: suspend () -> List<FeedUser>?, emptyKey: String, nav: F
     }
 }
 
-/** Report a post or a person: pick a reason, add words if you like, send; offers to block them too. */
+/** Report a post or a person: pick a reason, add words if you like, send; offers to block them too. A sheet, like iOS. */
 @Composable
 fun FeedReportDialog(post: FeedPost?, userId: String, store: FeedStore, onDone: () -> Unit) {
     val context = LocalContext.current
@@ -200,34 +204,52 @@ fun FeedReportDialog(post: FeedPost?, userId: String, store: FeedStore, onDone: 
     var reason by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf("") }
     var alsoBlock by remember { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = onDone,
-        title = { Text(ft("reportWhy"), style = feedStyle(MaterialTheme.typography.titleMedium)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                feedReportReasons.forEach { (code, key) ->
-                    Row(Modifier.fillMaxWidth().clickable { reason = code }, verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(reason == code, { reason = code })
-                        Text(ft(key), style = feedStyle())
+    var sending by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val ink = MaterialTheme.colorScheme.onSurface
+    val card = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ink.copy(alpha = 0.07f))
+    FeedSheet(ft("report"), onClose = onDone) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(ft("reportWhy"), Modifier.padding(horizontal = 4.dp), style = feedStyle(MaterialTheme.typography.titleMedium).copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+            Column(card) {
+                feedReportReasons.forEachIndexed { index, (code, key) ->
+                    Row(Modifier.fillMaxWidth().clickable { reason = code }.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(ft(key), Modifier.weight(1f), style = feedStyle(MaterialTheme.typography.bodyLarge))
+                        Icon(if (reason == code) Icons.Filled.CheckCircle else Icons.Outlined.Circle, null, tint = if (reason == code) ink else ink.copy(alpha = 0.35f))
                     }
-                }
-                OutlinedTextField(note, { note = it.take(300) }, Modifier.fillMaxWidth().padding(top = 8.dp), placeholder = { Text(ft("reportNote"), style = feedStyle()) })
-                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Switch(alsoBlock, { alsoBlock = it }); Spacer(Modifier.width(8.dp)); Text(ft("reportAlsoBlock"), style = feedStyle())
+                    if (index < feedReportReasons.lastIndex) HorizontalDivider(Modifier.padding(start = 16.dp), color = ink.copy(alpha = 0.1f))
                 }
             }
-        },
-        confirmButton = {
-            Button(enabled = reason != null, onClick = {
-                val chosen = reason ?: return@Button
-                scope.launch {
-                    val ok = if (post != null) store.report(post, chosen, note.trim()) else store.reportUser(userId, chosen, note.trim())
-                    if (alsoBlock) store.block(userId)
-                    android.widget.Toast.makeText(context, FeedText.t(context, if (ok) "reported" else "failed"), android.widget.Toast.LENGTH_SHORT).show()
-                    onDone()
-                }
-            }) { Text(ft("reportSend"), style = feedStyle()) }
-        },
-        dismissButton = { TextButton(onDone) { Text(ft("cancel"), style = feedStyle()) } },
-    )
+            Box(card.padding(16.dp)) {
+                if (note.isEmpty()) Text(ft("reportNote"), style = feedStyle(MaterialTheme.typography.bodyLarge), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+                androidx.compose.foundation.text.BasicTextField(
+                    note, { note = it.take(300) }, Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FeedFont.post, fontSize = 17.sp, color = ink), cursorBrush = androidx.compose.ui.graphics.SolidColor(ink),
+                )
+            }
+            Row(card.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(ft("reportAlsoBlock"), Modifier.weight(1f), style = feedStyle(MaterialTheme.typography.bodyLarge))
+                Switch(alsoBlock, { alsoBlock = it })
+            }
+            if (failed) Text(ft("failed"), Modifier.padding(horizontal = 4.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error)
+        }
+        val canSend = reason != null && !sending
+        Box(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                .background(if (canSend) ink else ink.copy(alpha = 0.1f))
+                .clickable(enabled = canSend) {
+                    val chosen = reason ?: return@clickable
+                    sending = true; failed = false
+                    scope.launch {
+                        val ok = if (post != null) store.report(post, chosen, note.trim()) else store.reportUser(userId, chosen, note.trim())
+                        sending = false
+                        if (!ok) { failed = true; return@launch }
+                        if (alsoBlock) store.block(userId)
+                        android.widget.Toast.makeText(context, FeedText.t(context, "reported"), android.widget.Toast.LENGTH_SHORT).show()
+                        onDone()
+                    }
+                }.padding(vertical = 14.dp),
+            Alignment.Center,
+        ) { Text(ft("reportSend"), style = feedStyle(MaterialTheme.typography.titleSmall).copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = if (canSend) MaterialTheme.colorScheme.background else ink.copy(alpha = 0.4f)) }
+    }
 }

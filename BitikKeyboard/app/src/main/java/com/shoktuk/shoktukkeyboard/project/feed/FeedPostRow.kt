@@ -26,6 +26,11 @@ import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.ReportProblem
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -86,20 +91,24 @@ fun FeedPostRow(
     val menuBox: @Composable () -> Unit = {
             Box {
                 IconButton({ menu = true }, Modifier.size(32.dp)) { Icon(Icons.Filled.MoreHoriz, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-                DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem(text = { Text(ft("copyText"), style = feedStyle()) }, onClick = {
-                        menu = false
-                        (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("text", post.text))
-                        Toast.makeText(context, FeedText.t(context, "textCopied"), Toast.LENGTH_SHORT).show()
-                    })
-                    if (mine) {
-                        if (post.canStillEdit) DropdownMenuItem(text = { Text(ft("edit"), style = feedStyle()) }, onClick = { menu = false; nav.edit(post) })
-                        DropdownMenuItem(text = { Text(ft("delete"), style = feedStyle(), color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; confirm = "delete" })
-                    } else {
-                        DropdownMenuItem(text = { Text(ft("report"), style = feedStyle()) }, onClick = { menu = false; if (FeedSession.isSignedIn) nav.report(post, post.userId) else onNeedsSignIn() })
-                        DropdownMenuItem(text = { Text(ft("block"), style = feedStyle(), color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; if (FeedSession.isSignedIn) confirm = "block" else onNeedsSignIn() })
-                    }
-                }
+                if (menu) FeedMenuSheet(listOf(
+                    buildList {
+                        if (mine && post.canStillEdit) add(FeedMenuItem(ft("edit"), Icons.Outlined.Edit) { nav.edit(post) })
+                        add(FeedMenuItem(ft("copyLink"), Icons.Outlined.Link) {
+                            (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("link", "${FeedConfig.apiBaseUrl}/p/${post.id}"))
+                            Toast.makeText(context, FeedText.t(context, "linkCopied"), Toast.LENGTH_SHORT).show()
+                        })
+                        if (post.text.isNotEmpty()) add(FeedMenuItem(ft("copyText"), Icons.Outlined.ContentCopy) {
+                            (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("text", post.text))
+                            Toast.makeText(context, FeedText.t(context, "textCopied"), Toast.LENGTH_SHORT).show()
+                        })
+                    },
+                    if (mine) listOf(FeedMenuItem(ft("delete"), Icons.Outlined.DeleteOutline, true) { confirm = "delete" })
+                    else listOf(
+                        FeedMenuItem(ft("report"), Icons.Outlined.ReportProblem, true) { if (FeedSession.isSignedIn) nav.report(post, post.userId) else onNeedsSignIn() },
+                        FeedMenuItem(ft("block"), Icons.Outlined.Block, true) { if (FeedSession.isSignedIn) confirm = "block" else onNeedsSignIn() },
+                    ),
+                )) { menu = false }
             }
     }
     val nameBlock: @Composable () -> Unit = {

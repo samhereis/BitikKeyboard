@@ -32,6 +32,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.outlined.Image
@@ -118,10 +120,11 @@ object FeedImageTools {
 
 /** Writing a new bitme: the words, more parts for a thread, and up to four photos. */
 @Composable
-fun FeedComposePage(store: FeedStore, nav: FeedNav) {
+fun FeedComposePage(store: FeedStore, nav: FeedNav, page: FeedPage.Compose = FeedPage.Compose()) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var text by remember { mutableStateOf("") }
+    val parent = page.parent
+    var text by remember { mutableStateOf(page.draft) }
     val more = remember { mutableStateListOf<String>() }
     val photos = remember { mutableStateListOf<FeedPreparedPhoto>() }
     var busy by remember { mutableStateOf(false) }
@@ -135,14 +138,26 @@ fun FeedComposePage(store: FeedStore, nav: FeedNav) {
 
     val me = FeedSession.user
     val ink = MaterialTheme.colorScheme.onSurface
-    FeedSheet(ft("compose"), onClose = nav.back) {
+    FeedSheet(ft(if (parent == null) "compose" else "reply"), onClose = nav.back) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            // A reply: what it answers is shown above, its avatar joined to yours by a line (like Threads).
+            if (parent != null) Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), verticalAlignment = Alignment.Top) {
+                Column(Modifier.width(44.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    FeedAvatar(parent.userId, 44.dp, parent.avatarText, parent.avatarVersion, parent.avatarColor)
+                    Box(Modifier.padding(top = 4.dp, bottom = 4.dp).width(2.dp).weight(1f).background(ink.copy(alpha = 0.15f)))
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f).padding(bottom = 12.dp)) {
+                    Text(parent.authorName, style = feedStyle(MaterialTheme.typography.titleMedium).copy(fontWeight = FontWeight.SemiBold))
+                    if (parent.text.isNotEmpty()) FeedWordText(parent.text, size = 15.sp, profile = parent.scriptProfile)
+                }
+            }
             Row(verticalAlignment = Alignment.Top) {
                 if (me != null) FeedAvatar(me.id, 44.dp, me.avatarText, me.avatarVersion, me.avatarColor)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(me?.username ?: "", style = feedStyle(MaterialTheme.typography.titleMedium).copy(fontWeight = FontWeight.SemiBold))
-                    PartField(text, { text = it.take(FeedConfig.maxPostLength) }, ft("placeholder"), minLines = 4)
+                    PartField(text, { text = it.take(FeedConfig.maxPostLength) }, if (parent == null) ft("placeholder") else ft("replyToPlaceholder", parent.authorName), minLines = 4)
                     more.forEachIndexed { i, part ->
                         Row(verticalAlignment = Alignment.Top) {
                             Box(Modifier.weight(1f)) { PartField(part, { more[i] = it.take(FeedConfig.maxPostLength) }, ft("addAnotherReply"), minLines = 2) }
@@ -174,7 +189,7 @@ fun FeedComposePage(store: FeedStore, nav: FeedNav) {
                         scope.launch {
                             try {
                                 val ids = photos.map { store.uploadImage(it.jpeg, it.width, it.height).id }
-                                store.publish(context, text.trim(), imageIds = ids, more = more.map { it.trim() })
+                                store.publish(context, text.trim(), parentId = parent?.id, imageIds = ids, more = more.map { it.trim() })
                                 nav.back()
                             } catch (e: Exception) { error = FeedText.message(context, e) }
                             busy = false
@@ -200,7 +215,7 @@ private fun PartField(value: String, onChange: (String) -> Unit, placeholder: St
 
 /** The reply bar at the bottom of a post page. */
 @Composable
-fun FeedReplyBar(post: FeedPost, store: FeedStore, onPosted: () -> Unit) {
+fun FeedReplyBar(post: FeedPost, store: FeedStore, onExpand: (String) -> Unit = {}, onPosted: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var text by remember { mutableStateOf("") }
@@ -236,6 +251,11 @@ fun FeedReplyBar(post: FeedPost, store: FeedStore, onPosted: () -> Unit) {
                     }.padding(horizontal = 16.dp, vertical = 8.dp),
                 ) { Text(ft("post"), style = feedStyle(MaterialTheme.typography.titleSmall), color = MaterialTheme.colorScheme.background) }
             }
+            // Continue in the full composer (photos, more parts) with what was typed.
+            Icon(
+                Icons.Filled.OpenInFull, "Expand", Modifier.padding(start = 6.dp).size(32.dp).clip(CircleShape).clickable { val draft = text; text = ""; onExpand(draft) }.padding(6.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

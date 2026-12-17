@@ -142,13 +142,17 @@ class FeedStore : ViewModel() {
     private suspend fun <T> signedCall(block: suspend () -> T): T = try { block() } catch (e: FeedApiError.Unauthorized) { FeedSession.handleUnauthorized(); throw e }
 
     /** Writes a post, or a reply when [parentId] is given. Returns what the server stored. */
+    /** Goes up when a reply is sent, so an open post page loads again. */
+    var postedTick by androidx.compose.runtime.mutableIntStateOf(0)
+        private set
+
     suspend fun publish(context: android.content.Context, text: String, parentId: String? = null, imageIds: List<String> = emptyList(), more: List<String> = emptyList()): FeedPost = signedCall {
         val body = mutableMapOf<String, Any?>("text" to text, "scriptProfile" to FeedScript.currentProfile(context))
         if (more.isNotEmpty()) body["more"] = FeedApi.gson.toJson(more)
         if (parentId != null) body["parentId"] = parentId
         if (imageIds.isNotEmpty()) body["imageIds"] = imageIds.joinToString(",")
         FeedApi.send("POST", "/posts", FeedPost::class.java, body = body, token = FeedSession.token)
-    }.also { if (parentId == null) refresh() }
+    }.also { if (parentId == null) refresh() else postedTick++ }
 
     suspend fun uploadImage(jpeg: ByteArray, width: Int, height: Int): FeedImage = signedCall {
         FeedApi.send("POST", "/images", FeedImage::class.java, query = mapOf("w" to "$width", "h" to "$height"), file = jpeg, token = FeedSession.token)

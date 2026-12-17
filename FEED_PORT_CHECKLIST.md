@@ -1,0 +1,44 @@
+# Feed port: iOS → Android checklist
+
+Reference = iOS `Shoktuk Keyboard/Feed/*.swift` (branch `feature/feed`). Android = `project/feed/*.kt` (branch `feature/feed-android`).
+`[x]` done and looked at on the emulator · `[~]` done, not tried · `[ ]` not done.
+
+## Features (behaviour)
+- [x] Read the feed (For you / Following), post page, replies, replies to replies, thread parts
+- [x] Sign in with Google; Apple (Custom Tab); choose a name; sign out; delete account
+- [x] Post, reply, photos (up to 4), thread parts, like, copy link/text, edit (15 min), delete
+- [x] Follow / unfollow, follower and following lists, follower faces on a profile
+- [x] Block / unblock, blocked list, report (reasons + note + also block)
+- [x] Search (live, recent searches), profile (Bitmes / Replies / Media), replies show their parent
+- [x] Activity list and the new-activity dot
+- [x] Profile photo (choose, remove, letters + colour)
+- [x] Push notifications (FCM) and the Feed settings page (script, reading style, notifications switch)
+- [~] Photo upload from a real gallery, notification taps, a second account liking/replying
+- [ ] Tested on the real phone (POCO X3) and in dark mode
+
+## Look (page by page)
+- [x] Header (round buttons, title, back), tab strip and underline, For you / Following pill
+- [x] Search, Activity (title, empty state), Profile, Edit profile, Profile picture sheet, Account sheet, Compose sheet
+- [x] Post page (header, Follow pill, Top / Newest row, reply pill)
+- [x] Post `…` menu as a bottom sheet (grouped rows, title left + icon right, red group), with Copy link
+- [x] Report as a sheet (reason card, details, also block, Send) · [~] Edit post as a sheet (needs a post under 15 min old to try)
+- [x] Reply bar expand button: opens the Reply composer with the parent above and the typed text
+- [ ] Activity grouping: New / Today / Yesterday / Earlier and "@a and 3 more" lines (strings exist, list is flat)
+- [ ] Pull to refresh on lists (iOS has it)
+- [ ] Full-size profile picture viewer (tap the picture)
+- [ ] Follow list and Blocked list rows: not compared with iOS yet
+- [ ] Sign-in card / sheet: not compared with iOS yet
+- [ ] Empty states with icons on every list (profile tabs, lists)
+- [ ] Dividers inset like iOS (Android rows use full-width lines)
+- [ ] Letters editor: iOS `FeedAvatarEditor` has more than our Letters field + swatches
+- [ ] Back button label is a literal "Back" (no translated string)
+
+## Before release
+- [ ] Second Android Google OAuth client with the Play app-signing SHA-1
+- [ ] Play data-safety form (INTERNET, Google/Apple sign-in, push/Firebase)
+- [ ] Push `feature/feed-android` and open the PR (needs working GitHub SSH key / `gh`)
+- [ ] Test report left in D1 (post `27e6b967…`, note "android port test") — delete after OK
+- [ ] Sign the emulator out of the real `shoktuk_bitik` account
+
+## Not sure what Threads does (decide before copying)
+Media tab layout · follow lists · blocked list · report reasons · edit-post · Activity grouping · empty states · Feed settings · sign-in card · choose-a-name dialog · profile picture viewer
