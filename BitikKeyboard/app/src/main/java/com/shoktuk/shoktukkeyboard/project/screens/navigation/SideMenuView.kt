@@ -294,7 +294,40 @@ fun SideMenuView(
     ) {
         Scaffold(
             topBar = {
-                if (isMainScreen) {
+                if (isMainScreen && currentRoute == MainTabs.FEED.route) {
+                    // The Feed's own header, like on iOS: round buttons and a centred title (a back button and the page title while a page is open).
+                    androidx.compose.material3.CenterAlignedTopAppBar(
+                        title = {
+                            Text(
+                                text = com.shoktuk.shoktukkeyboard.project.feed.FeedChrome.title ?: Loc_SideMenu.FEED.titleKey.localized("sideBar", context),
+                                fontSize = 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                            )
+                        },
+                        navigationIcon = {
+                            Box(Modifier.padding(start = 10.dp)) {
+                                if (com.shoktuk.shoktukkeyboard.project.feed.FeedChrome.canGoBack) {
+                                    com.shoktuk.shoktukkeyboard.project.feed.FeedCircleButton("Back", { com.shoktuk.shoktukkeyboard.project.feed.FeedChrome.goBack() }) {
+                                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                                    }
+                                } else {
+                                    com.shoktuk.shoktukkeyboard.project.feed.FeedCircleButton("Menu", { scope.launch { drawerState.open() } }) {
+                                        Icon(Icons.Rounded.Menu, contentDescription = null)
+                                    }
+                                }
+                            }
+                        },
+                        actions = {
+                            if (!com.shoktuk.shoktukkeyboard.project.feed.FeedChrome.canGoBack) {
+                                Box(Modifier.padding(end = 10.dp)) {
+                                    com.shoktuk.shoktukkeyboard.project.feed.FeedCircleButton(com.shoktuk.shoktukkeyboard.project.feed.FeedText.t(context, "settings"), { feedSettingsRequest = true }) {
+                                        Icon(Icons.Outlined.Settings, contentDescription = null)
+                                    }
+                                }
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(MaterialTheme.colorScheme.background)
+                    )
+                } else if (isMainScreen) {
                     TopAppBar(
                         title = {
                             val title = when(MainTabs.fromRoute(currentRoute)) {

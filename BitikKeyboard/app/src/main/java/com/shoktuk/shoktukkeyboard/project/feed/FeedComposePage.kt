@@ -32,6 +32,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -126,45 +133,55 @@ fun FeedComposePage(store: FeedStore, nav: FeedNav) {
     val bad = allText.flatMap { FeedScript.disallowed(it) }.distinct()
     val canPost = !busy && bad.isEmpty() && (text.isNotBlank() || photos.isNotEmpty()) && more.all { it.isNotBlank() }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(nav.back) { Text(ft("cancel"), style = feedStyle()) }
-            Spacer(Modifier.weight(1f))
-            Button(enabled = canPost, onClick = {
-                busy = true; error = null
-                scope.launch {
-                    try {
-                        val ids = photos.map { store.uploadImage(it.jpeg, it.width, it.height).id }
-                        store.publish(context, text.trim(), imageIds = ids, more = more.map { it.trim() })
-                        nav.back()
-                    } catch (e: Exception) { error = FeedText.message(context, e) }
-                    busy = false
-                }
-            }) { Text(ft("post"), style = feedStyle()) }
-        }
-        Text(ft("compose"), style = feedStyle(MaterialTheme.typography.titleMedium), modifier = Modifier.padding(vertical = 8.dp))
-        PartField(text, { text = it.take(FeedConfig.maxPostLength) }, ft("placeholder"), minLines = 5)
-        more.forEachIndexed { i, part ->
-            Spacer(Modifier.height(8.dp))
+    val me = FeedSession.user
+    val ink = MaterialTheme.colorScheme.onSurface
+    FeedSheet(ft("compose"), onClose = nav.back) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.Top) {
-                Box(Modifier.weight(1f)) { PartField(part, { more[i] = it.take(FeedConfig.maxPostLength) }, ft("addAnotherReply"), minLines = 3) }
-                IconButton({ more.removeAt(i) }) { Icon(Icons.Filled.Close, ft("delete")) }
-            }
-        }
-        if (more.size + 1 < FeedConfig.maxThreadParts) TextButton({ more.add("") }) { Text(ft("addToThread"), style = feedStyle()) }
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            photos.forEachIndexed { i, p ->
-                Box {
-                    Image(p.preview.asImageBitmap(), null, Modifier.size(84.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
-                    IconButton({ photos.removeAt(i) }, Modifier.align(Alignment.TopEnd).size(28.dp)) { Icon(Icons.Filled.Close, ft("delete")) }
+                if (me != null) FeedAvatar(me.id, 44.dp, me.avatarText, me.avatarVersion, me.avatarColor)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(me?.username ?: "", style = feedStyle(MaterialTheme.typography.titleMedium).copy(fontWeight = FontWeight.SemiBold))
+                    PartField(text, { text = it.take(FeedConfig.maxPostLength) }, ft("placeholder"), minLines = 4)
+                    more.forEachIndexed { i, part ->
+                        Row(verticalAlignment = Alignment.Top) {
+                            Box(Modifier.weight(1f)) { PartField(part, { more[i] = it.take(FeedConfig.maxPostLength) }, ft("addAnotherReply"), minLines = 2) }
+                            IconButton({ more.removeAt(i) }) { Icon(Icons.Filled.Close, ft("delete")) }
+                        }
+                    }
+                    if (more.size + 1 < FeedConfig.maxThreadParts) TextButton({ more.add("") }) { Text(ft("addToThread"), style = feedStyle()) }
+                    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        photos.forEachIndexed { i, p ->
+                            Box {
+                                Image(p.preview.asImageBitmap(), null, Modifier.size(84.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
+                                IconButton({ photos.removeAt(i) }, Modifier.align(Alignment.TopEnd).size(28.dp)) { Icon(Icons.Filled.Close, ft("delete")) }
+                            }
+                        }
+                        if (photos.size < 4) IconButton({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                            Icon(Icons.Outlined.Image, ft("addPhoto"), Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    if (bad.isNotEmpty()) Text(ft("notAllowed", bad.joinToString(" ")) + "\n" + ft("rule"), Modifier.padding(top = 8.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error)
+                    error?.let { Text(it, Modifier.padding(top = 8.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error) }
                 }
             }
-            if (photos.size < 4) IconButton({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.size(84.dp)) {
-                Icon(Icons.Outlined.AddPhotoAlternate, ft("addPhoto"), Modifier.size(32.dp))
-            }
         }
-        if (bad.isNotEmpty()) Text(ft("notAllowed", bad.joinToString(" ")) + "\n" + ft("rule"), Modifier.padding(top = 8.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error)
-        error?.let { Text(it, Modifier.padding(top = 8.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error) }
+        Row(Modifier.fillMaxWidth().imePadding().padding(16.dp), horizontalArrangement = Arrangement.End) {
+            Box(
+                Modifier.clip(CircleShape).background(if (canPost) ink else ink.copy(alpha = 0.1f))
+                    .clickable(enabled = canPost) {
+                        busy = true; error = null
+                        scope.launch {
+                            try {
+                                val ids = photos.map { store.uploadImage(it.jpeg, it.width, it.height).id }
+                                store.publish(context, text.trim(), imageIds = ids, more = more.map { it.trim() })
+                                nav.back()
+                            } catch (e: Exception) { error = FeedText.message(context, e) }
+                            busy = false
+                        }
+                    }.padding(horizontal = 26.dp, vertical = 12.dp),
+            ) { Text(ft("post"), style = feedStyle(MaterialTheme.typography.titleSmall).copy(fontWeight = FontWeight.SemiBold), color = if (canPost) MaterialTheme.colorScheme.background else ink.copy(alpha = 0.4f)) }
+        }
     }
 }
 
@@ -178,7 +195,6 @@ private fun PartField(value: String, onChange: (String) -> Unit, placeholder: St
         ),
         textStyle = TextStyle(fontFamily = FeedFont.post, fontSize = MaterialTheme.typography.bodyLarge.fontSize, color = MaterialTheme.colorScheme.onSurface),
         placeholder = { Text(placeholder, style = feedStyle()) },
-        supportingText = { Text("${value.length}/${FeedConfig.maxPostLength}", style = feedStyle(MaterialTheme.typography.labelSmall)) },
     )
 }
 
@@ -192,21 +208,34 @@ fun FeedReplyBar(post: FeedPost, store: FeedStore, onPosted: () -> Unit) {
     val bad = FeedScript.disallowed(text)
     Column {
         if (bad.isNotEmpty()) Text(ft("notAllowed", bad.joinToString(" ")), Modifier.padding(horizontal = 16.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error)
-        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                text, { text = it.take(FeedConfig.maxPostLength) }, Modifier.weight(1f), maxLines = 4,
-                textStyle = TextStyle(fontFamily = FeedFont.post, color = MaterialTheme.colorScheme.onSurface),
-                placeholder = { Text(ft("replyBar", post.authorName), style = feedStyle()) },
-            )
-            Spacer(Modifier.width(8.dp))
-            Button(enabled = !busy && text.isNotBlank() && bad.isEmpty(), onClick = {
-                busy = true
-                scope.launch {
-                    try { store.publish(context, text.trim(), parentId = post.id); text = ""; onPosted() }
-                    catch (e: Exception) { android.widget.Toast.makeText(context, FeedText.message(context, e), android.widget.Toast.LENGTH_SHORT).show() }
-                    busy = false
-                }
-            }) { Text(ft("post"), style = feedStyle()) }
+        val me = FeedSession.user
+        val ink = MaterialTheme.colorScheme.onSurface
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).clip(CircleShape).background(ink.copy(alpha = 0.08f)).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (me != null) FeedAvatar(me.id, 40.dp, me.avatarText, me.avatarVersion, me.avatarColor)
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.weight(1f)) {
+                if (text.isEmpty()) Text(ft("replyBar", post.authorName), style = feedStyle(MaterialTheme.typography.bodyLarge), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f), maxLines = 1)
+                androidx.compose.foundation.text.BasicTextField(
+                    text, { text = it.take(FeedConfig.maxPostLength) }, Modifier.fillMaxWidth(), maxLines = 4,
+                    textStyle = TextStyle(fontFamily = FeedFont.post, fontSize = 17.sp, color = ink), cursorBrush = androidx.compose.ui.graphics.SolidColor(ink),
+                )
+            }
+            if (text.isNotBlank()) {
+                val canSend = !busy && bad.isEmpty()
+                Box(
+                    Modifier.clip(CircleShape).background(if (canSend) ink else ink.copy(alpha = 0.1f)).clickable(enabled = canSend) {
+                        busy = true
+                        scope.launch {
+                            try { store.publish(context, text.trim(), parentId = post.id); text = ""; onPosted() }
+                            catch (e: Exception) { android.widget.Toast.makeText(context, FeedText.message(context, e), android.widget.Toast.LENGTH_SHORT).show() }
+                            busy = false
+                        }
+                    }.padding(horizontal = 16.dp, vertical = 8.dp),
+                ) { Text(ft("post"), style = feedStyle(MaterialTheme.typography.titleSmall), color = MaterialTheme.colorScheme.background) }
+            }
         }
     }
 }

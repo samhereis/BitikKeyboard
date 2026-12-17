@@ -78,6 +78,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.outlined.Cancel
+import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
 
 /** The Feed (Bitme) tab. Has its own little back stack, so the app's bottom bar stays where it is. */
 @Composable
@@ -123,7 +130,23 @@ fun FeedRoot(openSettings: Boolean = false, onSettingsClosed: () -> Unit = {}) {
             needSignIn = { android.widget.Toast.makeText(context, FeedText.t(context, "signInToSee"), android.widget.Toast.LENGTH_SHORT).show() },
         )
     }
-    val current = stack.lastOrNull()
+    // Compose, Edit profile and Account slide up as sheets over whatever is below, like iOS.
+    val sheet = stack.lastOrNull()?.takeIf { it == FeedPage.Compose || it == FeedPage.EditProfile || it == FeedPage.Account }
+    val current = stack.lastOrNull { it != FeedPage.Compose && it != FeedPage.EditProfile && it != FeedPage.Account }
+    // The app's top bar follows: a title and a back button while a page is open over the tabs.
+    val titles = mapOf("post" to ft("postTitle"), "blocked" to ft("blockedPeople"), "settings" to ft("settings"), "followers" to ft("followersTitle"), "following" to ft("followingTitle"))
+    SideEffect {
+        FeedChrome.canGoBack = current != null
+        FeedChrome.goBack = { stack = stack.dropLast(1) }
+        FeedChrome.title = when (current) {
+            is FeedPage.Post -> titles["post"]
+            FeedPage.Blocked -> titles["blocked"]
+            FeedPage.Settings -> titles["settings"]
+            is FeedPage.FollowList -> titles[if (current.followers) "followers" else "following"]
+            else -> null
+        }
+    }
+    DisposableEffect(Unit) { onDispose { FeedChrome.canGoBack = false; FeedChrome.title = null } }
     // Asks what is new for the dot on the Activity tab (again whenever the person moves to another tab).
     LaunchedEffect(FeedSession.user?.id, tab) { store.refreshActivity(context) }
 
@@ -135,11 +158,7 @@ fun FeedRoot(openSettings: Boolean = false, onSettingsClosed: () -> Unit = {}) {
                 onSelect = { tab = it },
                 onCompose = { if (FeedSession.isSignedIn) nav.push(FeedPage.Compose) else tab = 3 },
             )
-        } else if (current != FeedPage.Compose) {
-            // Every page opened on top of the tabs has a way back (the phone's back gesture still works too).
-            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.IconButton(nav.back) { Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-            }
+            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
         }
         Box(Modifier.weight(1f)) {
             when (current) {
@@ -150,18 +169,22 @@ fun FeedRoot(openSettings: Boolean = false, onSettingsClosed: () -> Unit = {}) {
                     else -> if (FeedSession.isSignedIn) ProfilePage(FeedPage.Profile(FeedSession.user?.id, null), store, nav) else FeedSignInCard()
                 }
                 FeedPage.Settings -> FeedSettingsPage()
-                FeedPage.Account -> FeedAccountPage(store, nav)
                 FeedPage.Blocked -> FeedPeopleList({ store.blockedUsers() }, "noBlocked", nav) { u, reload ->
                     val scope = rememberCoroutineScope()
                     OutlinedButton({ scope.launch { if (store.unblock(u.id)) reload() } }) { Text(ft("unblock"), style = feedStyle()) }
                 }
-                FeedPage.EditProfile -> FeedEditProfilePage(store, nav)
-                FeedPage.Compose -> FeedComposePage(store, nav)
+                FeedPage.EditProfile, FeedPage.Compose, FeedPage.Account -> Unit
                 is FeedPage.Post -> PostPage(current, store, nav)
                 is FeedPage.Profile -> ProfilePage(current, store, nav)
                 is FeedPage.FollowList -> FeedPeopleList({ store.followList(current.userId, current.followers) }, if (current.followers) "noFollowers" else "noFollowingYet", nav)
             }
         }
+    }
+    when (sheet) {
+        FeedPage.Compose -> FeedComposePage(store, nav)
+        FeedPage.EditProfile -> FeedEditProfilePage(store, nav)
+        FeedPage.Account -> FeedAccountPage(store, nav)
+        else -> Unit
     }
     if (FeedSession.isSignedIn && FeedSession.user?.username == null) FeedChooseNameDialog(store)
     reportTarget?.let { (post, userId) -> FeedReportDialog(post, userId, store) { reportTarget = null } }
@@ -212,10 +235,7 @@ private fun HomePage(store: FeedStore, nav: FeedNav) {
     val context = LocalContext.current
     LaunchedEffect(FeedSession.token) { store.refresh() }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !store.following, onClick = { store.showFollowing(false) }, label = { Text(ft("tabForYou"), style = feedStyle()) })
-            FilterChip(selected = store.following, onClick = { store.showFollowing(true) }, label = { Text(ft("homeFollowing"), style = feedStyle()) })
-        }
+        FeedSegments(listOf(ft("tabForYou"), ft("homeFollowing")), if (store.following) 1 else 0) { store.showFollowing(it == 1) }
         Box(Modifier.weight(1f)) {
             when {
                 store.following && !FeedSession.isSignedIn -> FeedSignInCard()
@@ -323,7 +343,11 @@ private fun ProfilePage(page: FeedPage.Profile, store: FeedStore, nav: FeedNav) 
     LaunchedEffect(shown?.id, tab) {
         if (shown == null) return@LaunchedEffect
         posts = null
-        posts = runCatching { store.userPosts(shown.id, replies = tab == 1) }.getOrDefault(emptyList())
+        posts = runCatching {
+            // Media: everything of theirs (bitmes and replies) that has a photo, newest first.
+            if (tab == 2) (store.userPosts(shown.id, replies = false) + store.userPosts(shown.id, replies = true)).filter { !it.images.isNullOrEmpty() }.sortedByDescending { it.createdAt }
+            else store.userPosts(shown.id, replies = tab == 1)
+        }.getOrDefault(emptyList())
     }
     // Up to three of their followers, drawn overlapping before "N followers" like on iOS and Threads.
     var followerFaces by remember(page) { mutableStateOf<List<FeedUser>>(emptyList()) }
@@ -338,7 +362,7 @@ private fun ProfilePage(page: FeedPage.Profile, store: FeedStore, nav: FeedNav) 
             item {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(shown.username ?: "", style = feedStyle(MaterialTheme.typography.headlineSmall))
+                        Text(shown.username ?: "", style = feedStyle(MaterialTheme.typography.headlineMedium).copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
                         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (followerFaces.isNotEmpty()) {
                                 Box(Modifier.padding(end = 8.dp).width((22 + 14 * (followerFaces.size - 1)).dp).clickable { nav.push(FeedPage.FollowList(shown.id, true)) }) {
@@ -354,13 +378,22 @@ private fun ProfilePage(page: FeedPage.Profile, store: FeedStore, nav: FeedNav) 
                             Text(ft("followingCount", shown.followingCount ?: 0), Modifier.clickable { nav.push(FeedPage.FollowList(shown.id, false)) }, style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    FeedAvatar(shown.id, 64.dp, shown.avatarText, shown.avatarVersion, shown.avatarColor)
+                    FeedAvatar(shown.id, 76.dp, shown.avatarText, shown.avatarVersion, shown.avatarColor)
                 }
                 if (!shown.bio.isNullOrEmpty()) Box(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) { FeedWordText(shown.bio, onMention = nav.openMention) }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (mine) {
-                        OutlinedButton({ nav.push(FeedPage.EditProfile) }, Modifier.weight(1f)) { Text(ft("editProfile"), style = feedStyle()) }
-                        IconButton({ nav.push(FeedPage.Account) }) { Icon(Icons.Outlined.Settings, ft("account")) }
+                        Row(
+                            Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)).clickable { nav.push(FeedPage.EditProfile) },
+                            Arrangement.Center, Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Filled.Edit, null, Modifier.size(16.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(ft("editProfile"), style = feedStyle(MaterialTheme.typography.labelLarge).copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+                        }
+                        Box(Modifier.width(56.dp).height(44.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)).clickable { nav.push(FeedPage.Account) }, Alignment.Center) {
+                            Icon(Icons.Outlined.AccountCircle, ft("account"))
+                        }
                     } else if (shown.blockedByMe == true) {
                         Text(ft("blockedPerson"), Modifier.weight(1f), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         OutlinedButton({ scope.launch { if (store.unblock(shown.id)) reload++ } }) { Text(ft("unblock"), style = feedStyle()) }
@@ -392,12 +425,12 @@ private fun ProfilePage(page: FeedPage.Profile, store: FeedStore, nav: FeedNav) 
                         }
                     }
                 }
-                FeedTitleTabs(listOf(ft("tabPosts"), ft("tabReplies")), tab) { tab = it }
+                FeedTitleTabs(listOf(ft("tabPosts"), ft("tabReplies"), ft("tabMedia")), tab) { tab = it }
             }
             val list = posts?.filter { !store.isDeleted(it.id) }
             when {
                 list == null -> item { Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() } }
-                list.isEmpty() -> item { Text(ft(if (tab == 0) (if (mine) "noMine" else "noPostsYet") else "noReplies"), Modifier.padding(24.dp), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                list.isEmpty() -> item { Text(ft(when (tab) { 0 -> if (mine) "noMine" else "noPostsYet"; 1 -> "noReplies"; else -> "noMedia" }), Modifier.padding(24.dp), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 else -> items(list, key = { it.id }) { FeedPostRow(it, store, nav, showReplyingTo = tab == 1) }
             }
         }
@@ -406,43 +439,107 @@ private fun ProfilePage(page: FeedPage.Profile, store: FeedStore, nav: FeedNav) 
 
 @Composable
 private fun SearchPage(store: FeedStore, nav: FeedNav) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("FeedSearch", android.content.Context.MODE_PRIVATE) }
     var query by rememberSaveable { mutableStateOf("") }
     var result by remember { mutableStateOf<FeedSearchResponse?>(null) }
     var busy by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    var recent by remember { mutableStateOf(prefs.getString("recent", "").orEmpty().split("\n").filter { it.isNotBlank() }) }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-    fun run() {
-        val q = query.trim().removePrefix("@")
-        if (q.isEmpty()) { result = null; return }
-        busy = true
-        scope.launch { result = runCatching { store.search(q) }.getOrNull(); busy = false }
-        keyboard?.hide()
+    val trimmed = query.trim().removePrefix("@")
+    fun remember(term: String) {
+        if (term.isBlank()) return
+        recent = (listOf(term) + recent.filter { !it.equals(term, ignoreCase = true) }).take(10)
+        prefs.edit().putString("recent", recent.joinToString("\n")).apply()
     }
+    // Searches while typing, a moment after the last key.
+    LaunchedEffect(trimmed) {
+        if (trimmed.isEmpty()) { result = null; busy = false; return@LaunchedEffect }
+        busy = true
+        kotlinx.coroutines.delay(350)
+        result = runCatching { store.search(trimmed) }.getOrNull()
+        busy = false
+    }
+    val ink = MaterialTheme.colorScheme.onSurface
     Column(Modifier.fillMaxSize()) {
-        OutlinedTextField(
-            query, { query = it }, Modifier.fillMaxWidth().padding(16.dp), singleLine = true,
-            placeholder = { Text(ft("searchHint"), style = feedStyle()) },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { run() }),
-        )
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(44.dp).clip(RoundedCornerShape(14.dp)).background(ink.copy(alpha = 0.08f)).padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.weight(1f)) {
+                if (query.isEmpty()) Text(ft("tabSearch"), style = feedStyle(MaterialTheme.typography.bodyLarge), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+                androidx.compose.foundation.text.BasicTextField(
+                    query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+                    textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FeedFont.post, fontSize = 17.sp, color = ink),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(ink),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { remember(trimmed); keyboard?.hide() }),
+                )
+            }
+            if (query.isNotEmpty()) Icon(Icons.Filled.Cancel, null, Modifier.size(20.dp).clickable { query = "" }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         val r = result
         when {
-            busy -> Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() }
-            r != null && r.users.isEmpty() && r.posts.isEmpty() -> CenterNote(ft("searchNothing"))
-            r != null -> LazyColumn(Modifier.fillMaxSize()) {
+            trimmed.isEmpty() -> if (recent.isEmpty()) {
+                Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Icon(Icons.Outlined.Search, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                    Spacer(Modifier.height(14.dp))
+                    Text(ft("searchHint"), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(ft("searchRecent"), Modifier.weight(1f), style = feedStyle(MaterialTheme.typography.titleMedium))
+                    Row(Modifier.clickable { recent = emptyList(); prefs.edit().remove("recent").apply() }, verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Cancel, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.width(6.dp))
+                        Text(ft("searchClear"), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    recent.forEach { term ->
+                        Text(term, Modifier.clip(CircleShape).background(ink.copy(alpha = 0.08f)).clickable { query = term }.padding(horizontal = 14.dp, vertical = 8.dp),
+                            style = feedStyle().copy(fontFamily = FeedFont.post), maxLines = 1)
+                    }
+                }
+            }
+            r == null && busy -> Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() }
+            r == null -> CenterNote(ft("searchNothing"))
+            r.users.isEmpty() && r.posts.isEmpty() -> if (busy) Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() } else CenterNote(ft("searchNothing"))
+            else -> LazyColumn(Modifier.fillMaxSize()) {
                 if (r.users.isNotEmpty()) {
-                    item { Text(ft("searchPeople"), Modifier.padding(16.dp, 4.dp), style = feedStyle(MaterialTheme.typography.titleSmall)) }
+                    item { Text(ft("searchPeople"), Modifier.padding(16.dp, 8.dp), style = feedStyle(MaterialTheme.typography.titleSmall), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     items(r.users, key = { "u" + it.id }) { u ->
-                        Row(Modifier.fillMaxWidth().clickable { nav.openProfile(u.id) }.padding(16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().clickable { remember(trimmed); nav.openProfile(u.id) }.padding(16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             FeedAvatar(u.id, 40.dp, u.avatarText, u.avatarVersion, u.avatarColor)
                             Spacer(Modifier.width(12.dp))
                             Text(u.username ?: "", style = feedStyle(MaterialTheme.typography.titleSmall))
                         }
                     }
-                    item { HorizontalDivider() }
                 }
                 if (r.posts.isNotEmpty()) {
-                    item { Text(ft("searchPosts"), Modifier.padding(16.dp, 8.dp), style = feedStyle(MaterialTheme.typography.titleSmall)) }
+                    item { Text(ft("searchPosts"), Modifier.padding(16.dp, 8.dp), style = feedStyle(MaterialTheme.typography.titleSmall), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     items(r.posts, key = { "p" + it.id }) { FeedPostRow(it, store, nav) }
+                }
+            }
+        }
+    }
+}
+
+/** A pill with two or more choices; the chosen one is filled (For you / Following). */
+@Composable
+fun FeedSegments(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), Alignment.Center) {
+        Row(Modifier.clip(CircleShape).background(ink.copy(alpha = 0.08f)).padding(3.dp)) {
+            titles.forEachIndexed { index, title ->
+                val on = index == selected
+                Box(
+                    Modifier.clip(CircleShape).background(if (on) ink else Color.Transparent).clickable { onSelect(index) }.padding(horizontal = 22.dp, vertical = 8.dp),
+                    Alignment.Center,
+                ) {
+                    Text(title, style = feedStyle(MaterialTheme.typography.titleSmall), color = if (on) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -481,7 +578,7 @@ private fun FeedTabStrip(selected: Int, unseen: Boolean, onSelect: (Int) -> Unit
         }
         Slot(4, ft("tabProfile"), { onSelect(4) }) {
             // Your own picture, like on iOS; the person icon before signing in.
-            if (me != null) Box(Modifier.alpha(if (selected == 4) 1f else 0.85f)) { FeedAvatar(me.id, 26.dp, me.avatarText, me.avatarVersion, me.avatarColor) }
+            if (me != null) Box(Modifier.border(if (selected == 4) 1.5.dp else 0.dp, ink, CircleShape).padding(2.dp)) { FeedAvatar(me.id, 26.dp, me.avatarText, me.avatarVersion, me.avatarColor) }
             else Icon(if (selected == 4) Icons.Filled.Person else Icons.Outlined.PersonOutline, null, Modifier.size(24.dp), tint = if (selected == 4) ink else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

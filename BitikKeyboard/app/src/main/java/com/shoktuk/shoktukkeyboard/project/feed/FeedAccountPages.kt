@@ -32,6 +32,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -117,18 +122,28 @@ fun FeedAccountPage(store: FeedStore, nav: FeedNav) {
     var confirmDelete by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(ft("signedInAs"), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("@" + (user?.username ?: ""), style = feedStyle(MaterialTheme.typography.titleLarge))
-        Spacer(Modifier.height(12.dp))
-        AccountRow(ft("editProfile"), null) { nav.push(FeedPage.EditProfile) }
-        AccountRow(ft("blockedPeople"), Icons.Outlined.Block) { nav.push(FeedPage.Blocked) }
-        AccountRow(ft("signOut"), Icons.Outlined.Logout) { store.signOut(); nav.back() }
-        AccountRow(ft("deleteAccount"), Icons.Outlined.DeleteOutline, danger = true) { confirmDelete = true }
-        HorizontalDivider(Modifier.padding(vertical = 12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            TextButton({ uriHandler.openUri(FeedConfig.termsUrl) }) { Text(ft("termsLink"), style = feedStyle()) }
-            TextButton({ uriHandler.openUri(FeedConfig.privacyPolicyUrl) }) { Text(ft("privacyLink"), style = feedStyle()) }
+    val ink = MaterialTheme.colorScheme.onSurface
+    val card = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ink.copy(alpha = 0.07f))
+    FeedSheet(ft("account"), onClose = nav.back) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(card.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (user != null) FeedAvatar(user.id, 52.dp, user.avatarText, user.avatarVersion, user.avatarColor)
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    Text(ft("signedInAs"), style = feedStyle(MaterialTheme.typography.bodyMedium), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(user?.username ?: "", style = feedStyle(MaterialTheme.typography.titleLarge).copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+                }
+            }
+            Column(card) {
+                AccountRow(ft("blockedPeople"), Icons.Outlined.Block, chevron = true) { nav.push(FeedPage.Blocked) }
+                HorizontalDivider(Modifier.padding(start = 56.dp), color = ink.copy(alpha = 0.1f))
+                AccountRow(ft("signOut"), Icons.Outlined.Logout) { store.signOut(); nav.back() }
+            }
+            Column(card) { AccountRow(ft("deleteAccount"), Icons.Outlined.DeleteOutline, danger = true) { confirmDelete = true } }
+            Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton({ uriHandler.openUri(FeedConfig.termsUrl) }) { Text(ft("termsLink"), style = feedStyle(MaterialTheme.typography.bodySmall)) }
+                TextButton({ uriHandler.openUri(FeedConfig.privacyPolicyUrl) }) { Text(ft("privacyLink"), style = feedStyle(MaterialTheme.typography.bodySmall)) }
+            }
         }
     }
     if (confirmDelete) AlertDialog(
@@ -141,10 +156,12 @@ fun FeedAccountPage(store: FeedStore, nav: FeedNav) {
 }
 
 @Composable
-private fun AccountRow(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, danger: Boolean = false, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (icon != null) { Icon(icon, null, tint = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface); Spacer(Modifier.width(12.dp)) }
-        Text(title, style = feedStyle(MaterialTheme.typography.bodyLarge), color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+private fun AccountRow(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, danger: Boolean = false, chevron: Boolean = false, onClick: () -> Unit) {
+    val tint = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) { Icon(icon, null, Modifier.size(24.dp), tint = tint); Spacer(Modifier.width(16.dp)) }
+        Text(title, Modifier.weight(1f), style = feedStyle(MaterialTheme.typography.bodyLarge), color = tint)
+        if (chevron) Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

@@ -18,6 +18,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,15 +44,29 @@ fun FeedActivityPage(store: FeedStore, nav: FeedNav) {
     LaunchedEffect(FeedSession.token) { items = store.activity() ?: emptyList() }
     LaunchedEffect(items) { items?.maxOfOrNull { it.at }?.let { store.markActivitySeen(context, it) } }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(ft("tabActivity"), Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), style = feedStyle(MaterialTheme.typography.headlineMedium).copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+        if (!items.isNullOrEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val ink = MaterialTheme.colorScheme.onSurface
             listOf("all" to "activityAll", "like" to "activityLikes", "follow" to "activityFollows", "mention" to "activityMentions").forEach { (code, key) ->
-                FilterChip(filter == code, { filter = code }, { Text(ft(key), style = feedStyle()) })
+                val on = filter == code
+                Text(
+                    ft(key),
+                    Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(if (on) ink else androidx.compose.ui.graphics.Color.Transparent)
+                        .border(if (on) 0.dp else 1.dp, MaterialTheme.colorScheme.outlineVariant, androidx.compose.foundation.shape.CircleShape)
+                        .clickable { filter = code }.padding(horizontal = 16.dp, vertical = 7.dp),
+                    style = feedStyle(MaterialTheme.typography.titleSmall), color = if (on) MaterialTheme.colorScheme.background else ink,
+                )
             }
         }
         val shown = items?.filter { filter == "all" || it.kind == filter || (filter == "mention" && it.kind == "reply") }
         when {
             shown == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-            shown.isEmpty() -> Box(Modifier.fillMaxSize().padding(32.dp), Alignment.Center) { Text(ft("noActivity"), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            shown.isEmpty() -> Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Top) {
+                Spacer(Modifier.height(72.dp))
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.FavoriteBorder, null, Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                Spacer(Modifier.height(12.dp))
+                Text(ft("noActivity"), style = feedStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
             else -> LazyColumn(Modifier.fillMaxSize()) {
                 items(shown, key = { "${it.kind}-${it.actorId}-${it.at}-${it.postId}" }) { item ->
                     val verb = ft(when (item.kind) { "like" -> "activityLiked"; "reply" -> "activityReplied"; "follow" -> "activityFollowed"; else -> "activityMentioned" })
