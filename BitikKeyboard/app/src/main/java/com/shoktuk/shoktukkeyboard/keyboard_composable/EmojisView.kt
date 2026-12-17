@@ -78,18 +78,22 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+/** The recents live where the old keyboard keeps them (same file, same JSON list), so switching keyboards keeps them. */
 private object RecentsStore {
+    private const val PREFS = "emoji_prefs"
     private const val key = "emojiRecents.v1"
     fun load(ctx: Context): List<String> {
-        val prefs = ctx.getSharedPreferences("keyboard_prefs", Context.MODE_PRIVATE)
-        val raw = prefs.getString(key, "") ?: ""
-        if (raw.isBlank()) return emptyList()
-        return raw.split('|').filter { it.isNotEmpty() }
+        val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key, null) ?: return emptyList()
+        return try {
+            val arr = org.json.JSONArray(raw)
+            List(arr.length()) { i -> arr.optString(i) }.filter { it.isNotEmpty() }
+        } catch (_: Throwable) { emptyList() }
     }
 
     fun save(ctx: Context, list: List<String>) {
-        val prefs = ctx.getSharedPreferences("keyboard_prefs", Context.MODE_PRIVATE)
-        prefs.edit().putString(key, list.joinToString("|")).apply()
+        val arr = org.json.JSONArray()
+        list.forEach { arr.put(it) }
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(key, arr.toString()).apply()
     }
 }
 
@@ -153,7 +157,8 @@ fun EmojisView(
     // the grid takes whatever the recents row, the bottom strip and the divider line leave.
     val totalH = keyboardRowH * 4 + keyboardRowH / 1.5f
     val gridHeight = max((keyboardRowH * 3).value, (totalH - keyboardRowH - keyboardRowH / 2 - dividerH).value).dp
-    val cellSide = gridHeight / rowsCount
+    // Whole pixels, as the old grid (it floors its cell side): a fractional cell made the columns drift a pixel wider.
+    val cellSide = with(LocalDensity.current) { kotlin.math.max(1, kotlin.math.floor(gridHeight.toPx() / rowsCount).toInt()).toDp() }
 
     // Only emoji the phone's font can draw (newer ones would show as empty boxes), each category padded to whole columns so every
     // category starts at the top of a column: the grid is one continuous scroll, as in the old keyboard.
@@ -210,7 +215,8 @@ fun EmojisView(
                 // The old keyboard centres this line across the whole row, in the Bitik font, a third of a key row tall.
                 Text(
                     text = "𐰁𐰶𐰺𐰶 𐰅𐰢𐰈𐰙𐰄𐰠𐰅𐰼 𐰢𐰃𐰣𐰑𐰁 𐰉𐰆𐰞𐱇",
-                    fontSize = with(LocalDensity.current) { (keyboardRowH / 3f).toSp() },
+                    // 0.958: measured on a phone, the same size draws this line 4% wider in Compose than in the old TextView (680 px against 710 px).
+                    fontSize = with(LocalDensity.current) { (keyboardRowH / 3f * 0.958f).toSp() },
                     color = KeyboardStyle.getColor(3),
                     fontFamily = FontFamily(Font(R.font.zamanchak)),
                     textAlign = TextAlign.Center,
