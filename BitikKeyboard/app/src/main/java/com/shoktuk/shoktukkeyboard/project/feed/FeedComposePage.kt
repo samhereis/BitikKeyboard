@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -257,6 +258,7 @@ fun FeedComposePage(store: FeedStore, nav: FeedNav, page: FeedPage.Compose = Fee
                                 Modifier.size(28.dp).clip(CircleShape).clickable { parts.removeAt(index); media.removeAt(index); focusPart(maxOf(0, index - 1)) }.padding(6.dp), tint = quiet,
                             )
                         }
+                        FeedLetterWarning(part)
                         PartField(
                             part, { setPart(index, it) },
                             if (parent != null) (if (index == 0) ft("replyToPlaceholder", parent.authorName) else ft("addAnotherReply")) else ft(if (index == 0) "placeholder" else "addToThread"),
@@ -307,7 +309,6 @@ fun FeedComposePage(store: FeedStore, nav: FeedNav, page: FeedPage.Compose = Fee
                 Spacer(Modifier.width(12.dp))
                 Text(ft("addToThread"), style = feedStyle(), color = quiet)
             }
-            if (bad.isNotEmpty()) Text(ft("notAllowed", bad.joinToString(" ")) + "\n" + ft("rule"), Modifier.padding(top = 8.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error)
             error?.let { Text(it, Modifier.padding(top = 8.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error) }
             // Below everything: why bitmes disappear (they are deleted after 3 days).
             // In Bitik (or Arabic) the note reads right to left, like a post: the direction flips so it sits at the right edge.
@@ -381,7 +382,7 @@ private fun PartField(value: String, onChange: (String) -> Unit, placeholder: St
             Modifier.fillMaxWidth().focusRequester(requester).onFocusChanged { if (it.isFocused) onFocused() },
             textStyle = TextStyle(fontFamily = FeedFont.post, fontSize = MaterialTheme.typography.bodyLarge.fontSize, color = ink),
             cursorBrush = androidx.compose.ui.graphics.SolidColor(ink),
-            visualTransformation = FeedDisallowedTransformation(MaterialTheme.colorScheme.error),
+            visualTransformation = FeedDisallowedTransformation(FeedRed),
         )
     }
     }
@@ -415,7 +416,7 @@ fun FeedReplyBar(post: FeedPost, store: FeedStore, onExpand: (String) -> Unit = 
     var busy by remember { mutableStateOf(false) }
     val bad = FeedScript.disallowed(text)
     Column {
-        if (bad.isNotEmpty()) Text(ft("notAllowed", bad.joinToString(" ")), Modifier.padding(horizontal = 16.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error)
+        Box(Modifier.padding(horizontal = 16.dp)) { FeedLetterWarning(text) }
         val me = FeedSession.user
         val ink = MaterialTheme.colorScheme.onSurface
         Row(
@@ -429,7 +430,7 @@ fun FeedReplyBar(post: FeedPost, store: FeedStore, onExpand: (String) -> Unit = 
                 androidx.compose.foundation.text.BasicTextField(
                     text, { text = it.take(FeedConfig.maxPostLength) }, Modifier.fillMaxWidth(), maxLines = 4,
                     textStyle = TextStyle(fontFamily = FeedFont.post, fontSize = 17.sp, color = ink), cursorBrush = androidx.compose.ui.graphics.SolidColor(ink),
-                    visualTransformation = FeedDisallowedTransformation(MaterialTheme.colorScheme.error),
+                    visualTransformation = FeedDisallowedTransformation(FeedRed),
                 )
             }
             if (text.isNotBlank()) {
@@ -451,5 +452,26 @@ fun FeedReplyBar(post: FeedPost, store: FeedStore, onExpand: (String) -> Unit = 
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+
+/** The red of the warning and of the letters it is about (iOS's system red). */
+val FeedRed = Color(0xFFFF3B30)
+
+/**
+ * The warning above a text box once it holds a letter the Feed doesn't allow, like on iOS. It only states the rule: the letters
+ * themselves are already red in the text. Nothing shows until it happens.
+ */
+@Composable
+fun FeedLetterWarning(text: String) {
+    if (FeedScript.disallowed(text).isEmpty()) return
+    // A soft red card with the red icon and the rule, as on iOS.
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(12.dp)).background(FeedRed.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top,
+    ) {
+        Icon(Icons.Filled.Error, null, Modifier.padding(top = 2.dp).size(18.dp), tint = FeedRed)
+        Text(ft("rule"), Modifier.weight(1f, fill = false), style = feedStyle(MaterialTheme.typography.bodySmall).copy(fontSize = 14.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

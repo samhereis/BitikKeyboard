@@ -229,15 +229,15 @@ private fun FeedEditPostDialog(post: FeedPost, store: FeedStore, onDone: () -> U
         }, enabled = canSave) { Icon(Icons.Filled.Check, null, Modifier.size(22.dp)) }
     }) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            FeedLetterWarning(text)
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ink.copy(alpha = 0.07f)).padding(16.dp)) {
                 androidx.compose.foundation.text.BasicTextField(
                     text, { text = it.take(FeedConfig.maxPostLength) }, Modifier.fillMaxWidth().heightIn(min = 140.dp),
                     textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FeedFont.post, fontSize = 17.sp, color = ink), cursorBrush = androidx.compose.ui.graphics.SolidColor(ink),
-                    visualTransformation = FeedDisallowedTransformation(MaterialTheme.colorScheme.error),
+                    visualTransformation = FeedDisallowedTransformation(FeedRed),
                 )
             }
-            val note = error ?: if (bad.isNotEmpty()) ft("notAllowed", bad.joinToString(" ")) else null
-            if (note != null) Text(note, Modifier.padding(top = 8.dp, start = 4.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error)
+            if (error != null) Text(error!!, Modifier.padding(top = 8.dp, start = 4.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error)
         }
     }
 }
