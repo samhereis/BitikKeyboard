@@ -117,6 +117,7 @@ fun FeedPostRow(
     }
     val nameBlock: @Composable () -> Unit = {
         Text(post.authorName, style = feedStyle(MaterialTheme.typography.titleSmall).copy(fontSize = 15.sp), maxLines = 1, modifier = Modifier.clickable { onOpenProfile(post.userId) })
+        FeedPostAge(post.createdAt)
         if (post.editedAt != null) Text("  " + ft("edited"), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
     val bodyBlock: @Composable () -> Unit = {
@@ -208,6 +209,23 @@ private fun FeedActionBar(post: FeedPost, store: FeedStore, nav: FeedNav, liked:
             FeedTimeLeft(post.expiresAt)
         }
     }
+}
+
+/** How long ago a post was written, right of the author's name like Threads: now, 5m, 2h, 1d. */
+@Composable
+fun FeedPostAge(createdAt: Long) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(createdAt) {
+        while (true) { delay(30_000L); now = System.currentTimeMillis() }
+    }
+    val s = ((now - createdAt) / 1000).coerceAtLeast(0)
+    val text = when {
+        s >= 86_400 -> ft("timeLeftDays", (s / 86_400).toInt())
+        s >= 3_600 -> ft("timeLeftHours", (s / 3_600).toInt())
+        s >= 60 -> ft("timeLeftMinutes", (s / 60).toInt())
+        else -> ft("timeAgoNow")
+    }
+    Text("  $text", style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
 }
 
 /**

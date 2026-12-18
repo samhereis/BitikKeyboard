@@ -111,6 +111,7 @@
 "timeLeftHours","%dsa","%dsa","%dsa","%dh","%dsa","%d сағ","%ds","%d ч"
 "timeLeftMinutes","%dmün","%dmün","%dmün","%dm","%ddk","%d мин","%ddq","%d мин"
 "timeLeftSeconds","%dsek","%dsek","%dsek","%ds","%dsn","%d сек","%dsan","%d с"
+"timeAgoNow","azır","azır","azır","now","şimdi","қазір","indi","сейчас"
 "avatarLetters","Belgiler","Belgiler","𐰌𐰅𐰠𐰏𐰄𐰠𐰅𐰼","Letters","Harfler","Әріптер","Hərflər","Буквы"
 "avatarTypeHint","Tegerekti basıp, 1–2 belgi qoşuŋuz","Tegerekti basıp, 1–2 belgi qoşuŋuz","𐱅𐰅𐰏𐰅𐰼𐰅𐰚𐱅𐰄 𐰉𐰁𐰽𐰃𐰯, 1–2 𐰌𐰅𐰠𐰏𐰄 𐰴𐰆𐱀𐰩𐰬𐰩𐰕","Tap the circle and type 1–2 letters","Daireye dokun ve 1–2 harf yaz","Шеңберді басып, 1–2 әріп теріңіз","Dairəyə toxunub 1–2 hərf yazın","Нажмите на круг и введите 1–2 буквы"
 "replyToPlaceholder","%@ degenge joop bitiŋiz…","%@ degenge joop bitiŋiz…","%@ 𐰓𐰅𐰏𐰅𐰥𐰏𐰅 𐰖𐰆𐰆𐰯 𐰌𐰄𐱅𐰄𐰭𐰄𐰕…","Reply to %@…","%@ kişisine yanıt yaz…","%@ адамға жауап беру…","%@ istifadəçisinə cavab ver…","Ответить %@…"
