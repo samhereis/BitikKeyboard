@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -306,7 +310,11 @@ fun FeedComposePage(store: FeedStore, nav: FeedNav, page: FeedPage.Compose = Fee
             if (bad.isNotEmpty()) Text(ft("notAllowed", bad.joinToString(" ")) + "\n" + ft("rule"), Modifier.padding(top = 8.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error)
             error?.let { Text(it, Modifier.padding(top = 8.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error) }
             // Below everything: why bitmes disappear (they are deleted after 3 days).
-            Text(ft("postNotice"), Modifier.padding(top = 16.dp, bottom = 16.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = quiet)
+            // In Bitik (or Arabic) the note reads right to left, like a post: the direction flips so it sits at the right edge.
+            val notice = ft("postNotice")
+            CompositionLocalProvider(LocalLayoutDirection provides if (FeedScript.isRightToLeft(notice)) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                Text(notice, Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = quiet, textAlign = TextAlign.Start)
+            }
         }
         // Above the keyboard, like Threads: the count ring only once the limit is near, and the Post pill on the right.
         Row(Modifier.fillMaxWidth().imePadding().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
