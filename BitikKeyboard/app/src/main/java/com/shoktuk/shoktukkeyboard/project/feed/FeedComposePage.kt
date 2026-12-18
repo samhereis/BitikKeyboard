@@ -370,6 +370,10 @@ private fun PartField(value: String, onChange: (String) -> Unit, placeholder: St
     if (field.text != value) field = androidx.compose.ui.text.input.TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length))
     androidx.compose.runtime.LaunchedEffect(focusTick) { if (focusMe) runCatching { requester.requestFocus() } }
     val ink = MaterialTheme.colorScheme.onSurface
+    // An empty box takes the direction of its placeholder (Bitik and Arabic read right to left: the placeholder and the caret sit at the right);
+    // once something is typed the text decides, as in a post.
+    val direction = if (value.isEmpty() && FeedScript.isRightToLeft(placeholder)) LayoutDirection.Rtl else LayoutDirection.Ltr
+    CompositionLocalProvider(LocalLayoutDirection provides direction) {
     Box(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 4.dp)) {
         if (value.isEmpty()) Text(placeholder, style = feedStyle(MaterialTheme.typography.bodyLarge), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
         androidx.compose.foundation.text.BasicTextField(
@@ -378,6 +382,7 @@ private fun PartField(value: String, onChange: (String) -> Unit, placeholder: St
             textStyle = TextStyle(fontFamily = FeedFont.post, fontSize = MaterialTheme.typography.bodyLarge.fontSize, color = ink),
             cursorBrush = androidx.compose.ui.graphics.SolidColor(ink),
         )
+    }
     }
 }
 
