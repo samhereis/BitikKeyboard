@@ -36,7 +36,11 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
@@ -121,6 +125,21 @@ object FeedImageTools {
             @Suppress("UNREACHABLE_CODE") null
         }.getOrNull()
     }
+}
+
+/** The photo button's picture, drawn like Threads' own: a soft rounded square with a wavy hill and a small sun, round line ends. */
+val FeedPhotoIcon: ImageVector by lazy {
+    ImageVector.Builder("FeedPhoto", 24.dp, 24.dp, 24f, 24f).apply {
+        path(stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+            moveTo(8.5f, 3.5f); horizontalLineTo(15.5f)
+            arcTo(5f, 5f, 0f, false, true, 20.5f, 8.5f); verticalLineTo(15.5f)
+            arcTo(5f, 5f, 0f, false, true, 15.5f, 20.5f); horizontalLineTo(8.5f)
+            arcTo(5f, 5f, 0f, false, true, 3.5f, 15.5f); verticalLineTo(8.5f)
+            arcTo(5f, 5f, 0f, false, true, 8.5f, 3.5f); close()
+            moveTo(9.9f, 9f); arcTo(1.4f, 1.4f, 0f, true, true, 7.1f, 9f); arcTo(1.4f, 1.4f, 0f, true, true, 9.9f, 9f); close()
+            moveTo(3.8f, 15.2f); curveTo(6.5f, 11.2f, 9.5f, 11.2f, 12f, 14.2f); curveTo(14.2f, 16.8f, 17.4f, 16.2f, 20.2f, 12.2f)
+        }
+    }.build()
 }
 
 /** What one part of the bitme carries: its own photos or one video (not both). A video takes a moment to shrink, so it shows a spinner meanwhile. */
@@ -260,7 +279,7 @@ fun FeedComposePage(store: FeedStore, nav: FeedNav, page: FeedPage.Compose = Fee
                                 if (m.preparing) Box(Modifier.size(84.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) }
                             }
                             if (m.photos.size < 4 && m.video == null && !m.preparing) Icon(
-                                Icons.Outlined.AttachFile, ft("addPhoto"),
+                                FeedPhotoIcon, ft("addPhoto"),
                                 Modifier.padding(top = 4.dp, bottom = 6.dp).size(36.dp).clip(CircleShape).clickable { pickTarget = m; picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }.padding(6.dp),
                                 tint = quiet,
                             )
