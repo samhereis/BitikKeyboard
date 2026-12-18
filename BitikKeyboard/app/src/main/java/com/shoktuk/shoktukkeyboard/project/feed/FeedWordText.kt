@@ -126,13 +126,15 @@ fun FeedWordText(text: String, size: TextUnit = 17.sp, profile: String? = null, 
                         val reading = shown[id]
                         val mention = mentionRegex.find(word)?.groupValues?.get(1)
                         val isLink = word.startsWith("http://") || word.startsWith("https://")
+                        // Only a Bitik word (transcribed), a link or an @mention reacts to a tap; any other word passes the tap on, so it opens the post like the rest of the row.
+                        val tappable = mention != null || isLink || reading != null || word.codePoints().anyMatch { it in 0x10C00..0x10C4F || it in 0x10F70..0x10FAF }
                         val wordStyle = TextStyle(fontFamily = FeedFont.post, fontSize = size, color = if (mention != null || isLink) Color(0xFF3D8BFD) else MaterialTheme.colorScheme.onSurface)
                         Row(
                             Modifier
                                 .padding(end = if (rtl) 0.dp else 5.dp, start = if (rtl) 5.dp else 0.dp)
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(if (reading != null) accent.copy(alpha = 0.22f) else Color.Transparent)
-                                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                                .then(if (!tappable) Modifier else Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                                     when {
                                         mention != null -> onMention(mention)
                                         isLink -> runCatching { uriHandler.openUri(word) }
@@ -142,7 +144,7 @@ fun FeedWordText(text: String, size: TextUnit = 17.sp, profile: String? = null, 
                                             if (r.main.isNotEmpty()) shown[id] = r
                                         }
                                     }
-                                }
+                                })
                                 .padding(horizontal = if (reading != null) 5.dp else 0.dp),
                             verticalAlignment = Alignment.Bottom,
                         ) {
