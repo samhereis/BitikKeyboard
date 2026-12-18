@@ -200,8 +200,10 @@ fun SideMenuView(
                                     contentDescription = null,
                                     modifier = Modifier.padding(10.dp)
                                 )
+                                val feedInBitik = drawerItem.path == Loc_SideMenu.FEED && com.shoktuk.shoktukkeyboard.project.feed.FeedSettings.isBitikInterface
                                 Text(
-                                    text = drawerItem.path.titleKey.localized("sideBar", context)
+                                    text = if (feedInBitik) com.shoktuk.shoktukkeyboard.project.feed.ft("postTitle") else drawerItem.path.titleKey.localized("sideBar", context),
+                                    fontFamily = if (feedInBitik) com.shoktuk.shoktukkeyboard.project.feed.FeedFont.zamanchak else null
                                 )
                             }
                         },
@@ -339,10 +341,12 @@ fun SideMenuView(
                                 MainTabs.HOW_TO_ENABLE -> Loc_SideMenu.HOW_TO_ENABLE.titleKey.localized("sideBar", context)
                                 MainTabs.TEST_KEYBOARD -> Loc_SideMenu.TEST_KEYBOARD.titleKey.localized("sideBar", context)
                                 MainTabs.BASIC_INFO -> Loc_SideMenu.BASIC_INFO.titleKey.localized("sideBar", context)
-                                MainTabs.FEED -> Loc_SideMenu.FEED.titleKey.localized("sideBar", context)
+                                // The Feed's own name follows the Feed's script: Bitik letters (in Zamanchak) when the Feed is in Bitik.
+                                MainTabs.FEED -> if (com.shoktuk.shoktukkeyboard.project.feed.FeedSettings.isBitikInterface) com.shoktuk.shoktukkeyboard.project.feed.ft("postTitle") else Loc_SideMenu.FEED.titleKey.localized("sideBar", context)
                                 MainTabs.SETTINGS -> Loc_SideMenu.SETTINGS.titleKey.localized("sideBar", context)
                             }
-                            Text(text = title, fontSize = 15.sp)
+                            val feedInBitik = MainTabs.fromRoute(currentRoute) == MainTabs.FEED && com.shoktuk.shoktukkeyboard.project.feed.FeedSettings.isBitikInterface
+                            Text(text = title, fontSize = 15.sp, fontFamily = if (feedInBitik) com.shoktuk.shoktukkeyboard.project.feed.FeedFont.zamanchak else null)
                         },
                         navigationIcon = {
                             IconButton(onClick = { scope.launch { drawerState.open() } }) {
