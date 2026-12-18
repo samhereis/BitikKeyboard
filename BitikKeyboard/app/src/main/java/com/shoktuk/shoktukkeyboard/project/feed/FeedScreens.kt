@@ -245,15 +245,26 @@ private fun FeedEditPostDialog(post: FeedPost, store: FeedStore, onDone: () -> U
 private fun HomePage(store: FeedStore, nav: FeedNav) {
     val context = LocalContext.current
     LaunchedEffect(FeedSession.token) { store.refresh() }
+    // While a pull-down reload runs, the screen stays as it is (the pull spinner shows), so the pull container is not swapped out mid-load.
+    var pulling by remember { mutableStateOf(false) }
+    val pullRefresh: suspend () -> Unit = {
+        pulling = true
+        try { store.refresh(); kotlinx.coroutines.delay(200); androidx.compose.runtime.snapshotFlow { store.isLoading }.first { !it } } finally { pulling = false }
+    }
     Column(Modifier.fillMaxSize()) {
         FeedSegments(listOf(ft("tabForYou"), ft("homeFollowing")), if (store.following) 1 else 0) { store.showFollowing(it == 1) }
         Box(Modifier.weight(1f)) {
             when {
                 store.following && !FeedSession.isSignedIn -> FeedSignInCard()
-                store.posts.isEmpty() && store.isLoading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-                store.posts.isEmpty() && store.loadError != null -> CenterNote(FeedText.message(context, store.loadError!!), { store.refresh() }, Icons.Outlined.WifiOff)
-                store.posts.isEmpty() -> CenterNote(ft(if (store.following) "emptyFollowing" else "empty"), icon = if (store.following) Icons.Outlined.Groups else Icons.Outlined.ChatBubbleOutline)
-                else -> FeedPullRefresh({ store.refresh(); kotlinx.coroutines.delay(200); androidx.compose.runtime.snapshotFlow { store.isLoading }.first { !it } }) { LazyColumn(Modifier.fillMaxSize()) {
+                store.posts.isEmpty() && store.isLoading && !pulling -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+                // Like iOS, the empty and error screens can be pulled down to load again too.
+                store.posts.isEmpty() && store.loadError != null -> FeedPullRefresh(pullRefresh) { LazyColumn(Modifier.fillMaxSize()) { item { Box(Modifier.fillParentMaxSize()) {
+                    CenterNote(FeedText.message(context, store.loadError!!), { store.refresh() }, Icons.Outlined.WifiOff)
+                } } } }
+                store.posts.isEmpty() -> FeedPullRefresh(pullRefresh) { LazyColumn(Modifier.fillMaxSize()) { item { Box(Modifier.fillParentMaxSize()) {
+                    CenterNote(ft(if (store.following) "emptyFollowing" else "empty"), icon = if (store.following) Icons.Outlined.Groups else Icons.Outlined.ChatBubbleOutline)
+                } } } }
+                else -> FeedPullRefresh(pullRefresh) { LazyColumn(Modifier.fillMaxSize()) {
                     items(store.posts, key = { it.id }) { post ->
                         FeedPostRow(post, store, nav)
                         LaunchedEffect(post.id) { store.loadMoreIfNeeded(post) }
