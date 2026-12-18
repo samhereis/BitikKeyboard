@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.draw.shadow
 import Haptics
 import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.vibrations
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -212,29 +211,11 @@ fun KeyButton(
     val density = LocalDensity.current
     val keyFeedback = rememberKeyFeedback()
     var anchorBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    // The key's whole cell (padding included), where the gestures are measured.
+    var hitBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
 
-    Box(
-        modifier = modifier
-            .offset(x = additionalOffsetX)
-            // The key's height includes its top and bottom gap, as in the old keyboard (rows then add up to the same keyboard height).
-            .height(keyHeight)
-            .padding(
-                start = sidePaddingLeft, end = sidePaddingRight, top = KeyboardStyle.keyTopPadding, bottom = KeyboardStyle.keyTopPadding
-            )
-            .then(if (width != null) Modifier.width(width * scale) else Modifier)
-            .onGloballyPositioned { coords ->
-                anchorBounds = coords.boundsInWindow()
-                // Glide typing reads where the letter keys are.
-                if (key != null && !isSystem) {
-                    val c = coords.boundsInWindow().center
-                    GlideKeys.put(key.id, key.lowercase, c.x, c.y)
-                }
-            }) {
-        if (key != null && !isSystem) androidx.compose.runtime.DisposableEffect(key.id) { onDispose { GlideKeys.remove(key.id) } }
-        Surface(color = Color.Transparent, modifier = Modifier
-            .matchParentSize()
-            .alpha(if (showPreview.value) 0.25f else 1f)
-            .then(if (onCursorDrag != null && !repeatOnHold) Modifier.pointerInput(Unit) {
+    // The gestures sit on the key's whole cell, padding included: the gaps between keys are part of the keys, so no tap falls between two of them.
+    val gestureModifier: Modifier = Modifier.then(if (onCursorDrag != null && !repeatOnHold) Modifier.pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     showPreview.value = true
@@ -297,7 +278,8 @@ fun KeyButton(
                     fun open() {
                         val anchor = anchorBounds ?: return
                         val g = pickerGeometry(anchor, pickerView.resources.displayMetrics.widthPixels.toFloat(), altListNow.size, density.density)
-                        val origin = Offset(anchor.left + last.x, anchor.top + last.y)
+                        val cell = hitBounds ?: anchor
+                        val origin = Offset(cell.left + last.x, cell.top + last.y)
                         picker.value = PickerState(g, altListNow, altHintsNow, if (opensOnTouch) -1 else 0, origin)
                         GlideKeys.popupOpen = true
                         showPreview.value = false
@@ -331,7 +313,8 @@ fun KeyButton(
                         val st = picker.value ?: break
                         c.consume()
                         last = c.position
-                        val abs = Offset(anchorBounds!!.left + c.position.x, anchorBounds!!.top + c.position.y)
+                        val cell = hitBounds ?: anchorBounds!!
+                        val abs = Offset(cell.left + c.position.x, cell.top + c.position.y)
                         val step = st.moveTo(abs)
                         if (step != st.selected) {
                             picker.value = st.copy(selected = step)
@@ -350,24 +333,29 @@ fun KeyButton(
                 }
             } else Modifier
                 .pointerInput(Unit) {
-                detectTapGestures(onPress = {
-                        showPreview.value = true
-                        val released = try {
-                            tryAwaitRelease()
-                        } catch (_: Throwable) {
-                            false
-                        }
-                        if (released) {
-                            keyFeedback()
-                            onKeyPress()
-                        }
-                        isHolding.value = false
-                        showPreview.value = false
-                    }, onLongPress = {
+                // The press is handled right where the finger lifts, in the gesture itself. It used to be detectTapGestures, which hands the press
+                // to a coroutine it launches: when the main thread was busy that ran late, and the space key (handled on the spot) overtook the
+                // letter typed just before it.
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    val down = currentEvent.changes.first()
+                    showPreview.value = true
+                    val bounds = size
+                    var released = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { waitForRelease(down.id, bounds) }
+                    if (released == null) {
+                        // Held: the long press fires now, the lift after it still types the key, as before.
                         isHolding.value = true
                         showPreview.value = true
                         onLongPress()
-                    })
+                        released = waitForRelease(down.id, bounds)
+                    }
+                    if (released) {
+                        keyFeedback()
+                        onKeyPress()
+                    }
+                    isHolding.value = false
+                    showPreview.value = false
+                }
                 }
                 .pointerInput(Unit) {
                     detectDragGestures(
@@ -376,6 +364,30 @@ fun KeyButton(
                         onDragCancel = { isHolding.value = false; showPreview.value = false },
                         onDrag = { _, _ -> })
                 })
+
+    Box(
+        modifier = modifier
+            .offset(x = additionalOffsetX)
+            .onGloballyPositioned { hitBounds = it.boundsInWindow() }
+            .then(gestureModifier)
+            // The key's height includes its top and bottom gap, as in the old keyboard (rows then add up to the same keyboard height).
+            .height(keyHeight)
+            .padding(
+                start = sidePaddingLeft, end = sidePaddingRight, top = KeyboardStyle.keyTopPadding, bottom = KeyboardStyle.keyTopPadding
+            )
+            .then(if (width != null) Modifier.width(width * scale) else Modifier)
+            .onGloballyPositioned { coords ->
+                anchorBounds = coords.boundsInWindow()
+                // Glide typing reads where the letter keys are.
+                if (key != null && !isSystem) {
+                    val c = coords.boundsInWindow().center
+                    GlideKeys.put(key.id, key.lowercase, c.x, c.y)
+                }
+            }) {
+        if (key != null && !isSystem) androidx.compose.runtime.DisposableEffect(key.id) { onDispose { GlideKeys.remove(key.id) } }
+        Surface(color = Color.Transparent, modifier = Modifier
+            .matchParentSize()
+            .alpha(if (showPreview.value) 0.25f else 1f)
             ) {
             KeyFaceContent(
                 textSizeOverride = textSizeOverride,
@@ -675,6 +687,16 @@ private fun AlternatesPickerPopup(st: PickerState, textColor: Color, fill: Color
     }
 }
 
+
+/** True when the finger lifts on the key; false when another gesture took it over or it slid off the key. */
+private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.waitForRelease(id: androidx.compose.ui.input.pointer.PointerId, bounds: androidx.compose.ui.unit.IntSize): Boolean {
+    while (true) {
+        val c = awaitPointerEvent().changes.firstOrNull { it.id == id } ?: return false
+        if (c.isConsumed) return false
+        if (!c.pressed) return true
+        if (c.position.x < 0f || c.position.y < 0f || c.position.x > bounds.width || c.position.y > bounds.height) return false
+    }
+}
 
 /** Returns once the finger is up, taken over by another gesture, or slid off the key. */
 private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.waitForEnd(id: androidx.compose.ui.input.pointer.PointerId, bounds: androidx.compose.ui.unit.IntSize) {

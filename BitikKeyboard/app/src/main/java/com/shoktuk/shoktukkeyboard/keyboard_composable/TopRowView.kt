@@ -4,6 +4,7 @@ import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.suggestionsEnabl
 import com.shoktuk.shoktukkeyboard.project.data.WritingSystem
 import com.shoktuk.shoktukkeyboard.keyboard.BitikSuggestionStrip
 import android.content.Context
+import androidx.compose.material.icons.filled.Forum
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -18,6 +19,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -61,12 +64,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shoktuk.shoktukkeyboard.ui.theme.ShoktukKeyboardTheme
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.shoktuk.shoktukkeyboard.project.data.BitikVariant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+private fun openFeed(context: Context) {
+    val intent = android.content.Intent(context, com.shoktuk.shoktukkeyboard.MainActivity::class.java)
+        .putExtra(com.shoktuk.shoktukkeyboard.MainActivity.EXTRA_DESTINATION, com.shoktuk.shoktukkeyboard.project.screens.navigation.MainTabs.FEED.route)
+        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    context.startActivity(intent)
+}
 
 /** A flat top-row button (no key background): the glyph sits centred, tinted like the system keys. */
 @Composable
@@ -159,10 +170,39 @@ fun TopRowFrame(
             val density = androidx.compose.ui.platform.LocalDensity.current
             val btnWidth = if (squareRow) KeyboardStyle.rowHeight() / 1.5f
             else with(density) { com.shoktuk.shoktukkeyboard.ui.theme.KeyboardTheme.getSystemButtonWidth(ctx).toDp() }
-            val btn = Modifier.width(btnWidth)
+            // Seven buttons now (the Feed is one): never wider than their share of the screen.
+            val screenW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+            val btn = Modifier.width(minOf(btnWidth, screenW / 7.5f))
             TopRowButton(btn, onAlphabetChange) { TopRowGlyph(alphabetLabel, glyph, tint, bitik = true) }
             TopRowButton(btn, { onModeChange(KeyboardState.SavedStrings) }) { TopRowIcon(com.shoktuk.shoktukkeyboard.R.drawable.ic_key_star, glyph, tint) }
             TopRowButton(btn, { onModeChange(KeyboardState.Emojis) }) { TopRowGlyph("😀", glyph, tint) }
+            // The same Feed button as the app's bottom bar (icon and "Beta" badge); it opens the app on the Feed.
+            TopRowButton(btn, { openFeed(ctx) }) {
+                // The badge is anchored to the icon itself (not the button), overlapping its top right corner.
+                Box(Modifier.size(glyph * 1.15f)) {
+                    androidx.compose.material3.Icon(
+                        imageVector = androidx.compose.material.icons.Icons.Default.Forum,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Text(
+                        com.shoktuk.shoktukkeyboard.project.feed.ft("beta"),
+                        color = Color.White,
+                        fontSize = 7.sp,
+                        lineHeight = 8.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 9.dp, y = (-3).dp)
+                            .wrapContentSize(unbounded = true, align = Alignment.TopEnd)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color(0xFFD92D20))
+                            .padding(horizontal = 3.dp, vertical = 1.dp)
+                    )
+                }
+            }
             AutoBitikButton(btn, KeyboardViewControllerBase.isAutoBitikActive, glyph, tint) { KeyboardViewControllerBase.context.toggleAutoBitik() }
             TopRowButton(btn, { onModeChange(KeyboardState.Resize) }) { TopRowIcon(com.shoktuk.shoktukkeyboard.R.drawable.ic_key_resize, glyph, tint) }
             TopRowButton(btn.onGloballyPositioned { c -> c.boundsInWindow().center.let { GlideKeys.gear = android.graphics.PointF(it.x, it.y) } }, { onModeChange(KeyboardState.Settings) }) { TopRowIcon(com.shoktuk.shoktukkeyboard.R.drawable.ic_key_settings, glyph, tint) }

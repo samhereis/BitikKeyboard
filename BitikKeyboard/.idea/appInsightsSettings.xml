@@ -37,10 +37,10 @@
             <InsightsFilterSettings>
               <option name="connection">
                 <ConnectionSetting>
-                  <option name="appId" value="PLACEHOLDER" />
-                  <option name="mobileSdkAppId" value="" />
-                  <option name="projectId" value="" />
-                  <option name="projectNumber" value="" />
+                  <option name="appId" value="com.shoktuk.shoktukkeyboard" />
+                  <option name="mobileSdkAppId" value="1:107862473000:android:45a045f8d559911a9df81d" />
+                  <option name="projectId" value="bitik-feed" />
+                  <option name="projectNumber" value="107862473000" />
                 </ConnectionSetting>
               </option>
               <option name="signal" value="SIGNAL_UNSPECIFIED" />

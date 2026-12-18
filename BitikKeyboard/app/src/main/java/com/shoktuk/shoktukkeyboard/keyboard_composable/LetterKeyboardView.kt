@@ -124,17 +124,25 @@ fun FixedKeyboardRow(
     isShiftEnabled: MutableState<Boolean>
 ) {
     val gapShrink = letterGapShrink()
+    val keyW = keyWidth - gapShrink * 2 + 0.33.dp
+    // The old keyboard widens the first and last key of a row 20dp outward for touch (extendHorizontalHit), except on Cyrillic: the empty
+    // margin at the row's ends is part of those keys. Here it is added to their side padding (which is part of the touch area), taken out of the
+    // margin that is there, so nothing moves and a full row (no margin) gets none.
+    val screenDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+    val isKiril = KeyboardViewControllerBase.writingSystemState.value == com.shoktuk.shoktukkeyboard.project.data.WritingSystem.Kiril
+    val margin = (screenDp - (keyW + (KeyboardStyle.keySidePadding + gapShrink) * 2) * keys.size) / 2
+    val extra = if (isKiril) 0.dp else margin.coerceIn(0.dp, 20.dp)
     Row(
         modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center
     ) {
         Spacer(Modifier.weight(1f, fill = false))
-        keys.forEach { key ->
+        keys.forEachIndexed { index, key ->
             KeyButton(
                 key = key,
                 isSystem = false,
-                width = keyWidth - gapShrink * 2 + 0.33.dp,
-                sidePaddingLeft = KeyboardStyle.keySidePadding + gapShrink,
-                sidePaddingRight = KeyboardStyle.keySidePadding + gapShrink,
+                width = keyW,
+                sidePaddingLeft = KeyboardStyle.keySidePadding + gapShrink + (if (index == 0) extra else 0.dp),
+                sidePaddingRight = KeyboardStyle.keySidePadding + gapShrink + (if (index == keys.lastIndex) extra else 0.dp),
                 backgroundColorIndex = if (isShiftEnabled.value) key.backgroundColorIndexUppercase ?: 1 else key.backgroundColorIndexLowercase ?: 1,
                 previewOnTap = true,
                 isShiftEnabled = isShiftEnabled,

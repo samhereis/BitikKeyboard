@@ -100,6 +100,8 @@ object KeyboardTheme {
     private var cachedPalette: List<String>? = null
     private var cachedZamanchakTypeface: android.graphics.Typeface? = null
 
+    private var cachedNight: Boolean? = null
+
     fun invalidateColorCache() {
         cachedPalette = null
     }
@@ -148,8 +150,12 @@ object KeyboardTheme {
     }
 
     fun getCachedPalette(): List<String> {
-        if (cachedPalette == null) {
-            cachedPalette = getDynamicColorPalette(isNight())
+        // Also rebuilt when the theme flipped without anyone clearing the cache (the Compose keyboard never did): the suggestion strip's text
+        // kept the dark theme's near-white on a light keyboard.
+        val night = isNight()
+        if (cachedPalette == null || cachedNight != night) {
+            cachedPalette = getDynamicColorPalette(night)
+            cachedNight = night
         }
 
         return cachedPalette!!
