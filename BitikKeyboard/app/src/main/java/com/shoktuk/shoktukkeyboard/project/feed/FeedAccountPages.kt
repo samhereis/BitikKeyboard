@@ -101,7 +101,7 @@ fun FeedSignInCard(modifier: Modifier = Modifier) {
                 Button({ FeedSignIn.startApple(context) }, Modifier.fillMaxWidth().height(50.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.onSurface, contentColor = MaterialTheme.colorScheme.background)) {
                     androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.shoktuk.shoktukkeyboard.R.drawable.feed_apple_logo), null, Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Sign in with Apple", style = feedStyle().copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, fontSize = 17.sp))
+                    Text(ft("signInApple"), style = feedStyle().copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, fontSize = 17.sp))
                 }
             }
             if (!FeedSignIn.googleAvailable && !FeedSignIn.appleAvailable) Text(ft("notConfigured"), style = feedStyle(), color = MaterialTheme.colorScheme.error)
