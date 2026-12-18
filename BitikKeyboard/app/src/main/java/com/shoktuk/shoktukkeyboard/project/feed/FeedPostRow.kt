@@ -38,6 +38,11 @@ import kotlinx.coroutines.launch
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.HourglassBottom
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -124,7 +129,8 @@ fun FeedPostRow(
         }
         FeedImages(post)
         post.video?.let { FeedVideoView(it) }
-        FeedActionBar(post, store, nav, liked, likes)
+        // A reply by someone else goes with its post, not on its own clock: only posts and the parts of a thread show one.
+        FeedActionBar(post, store, nav, liked, likes, showTimeLeft = post.parentId == null || inThread)
     }
     if (large && !inThread) {
         Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 4.dp)) {
@@ -180,9 +186,9 @@ fun FeedPostRow(
 }
 
 @Composable
-private fun FeedActionBar(post: FeedPost, store: FeedStore, nav: FeedNav, liked: Boolean, likes: Int) {
+private fun FeedActionBar(post: FeedPost, store: FeedStore, nav: FeedNav, liked: Boolean, likes: Int, showTimeLeft: Boolean) {
     val context = LocalContext.current
-    Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+    Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(26.dp)) {
         val grey = MaterialTheme.colorScheme.onSurfaceVariant
         Row(Modifier.clickable { store.toggleLike(post, nav.needSignIn) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, ft("like"), Modifier.size(20.dp), tint = if (liked) Color(0xFFE0245E) else grey)
@@ -197,6 +203,40 @@ private fun FeedActionBar(post: FeedPost, store: FeedStore, nav: FeedNav, liked:
             (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("link", link))
             Toast.makeText(context, FeedText.t(context, "linkCopied"), Toast.LENGTH_SHORT).show()
         }.padding(vertical = 8.dp).size(20.dp), tint = grey)
+        if (showTimeLeft) {
+            Spacer(Modifier.weight(1f))
+            FeedTimeLeft(post.expiresAt)
+        }
+    }
+}
+
+/**
+ * How long a post has left before it deletes itself: 3d, 2d, 1d, then hours, minutes and (under a minute) seconds.
+ * Counts down live; a tiny hourglass tells it apart from the like / reply counts beside it. Days round up (a post just made says 3d), the rest round down.
+ */
+@Composable
+fun FeedTimeLeft(expiresAt: Long) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    // Ticks once a second in the last minute, every 15 seconds in the last hour, every minute before that.
+    LaunchedEffect(expiresAt) {
+        while (true) {
+            now = System.currentTimeMillis()
+            val left = expiresAt - now
+            if (left <= 0) break
+            delay(if (left < 60_000) 1_000L else if (left < 3_600_000) 15_000L else 60_000L)
+        }
+    }
+    val s = kotlin.math.ceil((expiresAt - now) / 1000.0).toLong().coerceAtLeast(0)
+    val text = when {
+        s >= 86_400 -> ft("timeLeftDays", ((s + 86_399) / 86_400).toInt())
+        s >= 3_600 -> ft("timeLeftHours", (s / 3_600).toInt())
+        s >= 60 -> ft("timeLeftMinutes", (s / 60).toInt())
+        else -> ft("timeLeftSeconds", s.toInt())
+    }
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(Modifier.padding(top = 8.dp, bottom = 8.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Outlined.HourglassBottom, null, Modifier.size(13.dp), tint = grey)
+        Text(" $text", style = feedStyle(MaterialTheme.typography.bodySmall), color = grey, maxLines = 1)
     }
 }
 

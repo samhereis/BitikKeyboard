@@ -44,7 +44,9 @@ data class FeedPost(
     val editedAt: Long? = null,
     val threadCount: Int = 0,
 ) {
-    val isExpired: Boolean get() = createdAt + FeedConfig.postLifetimeMs <= System.currentTimeMillis()
+    /** When the post deletes itself. */
+    val expiresAt: Long get() = createdAt + FeedConfig.postLifetimeMs
+    val isExpired: Boolean get() = expiresAt <= System.currentTimeMillis()
     val canStillEdit: Boolean get() = System.currentTimeMillis() - createdAt < FeedConfig.editWindowMs
 }
 
