@@ -36,7 +36,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
@@ -123,6 +123,14 @@ object FeedImageTools {
     }
 }
 
+/** What one part of the bitme carries: its own photos or one video (not both). A video takes a moment to shrink, so it shows a spinner meanwhile. */
+class FeedPartMedia {
+    val photos = mutableStateListOf<FeedPreparedPhoto>()
+    var video by mutableStateOf<FeedPreparedVideo?>(null)
+    var preparing by mutableStateOf(false)
+    val hasMedia get() = photos.isNotEmpty() || video != null
+}
+
 /** Writing a new bitme: the words, more parts for a thread, and up to four photos. */
 @Composable
 fun FeedComposePage(store: FeedStore, nav: FeedNav, page: FeedPage.Compose = FeedPage.Compose()) {
@@ -131,24 +139,27 @@ fun FeedComposePage(store: FeedStore, nav: FeedNav, page: FeedPage.Compose = Fee
     val parent = page.parent
     // The parts of the bitme: the first is the post, the rest continue it as a thread.
     val parts = remember { mutableStateListOf(page.draft) }
-    val photos = remember { mutableStateListOf<FeedPreparedPhoto>() }
-    // A post has photos or one video, not both. A video takes a moment to shrink, so it shows a spinner meanwhile.
-    var video by remember { mutableStateOf<FeedPreparedVideo?>(null) }
-    var preparingVideo by remember { mutableStateOf(false) }
+    // What each part carries (same order as `parts`).
+    val media = remember { mutableStateListOf(FeedPartMedia()) }
+    var pickTarget by remember { mutableStateOf<FeedPartMedia?>(null) }
+    // Where a send that stopped halfway (a later part failed) goes on from.
+    var rootId by remember { mutableStateOf<String?>(null) }
+    var postedMore by remember { mutableStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(4)) { uris ->
+        val target = pickTarget ?: return@rememberLauncherForActivityResult
         scope.launch {
             val movie = uris.firstOrNull { context.contentResolver.getType(it)?.startsWith("video/") == true }
             if (movie != null) {
-                if (video == null && photos.isEmpty() && !preparingVideo) {
-                    preparingVideo = true; error = null
+                if (target.video == null && target.photos.isEmpty() && !target.preparing) {
+                    target.preparing = true; error = null
                     val prepared = FeedVideoTools.prepare(context, movie)
-                    if (prepared != null) video = prepared else error = FeedText.message(context, FeedApiError.Rejected("bad_video"))
-                    preparingVideo = false
+                    if (prepared != null) target.video = prepared else error = FeedText.message(context, FeedApiError.Rejected("bad_video"))
+                    target.preparing = false
                 }
-            } else if (video == null) {
-                uris.forEach { if (photos.size < 4) FeedImageTools.prepare(context, it)?.let(photos::add) }
+            } else if (target.video == null) {
+                uris.forEach { if (target.photos.size < 4) FeedImageTools.prepare(context, it)?.let(target.photos::add) }
             }
         }
     }
@@ -171,12 +182,14 @@ fun FeedComposePage(store: FeedStore, nav: FeedNav, page: FeedPage.Compose = Fee
         }
         parts[i] = head
         parts.add(i + 1, "")
+        media.add(i + 1, FeedPartMedia())
         focusPart(i + 1)
         setPart(i + 1, tail)
     }
-    val filled = parts.map { it.trim() }.filter { it.isNotEmpty() }
     val bad = parts.flatMap { FeedScript.disallowed(it) }.distinct()
-    val canPost = !busy && bad.isEmpty() && (filled.isNotEmpty() || photos.isNotEmpty() || video != null) && !preparingVideo && parts.all { it.trim().length <= limit }
+    /** The parts that have something to send: words, photos or a video. */
+    val sendable = parts.indices.filter { parts[it].isNotBlank() || media[it].hasMedia }
+    val canPost = !busy && bad.isEmpty() && sendable.isNotEmpty() && media.none { it.preparing } && parts.all { it.trim().length <= limit }
     val activeLength = parts[active.coerceIn(0, parts.size - 1)].trim().length
 
     val me = FeedSession.user
@@ -217,7 +230,7 @@ fun FeedComposePage(store: FeedStore, nav: FeedNav, page: FeedPage.Compose = Fee
                             Spacer(Modifier.weight(1f))
                             if (index > 0) Icon(
                                 Icons.Filled.Close, ft("delete"),
-                                Modifier.size(28.dp).clip(CircleShape).clickable { parts.removeAt(index); focusPart(maxOf(0, index - 1)) }.padding(6.dp), tint = quiet,
+                                Modifier.size(28.dp).clip(CircleShape).clickable { parts.removeAt(index); media.removeAt(index); focusPart(maxOf(0, index - 1)) }.padding(6.dp), tint = quiet,
                             )
                         }
                         PartField(
@@ -225,29 +238,30 @@ fun FeedComposePage(store: FeedStore, nav: FeedNav, page: FeedPage.Compose = Fee
                             if (parent != null) (if (index == 0) ft("replyToPlaceholder", parent.authorName) else ft("addAnotherReply")) else ft(if (index == 0) "placeholder" else "addToThread"),
                             focusTarget == index, focusTick, { active = index },
                         )
-                        if (index == 0) {
+                        run {
+                            val m = media[index]
                             Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                photos.forEachIndexed { i, p ->
+                                m.photos.forEachIndexed { i, p ->
                                     Box {
                                         Image(p.preview.asImageBitmap(), null, Modifier.size(84.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
-                                        Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(24.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).clickable { photos.removeAt(i) }, contentAlignment = Alignment.Center) { Icon(Icons.Filled.Close, ft("delete"), Modifier.size(15.dp), tint = Color.White) }
+                                        Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(24.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).clickable { m.photos.removeAt(i) }, contentAlignment = Alignment.Center) { Icon(Icons.Filled.Close, ft("delete"), Modifier.size(15.dp), tint = Color.White) }
                                     }
                                 }
-                                video?.let { v ->
+                                m.video?.let { v ->
                                     Box {
                                         Image(v.preview.asImageBitmap(), null, Modifier.size(84.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
                                         Box(Modifier.align(Alignment.Center).size(34.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
                                             Icon(Icons.Filled.PlayArrow, null, Modifier.size(22.dp), tint = Color.White)
                                         }
                                         Text(FeedVideoTools.clock(v.milliseconds), Modifier.align(Alignment.BottomStart).padding(4.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 6.dp, vertical = 2.dp), color = Color.White, fontSize = 11.sp)
-                                        Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(24.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).clickable { video = null }, contentAlignment = Alignment.Center) { Icon(Icons.Filled.Close, ft("delete"), Modifier.size(15.dp), tint = Color.White) }
+                                        Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(24.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).clickable { m.video = null }, contentAlignment = Alignment.Center) { Icon(Icons.Filled.Close, ft("delete"), Modifier.size(15.dp), tint = Color.White) }
                                     }
                                 }
-                                if (preparingVideo) Box(Modifier.size(84.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) }
+                                if (m.preparing) Box(Modifier.size(84.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) }
                             }
-                            if (photos.size < 4 && video == null && !preparingVideo) Icon(
-                                Icons.Outlined.Image, ft("addPhoto"),
-                                Modifier.padding(top = 4.dp, bottom = 6.dp).size(36.dp).clip(CircleShape).clickable { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }.padding(6.dp),
+                            if (m.photos.size < 4 && m.video == null && !m.preparing) Icon(
+                                Icons.Outlined.AttachFile, ft("addPhoto"),
+                                Modifier.padding(top = 4.dp, bottom = 6.dp).size(36.dp).clip(CircleShape).clickable { pickTarget = m; picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }.padding(6.dp),
                                 tint = quiet,
                             )
                         }
@@ -257,7 +271,7 @@ fun FeedComposePage(store: FeedStore, nav: FeedNav, page: FeedPage.Compose = Fee
             // The next part is always offered, like Threads: a small faded avatar and "Add to thread".
             if (canThread && parts.size < FeedConfig.maxThreadParts) Row(
                 Modifier.fillMaxWidth().clickable {
-                    if (parts.last().isNotBlank()) parts.add("")
+                    if (parts.last().isNotBlank() || media.last().hasMedia) { parts.add(""); media.add(FeedPartMedia()) }
                     focusPart(parts.size - 1)
                 }.padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -282,10 +296,29 @@ fun FeedComposePage(store: FeedStore, nav: FeedNav, page: FeedPage.Compose = Fee
                         busy = true; error = null
                         scope.launch {
                             try {
-                                val ids = photos.map { store.uploadImage(it.jpeg, it.width, it.height).id }
-                                val videoId = video?.let { store.uploadVideo(it).id }
-                                store.publish(context, filled.firstOrNull() ?: "", parentId = parent?.id, imageIds = ids, videoId = videoId, more = filled.drop(1))
-                                video?.file?.delete()
+                                val first = sendable.first()
+                                val rest = sendable.drop(1)
+                                suspend fun upload(m: FeedPartMedia): Pair<List<String>, String?> =
+                                    m.photos.map { store.uploadImage(it.jpeg, it.width, it.height).id } to m.video?.let { store.uploadVideo(it).id }
+                                if (rest.none { media[it].hasMedia }) {
+                                    // Words only after the first part: the server saves them together with it.
+                                    val (ids, videoId) = upload(media[first])
+                                    store.publish(context, parts[first].trim(), parentId = parent?.id, imageIds = ids, videoId = videoId, more = rest.map { parts[it].trim() }.filter { it.isNotEmpty() })
+                                } else {
+                                    // A later part has its own photos or video: each goes under the first one as its continuation, in order.
+                                    if (rootId == null) {
+                                        val (ids, videoId) = upload(media[first])
+                                        rootId = store.publish(context, parts[first].trim(), imageIds = ids, videoId = videoId).id
+                                    }
+                                    while (postedMore < rest.size) {
+                                        val i = rest[postedMore]
+                                        val (ids, videoId) = upload(media[i])
+                                        store.publish(context, parts[i].trim(), parentId = rootId, imageIds = ids, videoId = videoId)
+                                        postedMore++
+                                    }
+                                    store.refresh()
+                                }
+                                media.forEach { it.video?.file?.delete() }
                                 nav.back()
                             } catch (e: Exception) { error = FeedText.message(context, e) }
                             busy = false
