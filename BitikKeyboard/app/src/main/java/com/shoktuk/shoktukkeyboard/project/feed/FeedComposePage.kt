@@ -46,6 +46,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -280,7 +281,8 @@ fun FeedComposePage(store: FeedStore, nav: FeedNav, page: FeedPage.Compose = Fee
                             }
                             if (m.photos.size < 4 && m.video == null && !m.preparing) Icon(
                                 FeedPhotoIcon, ft("addPhoto"),
-                                Modifier.padding(top = 4.dp, bottom = 6.dp).size(36.dp).clip(CircleShape).clickable { pickTarget = m; picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }.padding(6.dp),
+                                // Its drawn edge starts where the text starts (36 dp touch area minus the 6 dp padding and the 2.6 dp the square sits inside its picture).
+                                Modifier.padding(top = 4.dp, bottom = 6.dp).offset(x = (-8.6).dp).size(36.dp).clip(CircleShape).clickable { pickTarget = m; picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }.padding(6.dp),
                                 tint = quiet,
                             )
                         }
