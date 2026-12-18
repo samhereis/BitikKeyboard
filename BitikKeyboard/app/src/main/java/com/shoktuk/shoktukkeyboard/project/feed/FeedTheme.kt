@@ -35,7 +35,8 @@ import java.net.URL
 
 /** Zamanchak (Bitik letters), with the system font behind it for Latin letters, which it lacks. Posts always use it; so does the interface when the Feed is in Bitik. */
 object FeedFont {
-    val zamanchak = FontFamily(Font(R.font.zamanchak))
+    /** Zamanchak 2: the Feed's Bitik font (the keyboard keeps the original Zamanchak). */
+    val zamanchak = FontFamily(Font(R.font.zamanchak_2))
     val post: FontFamily get() = zamanchak
 
     /** The family for interface text: Zamanchak as the main font in Bitik, the system font otherwise. */

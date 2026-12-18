@@ -75,7 +75,7 @@ private fun avatarBitmap(context: Context, userId: String, text: String?, versio
         this.color = android.graphics.Color.WHITE
         textSize = size * factor
         textAlign = Paint.Align.CENTER
-        typeface = runCatching { ResourcesCompat.getFont(context, R.font.zamanchak) }.getOrNull() ?: Typeface.DEFAULT
+        typeface = runCatching { ResourcesCompat.getFont(context, R.font.zamanchak_2) }.getOrNull() ?: Typeface.DEFAULT
     }
     val metrics = glyph.fontMetrics
     canvas.drawText(label, size / 2f, size / 2f - (metrics.ascent + metrics.descent) / 2f, glyph)
