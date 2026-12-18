@@ -95,6 +95,9 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
+    // The Feed shrinks a picked video (720p, 30 s) before uploading it
+    implementation(libs.androidx.media3.transformer)
+    implementation(libs.androidx.media3.effect)
 
     // Feed sign-in: Google through the system account picker, Apple through a browser tab
     implementation(libs.androidx.credentials)

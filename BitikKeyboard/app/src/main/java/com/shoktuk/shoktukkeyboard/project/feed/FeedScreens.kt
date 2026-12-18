@@ -221,7 +221,7 @@ private fun FeedEditPostDialog(post: FeedPost, store: FeedStore, onDone: () -> U
     var busy by remember { mutableStateOf(false) }
     val bad = FeedScript.disallowed(text)
     val ink = MaterialTheme.colorScheme.onSurface
-    val canSave = !busy && bad.isEmpty() && (text.isNotBlank() || post.images.orEmpty().isNotEmpty())
+    val canSave = !busy && bad.isEmpty() && (text.isNotBlank() || post.images.orEmpty().isNotEmpty() || post.video != null)
     FeedSheet(ft("edit"), onClose = onDone, trailing = {
         FeedCircleButton("Save", {
             busy = true
@@ -376,7 +376,7 @@ private fun ProfilePage(page: FeedPage.Profile, store: FeedStore, nav: FeedNav) 
         posts = null
         posts = runCatching {
             // Media: everything of theirs (bitmes and replies) that has a photo, newest first.
-            if (tab == 2) (store.userPosts(shown.id, replies = false) + store.userPosts(shown.id, replies = true)).filter { !it.images.isNullOrEmpty() }.sortedByDescending { it.createdAt }
+            if (tab == 2) (store.userPosts(shown.id, replies = false) + store.userPosts(shown.id, replies = true)).filter { !it.images.isNullOrEmpty() || it.video != null }.sortedByDescending { it.createdAt }
             else store.userPosts(shown.id, replies = tab == 1)
         }.getOrDefault(emptyList())
     }

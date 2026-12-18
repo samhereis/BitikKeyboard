@@ -32,6 +32,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +41,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -123,20 +129,59 @@ fun FeedComposePage(store: FeedStore, nav: FeedNav, page: FeedPage.Compose = Fee
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val parent = page.parent
-    var text by remember { mutableStateOf(page.draft) }
-    val more = remember { mutableStateListOf<String>() }
+    // The parts of the bitme: the first is the post, the rest continue it as a thread.
+    val parts = remember { mutableStateListOf(page.draft) }
     val photos = remember { mutableStateListOf<FeedPreparedPhoto>() }
+    // A post has photos or one video, not both. A video takes a moment to shrink, so it shows a spinner meanwhile.
+    var video by remember { mutableStateOf<FeedPreparedVideo?>(null) }
+    var preparingVideo by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(4)) { uris ->
-        scope.launch { uris.forEach { if (photos.size < 4) FeedImageTools.prepare(context, it)?.let(photos::add) } }
+        scope.launch {
+            val movie = uris.firstOrNull { context.contentResolver.getType(it)?.startsWith("video/") == true }
+            if (movie != null) {
+                if (video == null && photos.isEmpty() && !preparingVideo) {
+                    preparingVideo = true; error = null
+                    val prepared = FeedVideoTools.prepare(context, movie)
+                    if (prepared != null) video = prepared else error = FeedText.message(context, FeedApiError.Rejected("bad_video"))
+                    preparingVideo = false
+                }
+            } else if (video == null) {
+                uris.forEach { if (photos.size < 4) FeedImageTools.prepare(context, it)?.let(photos::add) }
+            }
+        }
     }
-    val allText = listOf(text) + more
-    val bad = allText.flatMap { FeedScript.disallowed(it) }.distinct()
-    val canPost = !busy && bad.isEmpty() && (text.isNotBlank() || photos.isNotEmpty()) && more.all { it.isNotBlank() }
+    val limit = FeedConfig.maxPostLength
+    val canThread = parent == null // only a new bitme grows into a thread; a reply is one part
+    var focusTarget by remember { mutableStateOf(0) }
+    var focusTick by remember { mutableStateOf(0) }
+    var active by remember { mutableStateOf(0) }
+    fun focusPart(i: Int) { focusTarget = i; focusTick++ }
+    /** Typing past the limit moves the extra words into the next part (at a space when one is near), like Threads. */
+    fun setPart(i: Int, value: String) {
+        if (value.length <= limit) { parts[i] = value; return }
+        if (!canThread || parts.size >= FeedConfig.maxThreadParts) { parts[i] = value.take(limit); return }
+        var head = value.take(limit)
+        var tail = value.drop(limit)
+        if (tail.first().isWhitespace()) tail = tail.drop(1)
+        else {
+            val space = head.indexOfLast { it.isWhitespace() }
+            if (space >= 0 && head.length - space <= 60) { tail = head.substring(space + 1) + tail; head = head.substring(0, space) }
+        }
+        parts[i] = head
+        parts.add(i + 1, "")
+        focusPart(i + 1)
+        setPart(i + 1, tail)
+    }
+    val filled = parts.map { it.trim() }.filter { it.isNotEmpty() }
+    val bad = parts.flatMap { FeedScript.disallowed(it) }.distinct()
+    val canPost = !busy && bad.isEmpty() && (filled.isNotEmpty() || photos.isNotEmpty() || video != null) && !preparingVideo && parts.all { it.trim().length <= limit }
+    val activeLength = parts[active.coerceIn(0, parts.size - 1)].trim().length
 
     val me = FeedSession.user
     val ink = MaterialTheme.colorScheme.onSurface
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     FeedSheet(ft(if (parent == null) "compose" else "reply"), onClose = nav.back) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             // A reply: what it answers is shown above, its avatar joined to yours by a line (like Threads).
@@ -151,65 +196,146 @@ fun FeedComposePage(store: FeedStore, nav: FeedNav, page: FeedPage.Compose = Fee
                     if (parent.text.isNotEmpty()) FeedWordText(parent.text, size = 15.sp, profile = parent.scriptProfile)
                 }
             }
-            Row(verticalAlignment = Alignment.Top) {
-                if (me != null) FeedAvatar(me.id, 44.dp, me.avatarText, me.avatarVersion, me.avatarColor)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(me?.username ?: "", style = feedStyle(MaterialTheme.typography.titleMedium).copy(fontWeight = FontWeight.SemiBold))
-                    PartField(text, { text = it.take(FeedConfig.maxPostLength) }, if (parent == null) ft("placeholder") else ft("replyToPlaceholder", parent.authorName), minLines = 4)
-                    more.forEachIndexed { i, part ->
-                        Row(verticalAlignment = Alignment.Top) {
-                            Box(Modifier.weight(1f)) { PartField(part, { more[i] = it.take(FeedConfig.maxPostLength) }, ft("addAnotherReply"), minLines = 2) }
-                            IconButton({ more.removeAt(i) }) { Icon(Icons.Filled.Close, ft("delete")) }
-                        }
+            Spacer(Modifier.height(8.dp))
+            // One row per part: the avatar with the thread line under it, and the words.
+            parts.forEachIndexed { index, part ->
+                val hasNext = canThread && (index < parts.size - 1 || parts.size < FeedConfig.maxThreadParts)
+                Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), verticalAlignment = Alignment.Top) {
+                    Column(Modifier.width(44.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (me != null) FeedAvatar(me.id, 44.dp, me.avatarText, me.avatarVersion, me.avatarColor) else Spacer(Modifier.size(44.dp))
+                        if (hasNext) Box(Modifier.padding(top = 4.dp, bottom = 4.dp).width(2.dp).weight(1f).background(ink.copy(alpha = 0.15f)))
                     }
-                    if (more.size + 1 < FeedConfig.maxThreadParts) TextButton({ more.add("") }) { Text(ft("addToThread"), style = feedStyle()) }
-                    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        photos.forEachIndexed { i, p ->
-                            Box {
-                                Image(p.preview.asImageBitmap(), null, Modifier.size(84.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
-                                Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(24.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).clickable { photos.removeAt(i) }, contentAlignment = Alignment.Center) { Icon(Icons.Filled.Close, ft("delete"), Modifier.size(15.dp), tint = Color.White) }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f).padding(bottom = if (hasNext) 6.dp else 0.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(me?.username ?: "", style = feedStyle(MaterialTheme.typography.titleMedium).copy(fontWeight = FontWeight.SemiBold))
+                            // Like Threads: which part of the thread this is, once there is more than one.
+                            if (parts.size > 1) Text(
+                                "${index + 1} / ${parts.size}", Modifier.padding(start = 8.dp).clip(CircleShape).background(ink.copy(alpha = 0.08f)).padding(horizontal = 8.dp, vertical = 2.dp),
+                                fontSize = 12.sp, color = quiet,
+                            )
+                            Spacer(Modifier.weight(1f))
+                            if (index > 0) Icon(
+                                Icons.Filled.Close, ft("delete"),
+                                Modifier.size(28.dp).clip(CircleShape).clickable { parts.removeAt(index); focusPart(maxOf(0, index - 1)) }.padding(6.dp), tint = quiet,
+                            )
+                        }
+                        PartField(
+                            part, { setPart(index, it) },
+                            if (parent != null) (if (index == 0) ft("replyToPlaceholder", parent.authorName) else ft("addAnotherReply")) else ft(if (index == 0) "placeholder" else "addToThread"),
+                            focusTarget == index, focusTick, { active = index },
+                        )
+                        if (index == 0) {
+                            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                photos.forEachIndexed { i, p ->
+                                    Box {
+                                        Image(p.preview.asImageBitmap(), null, Modifier.size(84.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
+                                        Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(24.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).clickable { photos.removeAt(i) }, contentAlignment = Alignment.Center) { Icon(Icons.Filled.Close, ft("delete"), Modifier.size(15.dp), tint = Color.White) }
+                                    }
+                                }
+                                video?.let { v ->
+                                    Box {
+                                        Image(v.preview.asImageBitmap(), null, Modifier.size(84.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
+                                        Box(Modifier.align(Alignment.Center).size(34.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Filled.PlayArrow, null, Modifier.size(22.dp), tint = Color.White)
+                                        }
+                                        Text(FeedVideoTools.clock(v.milliseconds), Modifier.align(Alignment.BottomStart).padding(4.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 6.dp, vertical = 2.dp), color = Color.White, fontSize = 11.sp)
+                                        Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(24.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).clickable { video = null }, contentAlignment = Alignment.Center) { Icon(Icons.Filled.Close, ft("delete"), Modifier.size(15.dp), tint = Color.White) }
+                                    }
+                                }
+                                if (preparingVideo) Box(Modifier.size(84.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) }
                             }
-                        }
-                        if (photos.size < 4) IconButton({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-                            Icon(Icons.Outlined.Image, ft("addPhoto"), Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (photos.size < 4 && video == null && !preparingVideo) Icon(
+                                Icons.Outlined.Image, ft("addPhoto"),
+                                Modifier.padding(top = 4.dp, bottom = 6.dp).size(36.dp).clip(CircleShape).clickable { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }.padding(6.dp),
+                                tint = quiet,
+                            )
                         }
                     }
-                    if (bad.isNotEmpty()) Text(ft("notAllowed", bad.joinToString(" ")) + "\n" + ft("rule"), Modifier.padding(top = 8.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error)
-                    error?.let { Text(it, Modifier.padding(top = 8.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error) }
                 }
             }
+            // The next part is always offered, like Threads: a small faded avatar and "Add to thread".
+            if (canThread && parts.size < FeedConfig.maxThreadParts) Row(
+                Modifier.fillMaxWidth().clickable {
+                    if (parts.last().isNotBlank()) parts.add("")
+                    focusPart(parts.size - 1)
+                }.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.width(44.dp), contentAlignment = Alignment.Center) {
+                    if (me != null) Box(Modifier.alpha(0.5f)) { FeedAvatar(me.id, 20.dp, me.avatarText, me.avatarVersion, me.avatarColor) }
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(ft("addToThread"), style = feedStyle(), color = quiet)
+            }
+            if (bad.isNotEmpty()) Text(ft("notAllowed", bad.joinToString(" ")) + "\n" + ft("rule"), Modifier.padding(top = 8.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error)
+            error?.let { Text(it, Modifier.padding(top = 8.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.error) }
+            // Below everything: why bitmes disappear (they are deleted after 3 days).
+            Text(ft("postNotice"), Modifier.padding(top = 16.dp, bottom = 16.dp), style = feedStyle(MaterialTheme.typography.bodySmall), color = quiet)
         }
-        Row(Modifier.fillMaxWidth().imePadding().padding(16.dp), horizontalArrangement = Arrangement.End) {
+        // Above the keyboard, like Threads: the count ring only once the limit is near, and the Post pill on the right.
+        Row(Modifier.fillMaxWidth().imePadding().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+            if (limit - activeLength <= 100) FeedCountRing(activeLength, limit)
             Box(
-                Modifier.clip(CircleShape).background(if (canPost) ink else ink.copy(alpha = 0.1f))
+                Modifier.clip(CircleShape).background(if (canPost || busy) ink else ink.copy(alpha = 0.1f))
                     .clickable(enabled = canPost) {
                         busy = true; error = null
                         scope.launch {
                             try {
                                 val ids = photos.map { store.uploadImage(it.jpeg, it.width, it.height).id }
-                                store.publish(context, text.trim(), parentId = parent?.id, imageIds = ids, more = more.map { it.trim() })
+                                val videoId = video?.let { store.uploadVideo(it).id }
+                                store.publish(context, filled.firstOrNull() ?: "", parentId = parent?.id, imageIds = ids, videoId = videoId, more = filled.drop(1))
+                                video?.file?.delete()
                                 nav.back()
                             } catch (e: Exception) { error = FeedText.message(context, e) }
                             busy = false
                         }
-                    }.padding(horizontal = 26.dp, vertical = 12.dp),
-            ) { Text(ft("post"), style = feedStyle(MaterialTheme.typography.titleSmall).copy(fontWeight = FontWeight.SemiBold), color = if (canPost) MaterialTheme.colorScheme.background else ink.copy(alpha = 0.4f)) }
+                    }.padding(horizontal = 22.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (busy) androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.background)
+                else Text(ft("post"), style = feedStyle(MaterialTheme.typography.titleSmall).copy(fontWeight = FontWeight.SemiBold), color = if (canPost) MaterialTheme.colorScheme.background else ink.copy(alpha = 0.4f))
+            }
         }
     }
 }
 
+/** One part of the bitme: a text box that grows with its words, with no frame (like Threads). */
 @Composable
-private fun PartField(value: String, onChange: (String) -> Unit, placeholder: String, minLines: Int) {
-    androidx.compose.material3.TextField(
-        value, onChange, Modifier.fillMaxWidth(), minLines = minLines,
-        colors = androidx.compose.material3.TextFieldDefaults.colors(
-            focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, disabledContainerColor = Color.Transparent,
-            focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-        ),
-        textStyle = TextStyle(fontFamily = FeedFont.post, fontSize = MaterialTheme.typography.bodyLarge.fontSize, color = MaterialTheme.colorScheme.onSurface),
-        placeholder = { Text(placeholder, style = feedStyle()) },
-    )
+private fun PartField(value: String, onChange: (String) -> Unit, placeholder: String, focusMe: Boolean, focusTick: Int, onFocused: () -> Unit) {
+    val requester = remember { androidx.compose.ui.focus.FocusRequester() }
+    var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length))) }
+    if (field.text != value) field = androidx.compose.ui.text.input.TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length))
+    androidx.compose.runtime.LaunchedEffect(focusTick) { if (focusMe) runCatching { requester.requestFocus() } }
+    val ink = MaterialTheme.colorScheme.onSurface
+    Box(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 4.dp)) {
+        if (value.isEmpty()) Text(placeholder, style = feedStyle(MaterialTheme.typography.bodyLarge), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+        androidx.compose.foundation.text.BasicTextField(
+            field, { field = it; onChange(it.text) },
+            Modifier.fillMaxWidth().focusRequester(requester).onFocusChanged { if (it.isFocused) onFocused() },
+            textStyle = TextStyle(fontFamily = FeedFont.post, fontSize = MaterialTheme.typography.bodyLarge.fontSize, color = ink),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(ink),
+        )
+    }
+}
+
+/** A ring that fills as the text grows (like Threads); the number of letters left shows near the end. */
+@Composable
+private fun FeedCountRing(count: Int, limit: Int) {
+    val left = limit - count
+    val orange = Color(0xFFFF9500)
+    val tint = if (left < 0) MaterialTheme.colorScheme.error else if (left <= 20) orange else MaterialTheme.colorScheme.onSurface
+    val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (left <= 100) Text("$left", fontSize = 12.sp, color = if (left < 0) MaterialTheme.colorScheme.error else if (left <= 20) orange else MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.foundation.Canvas(Modifier.size(22.dp)) {
+            val w = 2.5.dp.toPx()
+            val topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2)
+            val box = androidx.compose.ui.geometry.Size(size.width - w, size.height - w)
+            drawArc(track, 0f, 360f, false, topLeft, box, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+            drawArc(tint, -90f, 360f * minOf(count.toFloat() / limit, 1f), false, topLeft, box, style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        }
+    }
 }
 
 /** The reply bar at the bottom of a post page. */

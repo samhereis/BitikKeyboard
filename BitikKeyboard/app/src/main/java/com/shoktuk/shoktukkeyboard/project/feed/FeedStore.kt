@@ -151,13 +151,22 @@ class FeedStore : ViewModel() {
     var postedTick by androidx.compose.runtime.mutableIntStateOf(0)
         private set
 
-    suspend fun publish(context: android.content.Context, text: String, parentId: String? = null, imageIds: List<String> = emptyList(), more: List<String> = emptyList()): FeedPost = signedCall {
+    suspend fun publish(context: android.content.Context, text: String, parentId: String? = null, imageIds: List<String> = emptyList(), videoId: String? = null, more: List<String> = emptyList()): FeedPost = signedCall {
         val body = mutableMapOf<String, Any?>("text" to text, "scriptProfile" to FeedScript.currentProfile(context))
         if (more.isNotEmpty()) body["more"] = FeedApi.gson.toJson(more)
         if (parentId != null) body["parentId"] = parentId
         if (imageIds.isNotEmpty()) body["imageIds"] = imageIds.joinToString(",")
+        if (videoId != null) body["videoId"] = videoId
         FeedApi.send("POST", "/posts", FeedPost::class.java, body = body, token = FeedSession.token)
     }.also { if (parentId == null) refresh() else postedTick++ }
+
+    /** Uploads a prepared video and its still picture; the returned id goes into [publish]'s `videoId`. */
+    suspend fun uploadVideo(video: FeedPreparedVideo): FeedVideo = signedCall {
+        val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { video.file.readBytes() }
+        val uploaded = FeedApi.send("POST", "/videos", FeedVideo::class.java, query = mapOf("w" to "${video.width}", "h" to "${video.height}", "ms" to "${video.milliseconds}"), file = bytes, fileType = "video/mp4", token = FeedSession.token, timeoutMs = 120_000)
+        FeedApi.send("PUT", "/videos/${uploaded.id}/poster", FeedEmpty::class.java, file = video.poster, token = FeedSession.token, timeoutMs = 60_000)
+        uploaded
+    }
 
     suspend fun uploadImage(jpeg: ByteArray, width: Int, height: Int): FeedImage = signedCall {
         FeedApi.send("POST", "/images", FeedImage::class.java, query = mapOf("w" to "$width", "h" to "$height"), file = jpeg, token = FeedSession.token)

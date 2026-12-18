@@ -19,6 +19,9 @@ data class FeedUser(
 
 data class FeedImage(val id: String, val w: Int, val h: Int)
 
+/** The one short video of a post (a post has photos or a video, not both); [ms] is its length. */
+data class FeedVideo(val id: String, val w: Int, val h: Int, val ms: Int)
+
 data class FeedPost(
     val id: String,
     val userId: String,
@@ -35,6 +38,7 @@ data class FeedPost(
     val avatarVersion: Long? = null,
     val avatarColor: Int? = null,
     val images: List<FeedImage>? = null,
+    val video: FeedVideo? = null,
     /** The author's Bitik settings when they wrote it (e.g. "var=std;ang=1;ay=0"); null for older posts. */
     val scriptProfile: String? = null,
     val editedAt: Long? = null,

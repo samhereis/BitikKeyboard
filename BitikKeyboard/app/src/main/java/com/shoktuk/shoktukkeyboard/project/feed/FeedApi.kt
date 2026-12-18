@@ -33,6 +33,8 @@ object FeedApi {
         /** A file instead of JSON (a photo), with its content type. */
         file: ByteArray? = null,
         fileType: String = "image/jpeg",
+        /** Milliseconds to wait for the answer; a video upload needs more than the usual 20 s. */
+        timeoutMs: Int = 20_000,
     ): T = withContext(Dispatchers.IO) {
         val queryText = if (query.isEmpty()) "" else "?" + query.entries.joinToString("&") { "${it.key}=${URLEncoder.encode(it.value, "UTF-8")}" }
         val connection = try {
@@ -41,12 +43,13 @@ object FeedApi {
         try {
             connection.requestMethod = method
             connection.connectTimeout = 20_000
-            connection.readTimeout = 20_000
+            connection.readTimeout = timeoutMs
             connection.setRequestProperty("Accept", "application/json")
             if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
             if (file != null) {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", fileType)
+                connection.setFixedLengthStreamingMode(file.size) // a video is not copied into memory a second time
                 connection.outputStream.use { it.write(file) }
             } else if (body != null) {
                 connection.doOutput = true
@@ -71,4 +74,6 @@ object FeedApi {
 
     fun avatarUrl(userId: String, version: Long) = "${FeedConfig.apiBaseUrl}/users/$userId/avatar?v=$version"
     fun imageUrl(id: String) = "${FeedConfig.apiBaseUrl}/images/$id"
+    fun videoUrl(id: String) = "${FeedConfig.apiBaseUrl}/videos/$id"
+    fun posterUrl(id: String) = "${FeedConfig.apiBaseUrl}/videos/$id/poster"
 }

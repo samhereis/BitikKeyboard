@@ -123,6 +123,7 @@ fun FeedPostRow(
             FeedWordText(post.text, size = 15.sp, profile = post.scriptProfile, onMention = onMention)
         }
         FeedImages(post)
+        post.video?.let { FeedVideoView(it) }
         FeedActionBar(post, store, nav, liked, likes)
     }
     if (large && !inThread) {
