@@ -381,6 +381,7 @@ private fun PartField(value: String, onChange: (String) -> Unit, placeholder: St
             Modifier.fillMaxWidth().focusRequester(requester).onFocusChanged { if (it.isFocused) onFocused() },
             textStyle = TextStyle(fontFamily = FeedFont.post, fontSize = MaterialTheme.typography.bodyLarge.fontSize, color = ink),
             cursorBrush = androidx.compose.ui.graphics.SolidColor(ink),
+            visualTransformation = FeedDisallowedTransformation(MaterialTheme.colorScheme.error),
         )
     }
     }
@@ -428,6 +429,7 @@ fun FeedReplyBar(post: FeedPost, store: FeedStore, onExpand: (String) -> Unit = 
                 androidx.compose.foundation.text.BasicTextField(
                     text, { text = it.take(FeedConfig.maxPostLength) }, Modifier.fillMaxWidth(), maxLines = 4,
                     textStyle = TextStyle(fontFamily = FeedFont.post, fontSize = 17.sp, color = ink), cursorBrush = androidx.compose.ui.graphics.SolidColor(ink),
+                    visualTransformation = FeedDisallowedTransformation(MaterialTheme.colorScheme.error),
                 )
             }
             if (text.isNotBlank()) {

@@ -68,7 +68,7 @@ object FeedScript {
         0x10C00..0x10C4F, 0x10F70..0x10FAF,
     )
 
-    private fun isAllowed(cp: Int): Boolean = when (Character.getType(cp).toByte()) {
+    fun isAllowed(cp: Int): Boolean = when (Character.getType(cp).toByte()) {
         Character.UPPERCASE_LETTER, Character.LOWERCASE_LETTER, Character.TITLECASE_LETTER, Character.MODIFIER_LETTER, Character.OTHER_LETTER -> allowedLetters.any { cp in it }
         Character.CONTROL -> cp == '\n'.code
         Character.UNASSIGNED, Character.PRIVATE_USE, Character.SURROGATE -> false
@@ -91,6 +91,21 @@ object FeedScript {
             keep.map { main[it] }.joinToString(""),
             keep.map { if (alt.length == main.length) alt[it] else main[it] }.joinToString(""),
         )
+    }
+}
+
+/** Paints every letter the Feed doesn't allow (Cyrillic, ...) in [color] as it is typed, like on iOS. The text and its offsets stay as they are. */
+class FeedDisallowedTransformation(private val color: androidx.compose.ui.graphics.Color) : androidx.compose.ui.text.input.VisualTransformation {
+    override fun filter(text: androidx.compose.ui.text.AnnotatedString): androidx.compose.ui.text.input.TransformedText {
+        val builder = androidx.compose.ui.text.AnnotatedString.Builder(text)
+        var i = 0
+        while (i < text.length) {
+            val cp = text.text.codePointAt(i)
+            val n = Character.charCount(cp)
+            if (!FeedScript.isAllowed(cp)) builder.addStyle(androidx.compose.ui.text.SpanStyle(color = color), i, i + n)
+            i += n
+        }
+        return androidx.compose.ui.text.input.TransformedText(builder.toAnnotatedString(), androidx.compose.ui.text.input.OffsetMapping.Identity)
     }
 }
 
