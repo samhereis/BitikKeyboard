@@ -170,6 +170,13 @@ fun FeedWordText(text: String, size: TextUnit = 17.sp, profile: String? = null, 
     val shown = remember(text) { mutableStateMapOf<String, FeedReading>() }
     val accent = MaterialTheme.colorScheme.primary
     val lines = remember(text) { text.split("\n") }
+    // The gap between words is the font's own space, and every space that was typed is kept: the post reads exactly as it was written.
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val spaceGap = with(density) {
+        val w = measurer.measure(" ", TextStyle(fontFamily = FeedFont.post, fontSize = size)).size.width.toDp()
+        if (w.value > 0.5f) w else (size.value * 0.28f).dp
+    }
 
     Column(Modifier.fillMaxWidth()) {
         lines.forEachIndexed { lineIndex, line ->
@@ -183,7 +190,9 @@ fun FeedWordText(text: String, size: TextUnit = 17.sp, profile: String? = null, 
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                     itemVerticalAlignment = Alignment.Bottom,
                 ) {
-                    line.split(" ").filter { it.isNotEmpty() }.flatMap { token -> FeedScript.pieces(token).let { parts -> parts.mapIndexed { i, part -> part to (i < parts.lastIndex) } } }.forEachIndexed { wordIndex, (word, glued) ->
+                    line.split(" ").flatMap { token -> if (token.isEmpty()) listOf("" to false) else FeedScript.pieces(token).let { parts -> parts.mapIndexed { i, part -> part to (i < parts.lastIndex) } } }.forEachIndexed { wordIndex, (word, gluedNext) ->
+                        // Each extra space of a double space: just a gap.
+                        if (word.isEmpty()) { androidx.compose.foundation.layout.Spacer(Modifier.width(spaceGap)); return@forEachIndexed }
                         val id = "$lineIndex:$wordIndex"
                         val reading = shown[id]
                         val mention = mentionRegex.find(word)?.groupValues?.get(1)
@@ -193,7 +202,8 @@ fun FeedWordText(text: String, size: TextUnit = 17.sp, profile: String? = null, 
                         val wordStyle = TextStyle(fontFamily = FeedFont.post, fontSize = size, color = if (mention != null || isLink) Color(0xFF3D8BFD) else MaterialTheme.colorScheme.onSurface)
                         Row(
                             Modifier
-                                .padding(end = if (rtl || glued) 0.dp else 5.dp, start = if (rtl && !glued) 5.dp else 0.dp)
+                                // The gap sits after a word, on its trailing side (the left of a right-to-left word); pieces of one written-together token have none between them.
+                                .padding(end = if (gluedNext) 0.dp else spaceGap)
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(if (reading != null) accent.copy(alpha = 0.22f) else Color.Transparent)
                                 .then(if (!tappable) Modifier else Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
