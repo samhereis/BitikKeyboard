@@ -99,6 +99,8 @@ import androidx.compose.runtime.DisposableEffect
 fun FeedRoot(openSettings: Boolean = false, onSettingsClosed: () -> Unit = {}) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { FeedSettings.init(context); FeedSession.init(context) }
+    // The letters the Feed accepts are downloaded when it opens (see FeedScript.refreshRules).
+    LaunchedEffect(Unit) { FeedScript.refreshRules(context) }
     val store: FeedStore = viewModel()
     var stack by remember { mutableStateOf(listOf<FeedPage>()) }
     var tab by rememberSaveable { mutableIntStateOf(0) }

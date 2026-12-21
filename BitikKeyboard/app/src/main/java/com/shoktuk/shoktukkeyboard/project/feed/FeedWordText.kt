@@ -61,12 +61,39 @@ object FeedScript {
     }
 
     // The feed is written in Bitik, Latin or Arabic letters only. Everything that is not a letter is fine; a letter of any other script is not.
-    // The Worker applies the same rule (src/script.ts): keep them in step.
-    private val allowedLetters = listOf(
+    // The rule lives online: the Worker (src/script.ts) checks posts with it and serves it at /script-rules. refreshRules() downloads it
+    // when the Feed opens and keeps the last copy on the phone; this list is only the starting point until the first download.
+    private val bundledLetters = listOf(
         0x41..0x5A, 0x61..0x7A, 0xAA..0xAA, 0xBA..0xBA, 0xC0..0x24F, 0x250..0x2AF, 0x2B0..0x2FF, 0x1E00..0x1EFF,
         0x600..0x6FF, 0x750..0x77F, 0x870..0x89F, 0x8A0..0x8FF, 0xFB50..0xFDFF, 0xFE70..0xFEFF,
         0x10C00..0x10C4F, 0x10F70..0x10FAF,
     )
+
+    @Volatile private var allowedLetters: List<IntRange> = bundledLetters
+    private var rulesLoaded = false
+
+    /** Uses the rule saved from the last visit, then downloads the current one (a small file). Quietly does nothing when offline. */
+    suspend fun refreshRules(context: android.content.Context) {
+        val prefs = context.applicationContext.getSharedPreferences("FeedScriptRules", android.content.Context.MODE_PRIVATE)
+        if (!rulesLoaded) { rulesLoaded = true; parseRules(prefs.getString("allowed", null))?.let { allowedLetters = it } }
+        val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val connection = java.net.URL(FeedConfig.apiBaseUrl + "/script-rules").openConnection()
+                connection.connectTimeout = 10_000; connection.readTimeout = 10_000
+                connection.getInputStream().bufferedReader().use { it.readText() }
+            }.getOrNull()
+        } ?: return
+        val ranges = parseRules(text) ?: return
+        allowedLetters = ranges
+        prefs.edit().putString("allowed", text).apply()
+    }
+
+    /** A downloaded list is used only if it looks right (it must still accept "a" and a Bitik letter), so a broken answer can't lock everyone out. */
+    private fun parseRules(text: String?): List<IntRange>? = runCatching {
+        val array = org.json.JSONObject(text ?: return null).getJSONArray("allowed")
+        val ranges = (0 until array.length()).map { val pair = array.getJSONArray(it); pair.getInt(0)..pair.getInt(1) }
+        if (ranges.isEmpty() || ranges.size > 200 || ranges.any { it.isEmpty() } || ranges.none { 0x61 in it } || ranges.none { 0x10C00 in it }) null else ranges
+    }.getOrNull()
 
     fun isAllowed(cp: Int): Boolean = when (Character.getType(cp).toByte()) {
         Character.UPPERCASE_LETTER, Character.LOWERCASE_LETTER, Character.TITLECASE_LETTER, Character.MODIFIER_LETTER, Character.OTHER_LETTER -> allowedLetters.any { cp in it }
