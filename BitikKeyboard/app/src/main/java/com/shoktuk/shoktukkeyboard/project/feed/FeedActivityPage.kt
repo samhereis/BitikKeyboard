@@ -145,7 +145,7 @@ private fun ActivityLine(line: List<FeedActivityItem>, store: FeedStore, nav: Fe
         Spacer(Modifier.width(6.dp))
         Column(Modifier.weight(1f).clickable { open() }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("@" + item.actorName, style = feedStyle().copy(fontFamily = FeedFont.post, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 16.sp), maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                Text("@" + item.actorName, style = feedStyle().copy(fontFamily = FeedFont.post, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 16.sp), maxLines = 1, modifier = Modifier.weight(1f, fill = false).clickable(interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { nav.openProfile(item.actorId) })
                 if (others > 0) Text(" " + ft("activityAndOthers", others), style = feedStyle().copy(fontFamily = FeedFont.post, fontSize = 16.sp), maxLines = 1)
                 Text("  " + feedTimeAgo(context, item.at), style = feedStyle(MaterialTheme.typography.bodyMedium), color = grey, maxLines = 1)
             }
