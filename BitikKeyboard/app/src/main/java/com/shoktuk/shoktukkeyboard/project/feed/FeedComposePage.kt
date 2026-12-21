@@ -14,6 +14,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -415,7 +420,13 @@ fun FeedReplyBar(post: FeedPost, store: FeedStore, onExpand: (String) -> Unit = 
     var text by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     val bad = FeedScript.disallowed(text)
-    Column {
+    // Lifts with the keyboard, so the bar sits right above it. The app's bottom bar (under this page) is covered by the keyboard too,
+    // so only the part of the keyboard that is above that bar is added: the distance from this page's bottom edge to the screen's is measured.
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    var below by remember { mutableStateOf(0) }
+    val lift = (WindowInsets.ime.getBottom(density) - below).coerceAtLeast(0)
+    Box(Modifier.onGloballyPositioned { below = (it.findRootCoordinates().size.height - (it.positionInRoot().y + it.size.height)).toInt().coerceAtLeast(0) }) {
+    Column(Modifier.padding(bottom = with(density) { lift.toDp() })) {
         Box(Modifier.padding(horizontal = 16.dp)) { FeedLetterWarning(text) }
         val me = FeedSession.user
         val ink = MaterialTheme.colorScheme.onSurface
@@ -452,6 +463,7 @@ fun FeedReplyBar(post: FeedPost, store: FeedStore, onExpand: (String) -> Unit = 
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
     }
 }
 

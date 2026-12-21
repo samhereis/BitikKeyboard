@@ -133,7 +133,8 @@ private fun ActivityLine(line: List<FeedActivityItem>, store: FeedStore, nav: Fe
     }
     val open = { if (item.kind == "follow" || item.postId == null) nav.openProfile(item.actorId) else nav.push(FeedPage.Post(item.postId, null)) }
     Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp), verticalAlignment = Alignment.Top) {
-        Box(Modifier.padding(end = 6.dp)) {
+        // The picture opens the person's page; the rest of the row opens what it is about (the post).
+        Box(Modifier.padding(end = 6.dp).clickable(interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { nav.openProfile(item.actorId) }) {
             FeedAvatar(item.actorId, 44.dp, item.actorAvatarText, item.actorAvatarVersion, item.actorAvatarColor)
             Box(
                 Modifier.align(Alignment.BottomEnd).offset(6.dp, 6.dp).size(22.dp).clip(androidx.compose.foundation.shape.CircleShape).background(badgeColor)
