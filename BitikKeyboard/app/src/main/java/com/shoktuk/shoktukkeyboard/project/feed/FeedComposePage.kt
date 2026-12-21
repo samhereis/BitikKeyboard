@@ -31,6 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
@@ -439,8 +440,10 @@ fun FeedReplyBar(post: FeedPost, store: FeedStore, startFocused: Boolean = false
         Box(Modifier.padding(horizontal = 16.dp)) { FeedLetterWarning(text) }
         val me = FeedSession.user
         val ink = MaterialTheme.colorScheme.onSurface
+        // As in Threads: the field is a pill (the expand button inside it) and the post button is a round arrow button beside it.
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.Bottom) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).clip(CircleShape).background(ink.copy(alpha = 0.08f)).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            Modifier.weight(1f).clip(CircleShape).background(ink.copy(alpha = 0.08f)).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (me != null) FeedAvatar(me.id, 40.dp, me.avatarText, me.avatarVersion, me.avatarColor)
@@ -453,24 +456,26 @@ fun FeedReplyBar(post: FeedPost, store: FeedStore, startFocused: Boolean = false
                     visualTransformation = FeedDisallowedTransformation(FeedRed),
                 )
             }
-            if (text.isNotBlank()) {
-                val canSend = !busy && bad.isEmpty()
-                Box(
-                    Modifier.clip(CircleShape).background(if (canSend) ink else ink.copy(alpha = 0.1f)).clickable(enabled = canSend) {
-                        busy = true
-                        scope.launch {
-                            try { store.publish(context, text.trim(), parentId = post.id); text = ""; onPosted() }
-                            catch (e: Exception) { android.widget.Toast.makeText(context, FeedText.message(context, e), android.widget.Toast.LENGTH_SHORT).show() }
-                            busy = false
-                        }
-                    }.padding(horizontal = 16.dp, vertical = 8.dp),
-                ) { Text(ft("post"), style = feedStyle(MaterialTheme.typography.titleSmall), color = MaterialTheme.colorScheme.background) }
-            }
             // Continue in the full composer (photos, more parts) with what was typed.
             Icon(
                 Icons.Filled.OpenInFull, "Expand", Modifier.padding(start = 6.dp).size(32.dp).clip(CircleShape).clickable { val draft = text; text = ""; onExpand(draft) }.padding(6.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        if (text.isNotBlank()) {
+            val canSend = !busy && bad.isEmpty()
+            Box(
+                Modifier.padding(start = 8.dp).size(56.dp).clip(CircleShape).background(if (canSend) ink else ink.copy(alpha = 0.12f)).clickable(enabled = canSend) {
+                    busy = true
+                    scope.launch {
+                        try { store.publish(context, text.trim(), parentId = post.id); text = ""; onPosted() }
+                        catch (e: Exception) { android.widget.Toast.makeText(context, FeedText.message(context, e), android.widget.Toast.LENGTH_SHORT).show() }
+                        busy = false
+                    }
+                },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Filled.ArrowUpward, ft("post"), Modifier.size(26.dp), tint = if (canSend) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
         }
     }
     }
