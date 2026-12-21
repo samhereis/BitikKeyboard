@@ -78,14 +78,16 @@ object FeedScript {
     /** The characters of [text] that break the rule, each listed once. */
     fun disallowed(text: String): List<String> = text.codePoints().toArray().filter { !isAllowed(it) }.distinct().map { String(Character.toChars(it)) }
 
-    /** Bitik words are divided by ":" or "⁚" (and "·"), also when written without spaces: "a:b:c" is three words, each keeping the mark after it. Links and @mentions stay whole. */
+    /** Bitik words are divided by ":" or "⁚" (and "·"), also when written without spaces: "a:b:c" is three words and two marks. A mark is a piece of its own (plain text, not part of any word's reading). Links and @mentions stay whole. */
     fun pieces(token: String): List<String> {
         if (!isBitik(token) || token.startsWith("http") || token.startsWith("@")) return listOf(token)
         val result = mutableListOf<String>()
         val current = StringBuilder()
         for (ch in token) {
-            current.append(ch)
-            if (ch == ':' || ch == '\u205A' || ch == '\u00B7') { result.add(current.toString()); current.setLength(0) }
+            if (ch == ':' || ch == '\u205A' || ch == '\u00B7') {
+                if (current.isNotEmpty()) { result.add(current.toString()); current.setLength(0) }
+                result.add(ch.toString())
+            } else current.append(ch)
         }
         if (current.isNotEmpty()) result.add(current.toString())
         return result
