@@ -78,6 +78,19 @@ object FeedScript {
     /** The characters of [text] that break the rule, each listed once. */
     fun disallowed(text: String): List<String> = text.codePoints().toArray().filter { !isAllowed(it) }.distinct().map { String(Character.toChars(it)) }
 
+    /** Bitik words are divided by ":" or "⁚" (and "·"), also when written without spaces: "a:b:c" is three words, each keeping the mark after it. Links and @mentions stay whole. */
+    fun pieces(token: String): List<String> {
+        if (!isBitik(token) || token.startsWith("http") || token.startsWith("@")) return listOf(token)
+        val result = mutableListOf<String>()
+        val current = StringBuilder()
+        for (ch in token) {
+            current.append(ch)
+            if (ch == ':' || ch == '\u205A' || ch == '\u00B7') { result.add(current.toString()); current.setLength(0) }
+        }
+        if (current.isNotEmpty()) result.add(current.toString())
+        return result
+    }
+
     fun isBitik(word: String) = word.codePoints().anyMatch { it in 0x10C00..0x10C4F || it in 0x10F70..0x10FAF }
 
     /** The Latin reading of a Bitik word with this phone's Bitik settings; empty for anything that is not Bitik. Call off the main thread. */
@@ -136,7 +149,7 @@ fun FeedWordText(text: String, size: TextUnit = 17.sp, profile: String? = null, 
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                     itemVerticalAlignment = Alignment.Bottom,
                 ) {
-                    line.split(" ").filter { it.isNotEmpty() }.forEachIndexed { wordIndex, word ->
+                    line.split(" ").filter { it.isNotEmpty() }.flatMap { token -> FeedScript.pieces(token).let { parts -> parts.mapIndexed { i, part -> part to (i < parts.lastIndex) } } }.forEachIndexed { wordIndex, (word, glued) ->
                         val id = "$lineIndex:$wordIndex"
                         val reading = shown[id]
                         val mention = mentionRegex.find(word)?.groupValues?.get(1)
@@ -146,7 +159,7 @@ fun FeedWordText(text: String, size: TextUnit = 17.sp, profile: String? = null, 
                         val wordStyle = TextStyle(fontFamily = FeedFont.post, fontSize = size, color = if (mention != null || isLink) Color(0xFF3D8BFD) else MaterialTheme.colorScheme.onSurface)
                         Row(
                             Modifier
-                                .padding(end = if (rtl) 0.dp else 5.dp, start = if (rtl) 5.dp else 0.dp)
+                                .padding(end = if (rtl || glued) 0.dp else 5.dp, start = if (rtl && !glued) 5.dp else 0.dp)
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(if (reading != null) accent.copy(alpha = 0.22f) else Color.Transparent)
                                 .then(if (!tappable) Modifier else Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
