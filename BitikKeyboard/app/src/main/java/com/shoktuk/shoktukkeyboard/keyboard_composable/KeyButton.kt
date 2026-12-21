@@ -1,5 +1,6 @@
 package com.shoktuk.shoktukkeyboard.keyboard
 
+import androidx.compose.ui.draw.drawBehind
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -515,12 +516,7 @@ private fun KeyFaceContent(
             .background(bg)
             .then(
                 if (outline.isEmpty()) Modifier
-                else if (outline.size == 1) Modifier.border(1.dp, outline[0], shape)
-                else Modifier.border(
-                    1.dp, androidx.compose.ui.graphics.Brush.sweepGradient(
-                        0f to outline[0], 0.5f to outline[0], 0.5f to outline[1], 1f to outline[1]
-                    ), shape
-                )
+                else Modifier.keyOutline(outline, corner, circular)
             )
     ) {
         Box(Modifier.fillMaxSize().alpha(if (CursorDrag.labelsHidden) 0f else 1f)) {
@@ -704,5 +700,33 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.wai
         val c = awaitPointerEvent().changes.firstOrNull { it.id == id } ?: return
         if (c.isConsumed || !c.pressed) return
         if (c.position.x < 0f || c.position.y < 0f || c.position.x > bounds.width || c.position.y > bounds.height) return
+    }
+}
+
+/**
+ * The thin outline of a special letter, as on iOS and in the old keyboard's KeyMarkDrawable: one colour is a plain line; two colours
+ * alternate in 10 dp segments around the key with no gaps (a whole number of segments fits the outline, so they close up evenly).
+ */
+private fun Modifier.keyOutline(colors: List<Color>, corner: Dp, circular: Boolean): Modifier = this.drawBehind {
+    val stroke = 1.dp.toPx()
+    val half = stroke / 2
+    val path = androidx.compose.ui.graphics.Path().apply {
+        val box = androidx.compose.ui.geometry.Rect(half, half, size.width - half, size.height - half)
+        if (circular) addOval(box)
+        else addRoundRect(androidx.compose.ui.geometry.RoundRect(box, androidx.compose.ui.geometry.CornerRadius((corner.toPx() - half).coerceAtLeast(0f))))
+    }
+    if (colors.size == 1) {
+        drawPath(path, colors[0], style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+    } else {
+        val measure = androidx.compose.ui.graphics.PathMeasure().apply { setPath(path, true) }
+        val length = measure.length
+        val period0 = colors.size * 10.dp.toPx()
+        val scale = if (length > 0f) length / kotlin.math.max(1, (length / period0).roundToInt()) / period0 else 1f
+        val dash = 10.dp.toPx() * scale
+        val period = colors.size * dash
+        colors.forEachIndexed { index, color ->
+            val effect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(dash, period - dash), (period - index * dash) % period)
+            drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, pathEffect = effect))
+        }
     }
 }
