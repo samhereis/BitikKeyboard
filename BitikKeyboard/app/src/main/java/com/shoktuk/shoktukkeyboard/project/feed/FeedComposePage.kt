@@ -414,8 +414,17 @@ private fun FeedCountRing(count: Int, limit: Int) {
 
 /** The reply bar at the bottom of a post page. */
 @Composable
-fun FeedReplyBar(post: FeedPost, store: FeedStore, onExpand: (String) -> Unit = {}, onPosted: () -> Unit) {
+fun FeedReplyBar(post: FeedPost, store: FeedStore, startFocused: Boolean = false, focusTick: Int = 0, onExpand: (String) -> Unit = {}, onPosted: () -> Unit) {
     val context = LocalContext.current
+    // Focus (and the keyboard) when the page was opened by the comment button, and again on every comment-button tap on the page.
+    val requester = remember { androidx.compose.ui.focus.FocusRequester() }
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    androidx.compose.runtime.LaunchedEffect(focusTick) {
+        if (focusTick == 0 && !startFocused) return@LaunchedEffect
+        if (focusTick == 0) kotlinx.coroutines.delay(350) // after the page has slid in
+        runCatching { requester.requestFocus() }
+        keyboard?.show()
+    }
     val scope = rememberCoroutineScope()
     var text by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -439,7 +448,7 @@ fun FeedReplyBar(post: FeedPost, store: FeedStore, onExpand: (String) -> Unit = 
             Box(Modifier.weight(1f)) {
                 if (text.isEmpty()) Text(ft("replyBar", post.authorName), style = feedStyle(MaterialTheme.typography.bodyLarge), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f), maxLines = 1)
                 androidx.compose.foundation.text.BasicTextField(
-                    text, { text = it.take(FeedConfig.maxPostLength) }, Modifier.fillMaxWidth(), maxLines = 4,
+                    text, { text = it.take(FeedConfig.maxPostLength) }, Modifier.fillMaxWidth().focusRequester(requester), maxLines = 4,
                     textStyle = TextStyle(fontFamily = FeedFont.post, fontSize = 17.sp, color = ink), cursorBrush = androidx.compose.ui.graphics.SolidColor(ink),
                     visualTransformation = FeedDisallowedTransformation(FeedRed),
                 )

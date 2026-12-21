@@ -131,6 +131,7 @@ fun FeedRoot(openSettings: Boolean = false, onSettingsClosed: () -> Unit = {}) {
     val nav = remember {
         FeedNav(
             openPost = { p -> stack = stack + FeedPage.Post(p.id, p) },
+            reply = { p -> stack = stack + FeedPage.Post(p.id, p, focusReply = FeedSession.isSignedIn) },
             openProfile = { id -> stack = stack + FeedPage.Profile(id, null) },
             openMention = { name -> stack = stack + FeedPage.Profile(null, name) },
             push = { page -> stack = stack + page },
@@ -280,8 +281,11 @@ private fun HomePage(store: FeedStore, nav: FeedNav) {
 }
 
 @Composable
-private fun PostPage(page: FeedPage.Post, store: FeedStore, nav: FeedNav) {
+private fun PostPage(page: FeedPage.Post, store: FeedStore, rootNav: FeedNav) {
     val context = LocalContext.current
+    // The comment button on this page only focuses the reply bar (we are already here); each tap raises the tick.
+    var focusTick by remember { mutableStateOf(0) }
+    val nav = remember(rootNav) { rootNav.withReply { focusTick++ } }
     var post by remember(page.id) { mutableStateOf(page.first) }
     var replies by remember(page.id) { mutableStateOf<List<FeedPost>>(emptyList()) }
     // What this post is a reply to (empty for a top-level post), oldest first.
@@ -360,7 +364,7 @@ private fun PostPage(page: FeedPage.Post, store: FeedStore, nav: FeedNav) {
                 }
             }
         }
-        if (shown != null && FeedSession.isSignedIn) FeedReplyBar(shown, store, onExpand = { draft -> nav.push(FeedPage.Compose(shown, draft)) }) { reload++ }
+        if (shown != null && FeedSession.isSignedIn) FeedReplyBar(shown, store, startFocused = page.focusReply, focusTick = focusTick, onExpand = { draft -> nav.push(FeedPage.Compose(shown, draft)) }) { reload++ }
     }
 }
 

@@ -195,7 +195,7 @@ private fun FeedActionBar(post: FeedPost, store: FeedStore, nav: FeedNav, liked:
             Icon(if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, ft("like"), Modifier.size(20.dp), tint = if (liked) Color(0xFFE0245E) else grey)
             if (likes > 0) Text("  $likes", style = feedStyle(MaterialTheme.typography.bodySmall), color = grey)
         }
-        Row(Modifier.clickable { nav.openPost(post) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.clickable { nav.reply(post) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.ChatBubbleOutline, ft("reply"), Modifier.size(20.dp), tint = grey)
             if (post.replyCount > 0) Text("  ${post.replyCount}", style = feedStyle(MaterialTheme.typography.bodySmall), color = grey)
         }
