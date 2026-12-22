@@ -23,6 +23,13 @@
             android:name="com.shoktuk.shoktukkeyboard.store.DebugScriptActivity"
             android:exported="true"
             android:theme="@style/Theme.ShoktuKeyboard" />
+        <!-- A plain text field in a process of its own: a light host for the typing bench (a real app, like Settings search, does work on every key). -->
+        <activity
+            android:name="com.shoktuk.shoktukkeyboard.store.DebugEditActivity"
+            android:exported="true"
+            android:process=":edit"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustNothing"
+            android:theme="@style/Theme.ShoktuKeyboard" />
         <activity
             android:name="com.shoktuk.shoktukkeyboard.store.DebugBenchActivity"
             android:exported="true"
