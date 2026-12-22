@@ -211,6 +211,8 @@ open class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
 
     private fun updateDarkTheme() {
         isDarkTheme.value = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        // The system draws its hide and switch-keyboard buttons under the keyboard: dark ones on the light theme.
+        window?.window?.let { androidx.core.view.WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightNavigationBars = !isDarkTheme.value }
     }
 
     override fun onCreate() {
