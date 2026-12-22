@@ -85,7 +85,10 @@ class FeedStore : ViewModel() {
                 loadError = null
                 canLoadMore = response.posts.size >= FeedConfig.pageSize
                 val fresh = response.posts.filter { !it.isExpired }
-                posts = if (replacing) fresh else posts + fresh.filter { n -> posts.none { it.id == n.id } }
+                posts = if (replacing) fresh else {
+                    val have = posts.mapTo(HashSet()) { it.id }
+                    posts + fresh.filter { it.id !in have }
+                }
                 if (replacing) likeOverrides.clear()
             } catch (e: FeedApiError.Unauthorized) {
                 FeedSession.handleUnauthorized()

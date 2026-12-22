@@ -165,7 +165,8 @@ fun FeedVideoView(video: FeedVideo) {
         DisposableEffect(player) { onDispose { player.release() } }
         AndroidView(factory = { PlayerView(it).apply { this.player = player } }, modifier = frame)
     } else {
-        val poster = rememberRemoteBitmap(FeedApi.posterUrl(video.id))
+        val width = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.roundToPx() }
+        val poster = rememberRemoteBitmap(FeedApi.posterUrl(video.id), width, (width / ratio).toInt())
         Box(frame.clickable { playing = true }, contentAlignment = Alignment.Center) {
             if (poster != null) Image(poster.asImageBitmap(), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
             Box(Modifier.size(56.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {

@@ -1,8 +1,5 @@
 package com.shoktuk.shoktukkeyboard.project.feed
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -10,8 +7,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,9 +24,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shoktuk.shoktukkeyboard.R
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.net.URL
 
 /** Zamanchak (Bitik letters), with the system font behind it for Latin letters, which it lacks. Posts always use it; so does the interface when the Feed is in Bitik. */
 object FeedFont {
@@ -68,7 +60,8 @@ object FeedTheme {
 @Composable
 fun FeedAvatar(seed: String, size: Dp = 36.dp, text: String? = null, imageVersion: Long? = null, color: Int? = null) {
     val photo = if (imageVersion != null) remember(seed, imageVersion) { FeedApi.avatarUrl(seed, imageVersion) } else null
-    val bitmap = photo?.let { rememberRemoteBitmap(it) }
+    val pixels = with(androidx.compose.ui.platform.LocalDensity.current) { size.roundToPx() }
+    val bitmap = photo?.let { rememberRemoteBitmap(it, pixels, pixels) }
     Box(
         modifier = Modifier.size(size).clip(CircleShape).background(FeedTheme.sealColor(seed, color)),
         contentAlignment = Alignment.Center,
@@ -82,21 +75,6 @@ fun FeedAvatar(seed: String, size: Dp = 36.dp, text: String? = null, imageVersio
             Text(label, color = Color.White, fontFamily = FeedFont.post, fontSize = (size.value * factor).sp, maxLines = 1, overflow = TextOverflow.Clip)
         }
     }
-}
-
-private val bitmapCache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
-    override fun sizeOf(key: String, value: Bitmap) = value.byteCount
-}
-
-/** Downloads a picture once and keeps it in memory; null while loading or if it failed. */
-@Composable
-fun rememberRemoteBitmap(url: String): Bitmap? {
-    val state by produceState(initialValue = bitmapCache.get(url), url) {
-        if (value == null) value = withContext(Dispatchers.IO) {
-            runCatching { URL(url).openStream().use { BitmapFactory.decodeStream(it) } }.getOrNull()?.also { bitmapCache.put(url, it) }
-        }
-    }
-    return state
 }
 
 /** "now", "5 min", "3 h", "2 d" in the Feed's language. */

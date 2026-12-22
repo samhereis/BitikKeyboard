@@ -278,9 +278,11 @@ private fun FeedImages(post: FeedPost) {
     if (images.isEmpty()) return
     LazyRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(images) { image ->
-            val bitmap = rememberRemoteBitmap(FeedApi.imageUrl(image.id))
             val ratio = if (image.h > 0) (image.w.toFloat() / image.h).coerceIn(0.6f, 1.8f) else 1f
-            val modifier = Modifier.height(if (images.size == 1) 240.dp else 180.dp).aspectRatio(ratio).clip(RoundedCornerShape(12.dp))
+            val height = if (images.size == 1) 240.dp else 180.dp
+            val pixels = with(androidx.compose.ui.platform.LocalDensity.current) { height.roundToPx() }
+            val bitmap = rememberRemoteBitmap(FeedApi.imageUrl(image.id), (pixels * ratio).toInt(), pixels)
+            val modifier = Modifier.height(height).aspectRatio(ratio).clip(RoundedCornerShape(12.dp))
             if (bitmap != null) Image(bitmap.asImageBitmap(), null, modifier, contentScale = ContentScale.Crop)
             else androidx.compose.foundation.layout.Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant))
         }
