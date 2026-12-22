@@ -10,7 +10,8 @@ import java.io.File
 object CustomWords {
     private const val FILE = "custom_words.txt"
     private var appContext: Context? = null
-    private var words: MutableList<String>? = null
+    /** Replaced whole on a change, never edited: the suggestion thread may be reading it. */
+    @Volatile private var words: List<String>? = null
 
     /** Bumped on every change, for caches built from the list. */
     var version = 0
@@ -21,7 +22,7 @@ object CustomWords {
     }
 
     @Synchronized
-    private fun load(): MutableList<String> {
+    private fun load(): List<String> {
         words?.let { return it }
         val list = ArrayList<String>()
         try {
@@ -53,7 +54,7 @@ object CustomWords {
         val w = normalized(word) ?: return false
         val list = load()
         if (list.any { it.equals(w, ignoreCase = true) }) return false
-        list.add(w)
+        words = list + w
         version++
         save(context)
         return true
@@ -62,7 +63,8 @@ object CustomWords {
     @Synchronized
     fun remove(context: Context, word: String) {
         attach(context)
-        if (load().remove(word)) { version++; save(context) }
+        val list = load()
+        if (word in list) { words = list - word; version++; save(context) }
     }
 
     private fun save(context: Context) {

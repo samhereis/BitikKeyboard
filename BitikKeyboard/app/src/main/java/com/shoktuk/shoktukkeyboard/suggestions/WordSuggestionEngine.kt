@@ -255,7 +255,9 @@ object WordSuggestionEngine {
         table = arrayOfNulls(0xD0)
         for ((c, v) in map) if (c.code in 0x430 until 0x500) table[c.code - 0x430] = v
         extra = map
-        cache.clear(); recency.clear(); learnedSpelled.clear()
+        cache.clear(); recency.clear()
+        learnedIndex.clear(); learnedEpoch = -1
+        customVersion = -1
         latinFirst.clear()
         if (!cyrillic) for (c in ALPHABET) {
             val first = fold(spell(c.toString(), HarmonyExceptions())).firstOrNull() ?: continue
@@ -298,43 +300,71 @@ object WordSuggestionEngine {
         return if (cyrillic) a.startsWith(b) else fold(a).startsWith(fold(b))
     }
 
-    /** Levenshtein distance of [a] and [b], or more than [max] as soon as it is clear it exceeds it. */
-    private fun editDistance(a: String, b: String, max: Int): Int {
-        if (kotlin.math.abs(a.length - b.length) > max) return max + 1
-        var prev = IntArray(b.length + 1) { it }
-        for (i in 1..a.length) {
-            val cur = IntArray(b.length + 1)
+    private class Own(val word: String, val key: String)
+    private var customList: List<Own> = emptyList()
+    private var customLower = HashSet<String>()
+    private var customVersion = -1
+
+    /** The personal dictionary with each word's matching form, made again only when the dictionary or the script changes. */
+    private fun custom(): List<Own> {
+        val version = CustomWords.version
+        val words = CustomWords.snapshot()
+        if (version != customVersion) {
+            customVersion = version
+            customList = words.map { val low = it.lowercase(); Own(it, if (cyrillic) low else fold(low)) }
+            customLower = words.mapTo(HashSet()) { it.lowercase() }
+        }
+        return customList
+    }
+
+    private var rowA = IntArray(48)
+    private var rowB = IntArray(48)
+
+    /**
+     * The smallest Levenshtein distance between [typed] and a beginning of [key] that is one letter shorter, as long, or one
+     * letter longer; more than [max] as soon as it is clear it exceeds it. One table serves all three lengths.
+     */
+    private fun prefixDistance(typed: String, key: String, max: Int): Int {
+        val n = typed.length
+        val m = minOf(key.length, n + 1)
+        if (rowA.size <= m) { rowA = IntArray(m + 16); rowB = IntArray(m + 16) }
+        var prev = rowA
+        var cur = rowB
+        for (j in 0..m) prev[j] = j
+        for (i in 1..n) {
             cur[0] = i
-            var rowMin = cur[0]
-            for (j in 1..b.length) {
-                cur[j] = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
-                rowMin = minOf(rowMin, cur[j])
+            var rowMin = i
+            val c = typed[i - 1]
+            for (j in 1..m) {
+                val v = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + if (c == key[j - 1]) 0 else 1)
+                cur[j] = v
+                if (v < rowMin) rowMin = v
             }
             if (rowMin > max) return max + 1
-            prev = cur
+            val t = prev; prev = cur; cur = t
         }
-        return prev[b.length]
+        var best = max + 1
+        for (len in maxOf(1, n - 1)..m) best = minOf(best, prev[len])
+        return best
     }
 
     /** The user's own words that start with what is typed (a letter or two off is fine), ahead of everything else. */
     private fun applyCustom(result: List<Suggestion>, prefix: String, lower: String, limit: Int): List<Suggestion> {
-        val custom = CustomWords.snapshot()
+        val custom = custom()
         if (custom.isEmpty()) return result
         val own = ArrayList<Suggestion>()
         val near = ArrayList<Pair<Int, Suggestion>>()
         // Typos count as in the built-in list: a word whose start differs from the typed letters by a letter or two (3+ letters typed).
         val allowed = if (lower.length >= 6) 2 else if (lower.length >= 3) 1 else 0
-        for (w in custom) {
-            val key = if (cyrillic) w.lowercase() else fold(w.lowercase())
-            val shown = applyCase(prefix, w)
-            if (key.length > lower.length && key.startsWith(lower)) { own.add(Suggestion(shown, shown, shown)); continue }
-            if (allowed == 0 || key.length < lower.length - 1) continue
-            var best = allowed + 1
-            for (len in (lower.length - 1)..(lower.length + 1)) {
-                if (len < 1 || len > key.length) continue
-                best = minOf(best, editDistance(lower, key.substring(0, len), allowed))
+        for (entry in custom) {
+            val key = entry.key
+            if (key.length > lower.length && key.startsWith(lower)) {
+                if (own.size < limit) applyCase(prefix, entry.word).let { own.add(Suggestion(it, it, it)) }
+                continue
             }
-            if (best <= allowed && key != lower) near.add(best to Suggestion(shown, shown, shown))
+            if (allowed == 0 || key.length < lower.length - 1 || key == lower) continue
+            val best = prefixDistance(lower, key, allowed)
+            if (best <= allowed) applyCase(prefix, entry.word).let { near.add(best to Suggestion(it, it, it)) }
         }
         own.addAll(near.sortedBy { it.first }.map { it.second }.take(2))
         if (own.isEmpty()) return result
@@ -439,7 +469,7 @@ object WordSuggestionEngine {
             out.add(Suggestion(h.entry.word, h.entry.word, transliterate(h.entry.word, exceptions)))
             if (out.size == limit) break
         }
-        return applyLearnedBitik(out, readings, limit)
+        return applyLearnedBitik(out, readings, letters, limit)
     }
 
     /**
@@ -529,7 +559,6 @@ object WordSuggestionEngine {
 
     // ---------------------------------------------------------------- Personalize T9
 
-    private val learnedSpelled = HashMap<String, Pair<String, String>>()  // learned Cyrillic word -> (shown, key) for the current script
 
     /** The Cyrillic spelling of a word typed on this keyboard, as the word list knows it (null for any word it doesn't know). */
     fun cyrillicSpelling(typed: String): String? {
@@ -537,7 +566,7 @@ object WordSuggestionEngine {
         val lower = if (cyrillic) typed.lowercase() else fold(typed.lowercase())
         val first = lower.firstOrNull() ?: return null
         // The personal dictionary counts too (Cyrillic words, where the typed word is its own spelling).
-        if (cyrillic && CustomWords.snapshot().any { it.lowercase() == lower }) return lower
+        if (cyrillic) { custom(); if (lower in customLower) return lower }
         for (letter in lettersFor(first) ?: return null) {
             val entries = shard(letter).entries
             var low = 0
@@ -569,10 +598,29 @@ object WordSuggestionEngine {
         cyrillicSpelling(typed)?.let { LearnedWords.learn(it) }
     }
 
+    private class Known(val cyr: String, val shown: String, val keyLength: Int)
+    /** The frequent learned words by "matching form, separator, Cyrillic", so those with one beginning lie together. */
+    private val learnedIndex = java.util.TreeMap<String, Known>()
+    private var learnedEpoch = -1
+    private var learnedRead = 0
+
+    private fun updateLearnedIndex() {
+        val changes = LearnedWords.changes(learnedEpoch, learnedRead)
+        if (changes.restart) learnedIndex.clear()
+        learnedEpoch = changes.epoch
+        learnedRead = changes.read
+        for (cyr in changes.words) {
+            val shown = if (cyrillic) cyr else spell(cyr, exceptions)
+            val key = if (cyrillic) cyr else fold(shown.lowercase())
+            learnedIndex[key + '\u0000' + cyr] = Known(cyr, shown, key.length)
+        }
+    }
+
     /** [result] with the learned words first (most used first): used words it already holds, and learned words (used twice or more) that start with the typed letters. */
     private fun applyLearned(result: List<Suggestion>, prefix: String, lower: String, limit: Int): List<Suggestion> {
         val learned = LearnedWords.snapshot()
         if (learned.isEmpty()) return result
+        updateLearnedIndex()
         val boosted = ArrayList<Pair<Suggestion, Int>>()
         val rest = ArrayList<Suggestion>()
         val seen = HashSet<String>()
@@ -581,25 +629,31 @@ object WordSuggestionEngine {
             val n = learned[s.cyr.lowercase()]
             if (n != null) boosted.add(s to n) else rest.add(s)
         }
-        for ((cyr, n) in learned) {
-            if (n < 2) continue
-            val (shown, key) = learnedSpelled.getOrPut(cyr) {
-                val shown = if (cyrillic) cyr else spell(cyr, exceptions)
-                shown to (if (cyrillic) cyr else fold(shown.lowercase()))
-            }
-            if (key.length <= lower.length || !key.startsWith(lower)) continue
-            val word = applyCase(prefix, shown)
+        val found = ArrayList<Pair<Known, Int>>()
+        for (known in learnedIndex.subMap(lower, true, lower + '\uffff', false).values) {
+            if (known.keyLength <= lower.length) continue
+            val n = learned[known.cyr] ?: continue
+            if (n >= 2) found.add(known to n)
+        }
+        found.sortByDescending { it.second }
+        var added = 0
+        for ((known, n) in found) {
+            if (added == limit) break  // no more than this can ever be shown
+            val word = applyCase(prefix, known.shown)
             if (!seen.add(word)) continue
-            val latin = if (cyrillic) applyCase(prefix, spell(cyr, exceptions)) else if (arabic) applyCase(prefix, transliterate(cyr, exceptions)) else word
-            boosted.add(Suggestion(word, applyCase(prefix, cyr), latin) to n)
+            val latin = if (cyrillic) applyCase(prefix, spell(known.cyr, exceptions)) else if (arabic) applyCase(prefix, transliterate(known.cyr, exceptions)) else word
+            boosted.add(Suggestion(word, applyCase(prefix, known.cyr), latin) to n)
+            added++
         }
         boosted.sortByDescending { it.second }
         return (boosted.map { it.first } + rest).take(limit)
     }
 
-    private fun applyLearnedBitik(hits: List<Suggestion>, readings: List<List<String>>, limit: Int): List<Suggestion> {
+    /** [firsts]: the letters a word the glyphs stand for can start with, so only those are looked at. */
+    private fun applyLearnedBitik(hits: List<Suggestion>, readings: List<List<String>>, firsts: Set<Char>, limit: Int): List<Suggestion> {
         val learned = LearnedWords.snapshot()
         if (learned.isEmpty()) return hits
+        updateLearnedIndex()
         val boosted = ArrayList<Pair<Suggestion, Int>>()
         val rest = ArrayList<Suggestion>()
         val seen = HashSet<String>()
@@ -608,9 +662,18 @@ object WordSuggestionEngine {
             val n = learned[h.word]
             if (n != null) boosted.add(h to n) else rest.add(h)
         }
-        for ((cyr, n) in learned) {
-            if (n < 2 || cyr in seen || bitikMatch(cyr, readings) <= 0) continue
+        val found = ArrayList<Pair<String, Int>>()
+        for (first in firsts) for (known in learnedIndex.subMap(first.toString(), true, first + "\uffff", false).values) {
+            val n = learned[known.cyr] ?: continue
+            if (n >= 2 && known.cyr !in seen) found.add(known.cyr to n)
+        }
+        found.sortByDescending { it.second }
+        var added = 0
+        for ((cyr, n) in found) {
+            if (added == limit) break
+            if (bitikMatch(cyr, readings) <= 0) continue
             boosted.add(Suggestion(cyr, cyr, transliterate(cyr, exceptions)) to n)
+            added++
         }
         boosted.sortByDescending { it.second }
         return (boosted.map { it.first } + rest).take(limit)
