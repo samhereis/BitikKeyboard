@@ -1,0 +1,333 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		020A18D6BC66329C617572C2 /* AlphabeticalReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2471B0A3402D8F0EDF2A3688 /* AlphabeticalReview.swift */; };
+		1033B9ACE9052CE9AD428958 /* yudakhin_headwords.txt in Resources */ = {isa = PBXBuildFile; fileRef = 08F41E03A886763662E2FD2F /* yudakhin_headwords.txt */; };
+		48D3FC122319731F07D2FA41 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFE6C3677AD5037B5C8240B2 /* Store.swift */; };
+		67267633402AE13983CA2E5E /* FlowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8738F0AA61EB4D858D27F4C6 /* FlowLayout.swift */; };
+		77AFB1959BC5DC120A863FB4 /* words_all.tsv in Resources */ = {isa = PBXBuildFile; fileRef = 96E5CBF0A864F5A62DD77464 /* words_all.tsv */; };
+		A5D474280F75CD755CB9B08F /* GeminiReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA8C390C0D34B95A7A967E07 /* GeminiReview.swift */; };
+		BDCE6235CFBCF67380D9D41C /* WordLabelerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE670EA1798EBE548741FCE2 /* WordLabelerApp.swift */; };
+		FB9D1B2B746A715F92710AC0 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4476D4093F208ED669AD7095 /* ContentView.swift */; };
+		FC4191020151FC4D6EC2B39D /* decision_checkpoint.json in Resources */ = {isa = PBXBuildFile; fileRef = 1994FEF33F017A626828EBE8 /* decision_checkpoint.json */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		08F41E03A886763662E2FD2F /* yudakhin_headwords.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = yudakhin_headwords.txt; sourceTree = "<group>"; };
+		0AB65D82157A724E20EF702C /* WordLabeler.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WordLabeler.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1994FEF33F017A626828EBE8 /* decision_checkpoint.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = decision_checkpoint.json; sourceTree = "<group>"; };
+		2471B0A3402D8F0EDF2A3688 /* AlphabeticalReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlphabeticalReview.swift; sourceTree = "<group>"; };
+		4476D4093F208ED669AD7095 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		8738F0AA61EB4D858D27F4C6 /* FlowLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowLayout.swift; sourceTree = "<group>"; };
+		96E5CBF0A864F5A62DD77464 /* words_all.tsv */ = {isa = PBXFileReference; lastKnownFileType = text; path = words_all.tsv; sourceTree = "<group>"; };
+		BA8C390C0D34B95A7A967E07 /* GeminiReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeminiReview.swift; sourceTree = "<group>"; };
+		DFE6C3677AD5037B5C8240B2 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		FE670EA1798EBE548741FCE2 /* WordLabelerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordLabelerApp.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		2CC224CE18912657671870DE /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				0AB65D82157A724E20EF702C /* WordLabeler.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		4432D889215E3CFB2639A000 = {
+			isa = PBXGroup;
+			children = (
+				60AE20AFF92AED8D6FF812A4 /* Resources */,
+				92EADF4612C0E06C3F995362 /* Sources */,
+				2CC224CE18912657671870DE /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		60AE20AFF92AED8D6FF812A4 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				1994FEF33F017A626828EBE8 /* decision_checkpoint.json */,
+				96E5CBF0A864F5A62DD77464 /* words_all.tsv */,
+				08F41E03A886763662E2FD2F /* yudakhin_headwords.txt */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		92EADF4612C0E06C3F995362 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				2471B0A3402D8F0EDF2A3688 /* AlphabeticalReview.swift */,
+				4476D4093F208ED669AD7095 /* ContentView.swift */,
+				8738F0AA61EB4D858D27F4C6 /* FlowLayout.swift */,
+				BA8C390C0D34B95A7A967E07 /* GeminiReview.swift */,
+				DFE6C3677AD5037B5C8240B2 /* Store.swift */,
+				FE670EA1798EBE548741FCE2 /* WordLabelerApp.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		2DDF330056FFD054E1A4FE74 /* WordLabeler */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FF19592A29F9FAFE9187F549 /* Build configuration list for PBXNativeTarget "WordLabeler" */;
+			buildPhases = (
+				90474E58FECB0ED4B59BBD28 /* Sources */,
+				8BFD8A738D8E1F40276FB099 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = WordLabeler;
+			packageProductDependencies = (
+			);
+			productName = WordLabeler;
+			productReference = 0AB65D82157A724E20EF702C /* WordLabeler.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		72E1B99A837961EC591185AB /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+			};
+			buildConfigurationList = 84CEE96F70A1F02997C402E5 /* Build configuration list for PBXProject "WordLabeler" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 4432D889215E3CFB2639A000;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 2CC224CE18912657671870DE /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				2DDF330056FFD054E1A4FE74 /* WordLabeler */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		8BFD8A738D8E1F40276FB099 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FC4191020151FC4D6EC2B39D /* decision_checkpoint.json in Resources */,
+				77AFB1959BC5DC120A863FB4 /* words_all.tsv in Resources */,
+				1033B9ACE9052CE9AD428958 /* yudakhin_headwords.txt in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		90474E58FECB0ED4B59BBD28 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				020A18D6BC66329C617572C2 /* AlphabeticalReview.swift in Sources */,
+				FB9D1B2B746A715F92710AC0 /* ContentView.swift in Sources */,
+				67267633402AE13983CA2E5E /* FlowLayout.swift in Sources */,
+				A5D474280F75CD755CB9B08F /* GeminiReview.swift in Sources */,
+				48D3FC122319731F07D2FA41 /* Store.swift in Sources */,
+				BDCE6235CFBCF67380D9D41C /* WordLabelerApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A124A94124C551E16A6CF87A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = KBMMPY22UF;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.shoktuk.wordlabeler;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C1A74D9515BF07A156E83D83 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		E1D2B88529E743377CAAF4BC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = KBMMPY22UF;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.shoktuk.wordlabeler;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		F7459F53ECCE2EE08285C948 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		84CEE96F70A1F02997C402E5 /* Build configuration list for PBXProject "WordLabeler" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C1A74D9515BF07A156E83D83 /* Debug */,
+				F7459F53ECCE2EE08285C948 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FF19592A29F9FAFE9187F549 /* Build configuration list for PBXNativeTarget "WordLabeler" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A124A94124C551E16A6CF87A /* Debug */,
+				E1D2B88529E743377CAAF4BC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 72E1B99A837961EC591185AB /* Project object */;
+}

@@ -1,0 +1,794 @@
+word	decision	reason
+атлетчиси	keep	Apertium analyzer+generator round trip (dictionary root): атлет → атлетчи via элчи<n><px3sp><nom>
+атлетчилеринин	keep	Apertium analyzer+generator round trip (dictionary root): атлет → атлетчи via элчи<n><pl><px3sp><gen>
+атлетчилерден	keep	Apertium analyzer+generator round trip (dictionary root): атлет → атлетчи via элчи<n><pl><abl>
+активсиз	keep	Apertium analyzer+generator round trip (dictionary root): актив → активсиз via деңиз<n><attr>
+атлетчинин	keep	Apertium analyzer+generator round trip (dictionary root): атлет → атлетчи via элчи<n><gen>
+архивчи	keep	Apertium analyzer+generator round trip (dictionary root): архив → архивчи via элчи<n><attr>
+аппаратсыз	keep	Apertium analyzer+generator round trip (dictionary root): аппарат → аппаратсыз via кыз<n><attr>
+атлетчилерге	keep	Apertium analyzer+generator round trip (dictionary root): атлет → атлетчи via элчи<n><pl><dat>
+атлетчилерин	keep	Apertium analyzer+generator round trip (dictionary root): атлет → атлетчи via элчи<n><pl><px3sp><acc>
+атлетчилерди	keep	Apertium analyzer+generator round trip (dictionary root): атлет → атлетчи via элчи<n><pl><acc>
+архивчилери	keep	Apertium analyzer+generator round trip (dictionary root): архив → архивчи via элчи<n><pl><px3sp><nom>
+атлетчилерине	keep	Apertium analyzer+generator round trip (dictionary root): атлет → атлетчи via элчи<n><pl><px3sp><dat>
+активдүүбү	keep	Apertium analyzer+generator round trip (dictionary root): активдүү via активдүү<adj>+бы<qst>
+атлетчини	keep	Apertium analyzer+generator round trip (dictionary root): атлет → атлетчи via элчи<n><acc>
+академигине	keep	Apertium analyzer+generator round trip (dictionary root): академик via академик<n><px3sp><dat>
+арматуралуу	keep	Apertium analyzer+generator round trip (dictionary root): арматура → арматуралуу via аттуу<adj>
+армиясыз	keep	Apertium analyzer+generator round trip (dictionary root): армия → армиясыз via кыз<n><attr>
+атмосферасыз	keep	Apertium analyzer+generator round trip (dictionary root): атмосфера → атмосферасыз via кыз<n><attr>
+академигиңиздер	keep	Apertium analyzer+generator round trip (dictionary root): академик via академик<n><px2pl><frm><nom>
+академигибиз	keep	Apertium analyzer+generator round trip (dictionary root): академик via академик<n><px1pl><nom>
+архивчилер	keep	Apertium analyzer+generator round trip (dictionary root): архив → архивчи via элчи<n><pl><nom>
+архивчилердин	keep	Apertium analyzer+generator round trip (dictionary root): архив → архивчи via элчи<n><pl><gen>
+активдүүсүзбү	keep	Apertium analyzer+generator round trip (dictionary root): активдүү via активдүү<adj>+э<cop><aor><p2><frm><sg>+бы<qst>
+акварелдери	keep	Apertium analyzer+generator round trip (dictionary root): акварель via акварель<n><pl><px3sp><nom>
+акварелге	keep	Apertium analyzer+generator round trip (dictionary root): акварель via акварель<n><dat>
+академигиңдин	keep	Apertium analyzer+generator round trip (dictionary root): академик via академик<n><px2sg><gen>
+атлетчилеринен	keep	Apertium analyzer+generator round trip (dictionary root): атлет → атлетчи via элчи<n><pl><px3sp><abl>
+атеистсиз	keep	Apertium analyzer+generator round trip (dictionary root): атеист → атеистсиз via деңиз<n><attr>
+алкоголунун	keep	Apertium analyzer+generator round trip (dictionary root): алкоголь via алкоголь<n><px3sp><gen>
+акциялуу	keep	Apertium analyzer+generator round trip (dictionary root): акция → акциялуу via аттуу<adj>
+атмосфералуу	keep	Apertium analyzer+generator round trip (dictionary root): атмосфера → атмосфералуу via аттуу<adj>
+академиялуу	keep	Apertium analyzer+generator round trip (dictionary root): академия → академиялуу via аттуу<adj>
+бюджетсиз	keep	Apertium analyzer+generator round trip (dictionary root): бюджет → бюджетсиз via деңиз<n><attr>
+бактериялуу	keep	Apertium analyzer+generator round trip (dictionary root): бактерия → бактериялуу via аттуу<adj>
+банкроттуулук	keep	Apertium analyzer+generator round trip (dictionary root): банкрот → банкроттуулук via улуулук<n><attr>
+бензинсиз	keep	Apertium analyzer+generator round trip (dictionary root): бензин → бензинсиз via деңиз<n><attr>
+банкроттуулукка	keep	Apertium analyzer+generator round trip (dictionary root): банкрот → банкроттуулук via улуулук<n><dat>
+баланстуулук	keep	Apertium analyzer+generator round trip (dictionary root): баланс → баланстуулук via улуулук<n><attr>
+векселдеринин	keep	Apertium analyzer+generator round trip (dictionary root): вексель via вексель<n><pl><px3sp><gen>
+векселге	keep	Apertium analyzer+generator round trip (dictionary root): вексель via вексель<n><dat>
+варианттуулугу	keep	Apertium analyzer+generator round trip (dictionary root): вариант → варианттуулук via улуулук<n><px3sp><nom>
+витаминдүүлүгү	keep	Apertium analyzer+generator round trip (dictionary root): витамин → витаминдүүлүк via көркөмдүк<n><px3sp><nom>
+векселде	keep	Apertium analyzer+generator round trip (dictionary root): вексель via вексель<n><loc>
+векселдерге	keep	Apertium analyzer+generator round trip (dictionary root): вексель via вексель<n><pl><dat>
+витаминсиз	keep	Apertium analyzer+generator round trip (dictionary root): витамин → витаминсиз via деңиз<n><attr>
+векселдерден	keep	Apertium analyzer+generator round trip (dictionary root): вексель via вексель<n><pl><abl>
+векселдерине	keep	Apertium analyzer+generator round trip (dictionary root): вексель via вексель<n><pl><px3sp><dat>
+векселден	keep	Apertium analyzer+generator round trip (dictionary root): вексель via вексель<n><abl>
+варианттуулук	keep	Apertium analyzer+generator round trip (dictionary root): вариант → варианттуулук via улуулук<n><attr>
+вагонсуз	keep	Apertium analyzer+generator round trip (dictionary root): вагон → вагонсуз via туз<n><attr>
+варианттуулукка	keep	Apertium analyzer+generator round trip (dictionary root): вариант → варианттуулук via улуулук<n><dat>
+валютасыз	keep	Apertium analyzer+generator round trip (dictionary root): валюта → валютасыз via кыз<n><attr>
+взводуман	keep	Apertium analyzer+generator round trip (dictionary root): взвод via взвод<n><px1sg><abl>
+графигим	keep	Apertium analyzer+generator round trip (dictionary root): график via график<n><px1sg><nom>
+гарантиялоо	keep	Apertium analyzer+generator round trip (dictionary root): гарантияла via гарантияла<v><iv><ger><nom>
+графигинен	keep	Apertium analyzer+generator round trip (dictionary root): график via график<n><px3sp><abl>
+графигиңиз	keep	Apertium analyzer+generator round trip (dictionary root): график via график<n><px2sg><frm><nom>
+графигимди	keep	Apertium analyzer+generator round trip (dictionary root): график via график<n><px1sg><acc>
+графигиңизди	keep	Apertium analyzer+generator round trip (dictionary root): график via график<n><px2sg><frm><acc>
+гарантиялуу	keep	Apertium analyzer+generator round trip (dictionary root): гарантия → гарантиялуу via аттуу<adj>
+графигибиз	keep	Apertium analyzer+generator round trip (dictionary root): график via график<n><px1pl><nom>
+граждандуулук	keep	Apertium analyzer+generator round trip (dictionary root): граждан → граждандуулук via улуулук<n><attr>
+гражданча	keep	Apertium analyzer+generator round trip (dictionary root): граждан via граждан<n><equ>
+графигиңизге	keep	Apertium analyzer+generator round trip (dictionary root): график via график<n><px2sg><frm><dat>
+гезитсиз	keep	Apertium analyzer+generator round trip (dictionary root): гезит → гезитсиз via деңиз<n><attr>
+графигиме	keep	Apertium analyzer+generator round trip (dictionary root): график via график<n><px1sg><dat>
+гектарча	keep	Apertium analyzer+generator round trip (dictionary root): гектар via гектар<n><equ>
+граждандуулукту	keep	Apertium analyzer+generator round trip (dictionary root): граждан → граждандуулук via улуулук<n><acc>
+граждандуулуктун	keep	Apertium analyzer+generator round trip (dictionary root): граждан → граждандуулук via улуулук<n><gen>
+графигиндеги	keep	Apertium analyzer+generator round trip (dictionary root): график via график<n><px3sp><loc><attr>
+гарантиялоого	keep	Apertium analyzer+generator round trip (dictionary root): гарантияла via гарантияла<v><iv><ger><dat>
+граждандуулугу	keep	Apertium analyzer+generator round trip (dictionary root): граждан → граждандуулук via улуулук<n><px3sp><nom>
+графигиңди	keep	Apertium analyzer+generator round trip (dictionary root): график via график<n><px2sg><acc>
+гипотезасыз	keep	Apertium analyzer+generator round trip (dictionary root): гипотеза → гипотезасыз via кыз<n><attr>
+графигибизге	keep	Apertium analyzer+generator round trip (dictionary root): график via график<n><px1pl><dat>
+графигибизди	keep	Apertium analyzer+generator round trip (dictionary root): график via график<n><px1pl><acc>
+генетикалуу	keep	Apertium analyzer+generator round trip (dictionary root): генетика → генетикалуу via аттуу<adj>
+генералча	keep	Apertium analyzer+generator round trip (dictionary root): генерал via генерал<n><equ>
+деталын	keep	Apertium analyzer+generator round trip (dictionary root): деталь via деталь<n><px3sp><acc>
+диетасыз	keep	Apertium analyzer+generator round trip (dictionary root): диета → диетасыз via кыз<n><attr>
+деталдардан	keep	Apertium analyzer+generator round trip (dictionary root): деталь via деталь<n><pl><abl>
+дипломсуз	keep	Apertium analyzer+generator round trip (dictionary root): диплом → дипломсуз via туз<n><attr>
+директорлуктан	keep	Apertium analyzer+generator round trip (dictionary root): директор → директорлук via улуулук<n><abl>
+директорлукту	keep	Apertium analyzer+generator round trip (dictionary root): директор → директорлук via улуулук<n><acc>
+демократиялуулук	keep	Apertium analyzer+generator round trip (dictionary root): демократия → демократиялуулук via улуулук<n><attr>
+долларлуу	keep	Apertium analyzer+generator round trip (dictionary root): доллар → долларлуу via аттуу<adj>
+деталдарда	keep	Apertium analyzer+generator round trip (dictionary root): деталь via деталь<n><pl><loc>
+долларсыз	keep	Apertium analyzer+generator round trip (dictionary root): доллар → долларсыз via кыз<n><attr>
+депутатсыз	keep	Apertium analyzer+generator round trip (dictionary root): депутат → депутатсыз via кыз<n><attr>
+деталдын	keep	Apertium analyzer+generator round trip (dictionary root): деталь via деталь<n><gen>
+деталга	keep	Apertium analyzer+generator round trip (dictionary root): деталь via деталь<n><dat>
+деталдарынын	keep	Apertium analyzer+generator round trip (dictionary root): деталь via деталь<n><pl><px3sp><gen>
+директорлугун	keep	Apertium analyzer+generator round trip (dictionary root): директор → директорлук via улуулук<n><px3sp><acc>
+демократиясыз	keep	Apertium analyzer+generator round trip (dictionary root): демократия → демократиясыз via кыз<n><attr>
+диаметрлүү	keep	Apertium analyzer+generator round trip (dictionary root): диаметр → диаметрлүү via күчтүү<adj>
+деталына	keep	Apertium analyzer+generator round trip (dictionary root): деталь via деталь<n><px3sp><dat>
+докторлукка	keep	Apertium analyzer+generator round trip (dictionary root): доктор → докторлук via улуулук<n><dat>
+директорлугунун	keep	Apertium analyzer+generator round trip (dictionary root): директор → директорлук via улуулук<n><px3sp><gen>
+декларациясыз	keep	Apertium analyzer+generator round trip (dictionary root): декларация → декларациясыз via кыз<n><attr>
+деталда	keep	Apertium analyzer+generator round trip (dictionary root): деталь via деталь<n><loc>
+декабрларда	keep	Apertium analyzer+generator round trip (dictionary root): декабрь via декабрь<n><pl><loc>
+дуэли	keep	Apertium analyzer+generator round trip (dictionary root): дуэль via дуэль<n><px3sp><nom>
+докторлугумду	keep	Apertium analyzer+generator round trip (dictionary root): доктор → докторлук via улуулук<n><px1sg><acc>
+демагогиялык	keep	Apertium analyzer+generator round trip (dictionary root): демагогия → демагогиялык via байлык<n><attr>
+демократиялуулуктун	keep	Apertium analyzer+generator round trip (dictionary root): демократия → демократиялуулук via улуулук<n><gen>
+демократиялуулугу	keep	Apertium analyzer+generator round trip (dictionary root): демократия → демократиялуулук via улуулук<n><px3sp><nom>
+дублёрсуз	keep	Apertium analyzer+generator round trip (dictionary root): дублёр → дублёрсуз via туз<n><attr>
+дуэлден	keep	Apertium analyzer+generator round trip (dictionary root): дуэль via дуэль<n><abl>
+дипломдуулук	keep	Apertium analyzer+generator round trip (dictionary root): диплом → дипломдуулук via улуулук<n><attr>
+дисциплиналуу	keep	Apertium analyzer+generator round trip (dictionary root): дисциплина → дисциплиналуу via аттуу<adj>
+деталдарында	keep	Apertium analyzer+generator round trip (dictionary root): деталь via деталь<n><pl><px3sp><loc>
+дуэлдеги	keep	Apertium analyzer+generator round trip (dictionary root): дуэль via дуэль<n><loc><attr>
+документалдуулук	keep	Apertium analyzer+generator round trip (dictionary root): документалдуу → документалдуулук via улуулук<n><attr>
+деталдан	keep	Apertium analyzer+generator round trip (dictionary root): деталь via деталь<n><abl>
+дипломатиялуу	keep	Apertium analyzer+generator round trip (dictionary root): дипломатия → дипломатиялуу via аттуу<adj>
+дуэлдин	keep	Apertium analyzer+generator round trip (dictionary root): дуэль via дуэль<n><gen>
+декларациялуу	keep	Apertium analyzer+generator round trip (dictionary root): декларация → декларациялуу via аттуу<adj>
+докторлугуна	keep	Apertium analyzer+generator round trip (dictionary root): доктор → докторлук via улуулук<n><px3sp><dat>
+документалдуулукка	keep	Apertium analyzer+generator round trip (dictionary root): документалдуу → документалдуулук via улуулук<n><dat>
+докторлугу	keep	Apertium analyzer+generator round trip (dictionary root): доктор → докторлук via улуулук<n><px3sp><nom>
+дуэлине	keep	Apertium analyzer+generator round trip (dictionary root): дуэль via дуэль<n><px3sp><dat>
+демократиялуулугунун	keep	Apertium analyzer+generator round trip (dictionary root): демократия → демократиялуулук via улуулук<n><px3sp><gen>
+демагогиялуу	keep	Apertium analyzer+generator round trip (dictionary root): демагогия → демагогиялуу via аттуу<adj>
+декабрларында	keep	Apertium analyzer+generator round trip (dictionary root): декабрь via декабрь<n><pl><px3sp><loc>
+динамикалуулугун	keep	Apertium analyzer+generator round trip (dictionary root): динамика → динамикалуулук via улуулук<n><px3sp><acc>
+демократиялуулугун	keep	Apertium analyzer+generator round trip (dictionary root): демократия → демократиялуулук via улуулук<n><px3sp><acc>
+демократтуулугу	keep	Apertium analyzer+generator round trip (dictionary root): демократ → демократтуулук via улуулук<n><px3sp><nom>
+дисциплинасыз	keep	Apertium analyzer+generator round trip (dictionary root): дисциплина → дисциплинасыз via кыз<n><attr>
+демократиялуулугуна	keep	Apertium analyzer+generator round trip (dictionary root): демократия → демократиялуулук via улуулук<n><px3sp><dat>
+деталдардагы	keep	Apertium analyzer+generator round trip (dictionary root): деталь via деталь<n><pl><loc><attr>
+деталдарынан	keep	Apertium analyzer+generator round trip (dictionary root): деталь via деталь<n><pl><px3sp><abl>
+деталынан	keep	Apertium analyzer+generator round trip (dictionary root): деталь via деталь<n><px3sp><abl>
+диагнозсуз	keep	Apertium analyzer+generator round trip (dictionary root): диагноз → диагнозсуз via туз<n><attr>
+жоём	keep	Apertium analyzer+generator round trip (dictionary root): жой via жой<v><iv><aor><p1><sg>
+жоёлу	keep	Apertium analyzer+generator round trip (dictionary root): жой via жой<v><iv><opt><p1><pl>
+журналистсиз	keep	Apertium analyzer+generator round trip (dictionary root): журналист → журналистсиз via деңиз<n><attr>
+жоёрун	keep	Apertium analyzer+generator round trip (dictionary root): жой via жой<v><iv><ger_fut><px3sp><acc>
+жоёруна	keep	Apertium analyzer+generator round trip (dictionary root): жой via жой<v><iv><ger_fut><px3sp><dat>
+жоёюн	keep	Apertium analyzer+generator round trip (dictionary root): жой via жой<v><iv><opt><p1><sg>
+жоёру	keep	Apertium analyzer+generator round trip (dictionary root): жой via жой<v><iv><ger_fut><px3sp><nom>
+жоёбу	keep	Apertium analyzer+generator round trip (dictionary root): жой via жой<v><iv><aor><p3><pl>+бы<qst>
+жоёсуң	keep	Apertium analyzer+generator round trip (dictionary root): жой via жой<v><iv><aor><p2><sg>
+инфекциялуу	keep	Apertium analyzer+generator round trip (dictionary root): инфекция → инфекциялуу via аттуу<adj>
+идеалдуулук	keep	Apertium analyzer+generator round trip (dictionary root): идеал → идеалдуулук via улуулук<n><attr>
+идеалдуулукка	keep	Apertium analyzer+generator round trip (dictionary root): идеал → идеалдуулук via улуулук<n><dat>
+идеясыз	keep	Apertium analyzer+generator round trip (dictionary root): идея → идеясыз via кыз<n><attr>
+идеологиясыз	keep	Apertium analyzer+generator round trip (dictionary root): идеология → идеологиясыз via кыз<n><attr>
+идеалдуулукту	keep	Apertium analyzer+generator round trip (dictionary root): идеал → идеалдуулук via улуулук<n><acc>
+июндарында	keep	Apertium analyzer+generator round trip (dictionary root): июнь via июнь<n><pl><px3sp><loc>
+идеялуулук	keep	Apertium analyzer+generator round trip (dictionary root): идея → идеялуулук via улуулук<n><attr>
+идеялуулугу	keep	Apertium analyzer+generator round trip (dictionary root): идея → идеялуулук via улуулук<n><px3sp><nom>
+идеалдуулугу	keep	Apertium analyzer+generator round trip (dictionary root): идеал → идеалдуулук via улуулук<n><px3sp><nom>
+индекстелбеген	keep	Apertium analyzer+generator round trip (dictionary root): индекс via индексте<v><tv><pass><neg><ger_past><nom>
+инфекциясыз	keep	Apertium analyzer+generator round trip (dictionary root): инфекция → инфекциясыз via кыз<n><attr>
+июлдарында	keep	Apertium analyzer+generator round trip (dictionary root): июль via июль<n><pl><px3sp><loc>
+индекстелиши	keep	Apertium analyzer+generator round trip (dictionary root): индекс via индексте<v><tv><pass><ger_pres><px3sp><nom>
+индекстелишин	keep	Apertium analyzer+generator round trip (dictionary root): индекс via индексте<v><tv><pass><ger_pres><px3sp><acc>
+идеалдуулуктан	keep	Apertium analyzer+generator round trip (dictionary root): идеал → идеалдуулук via улуулук<n><abl>
+индекстелүүчү	keep	Apertium analyzer+generator round trip (dictionary root): индекс via индексте<v><tv><pass><gpr_pot>
+июнун	keep	Apertium analyzer+generator round trip (dictionary root): июнь via июнь<n><px3sp><acc>
+идеалдуулугун	keep	Apertium analyzer+generator round trip (dictionary root): идеал → идеалдуулук via улуулук<n><px3sp><acc>
+идеалсыз	keep	Apertium analyzer+generator round trip (dictionary root): идеал → идеалсыз via кыз<n><attr>
+идеалистче	keep	Apertium analyzer+generator round trip (dictionary root): идеалист via идеалист<n><equ>
+интернационалдуулук	keep	Apertium analyzer+generator round trip (dictionary root): интернационал → интернационалдуулук via улуулук<n><attr>
+июлун	keep	Apertium analyzer+generator round trip (dictionary root): июль via июль<n><px3sp><acc>
+июлдабы	keep	Apertium analyzer+generator round trip (dictionary root): июль via июль<n><loc>+бы<qst>
+идеяман	keep	Apertium analyzer+generator round trip (dictionary root): идея via идея<n><px1sg><abl>
+интернационалдуулукка	keep	Apertium analyzer+generator round trip (dictionary root): интернационал → интернационалдуулук via улуулук<n><dat>
+кафедралуу	keep	Apertium analyzer+generator round trip (dictionary root): кафедра → кафедралуу via аттуу<adj>
+клеткалуулар	keep	Apertium analyzer+generator round trip (dictionary root): клетка → клеткалуу via аттуу<adj><subst><pl><nom>
+командачынын	keep	Apertium analyzer+generator round trip (dictionary root): команда → командачы via малчы<n><gen>
+контролдо	keep	Apertium analyzer+generator round trip (dictionary root): контроль via контроль<n><loc>
+княздын	keep	Apertium analyzer+generator round trip (dictionary root): князь via князь<n><gen>
+княздар	keep	Apertium analyzer+generator round trip (dictionary root): князь via князь<n><pl><nom>
+королдордун	keep	Apertium analyzer+generator round trip (dictionary root): король via король<n><pl><gen>
+комплекстүүлүк	keep	Apertium analyzer+generator round trip (dictionary root): комплекс → комплекстүүлүк via көркөмдүк<n><attr>
+коёлубу	keep	Apertium analyzer+generator round trip (dictionary root): кой via кой<v><tv><opt><p1><pl>+бы<qst>
+кабелинин	keep	Apertium analyzer+generator round trip (dictionary root): кабель via кабель<n><px3sp><gen>
+королдорунун	keep	Apertium analyzer+generator round trip (dictionary root): король via король<n><pl><px3sp><gen>
+коёорун	keep	Apertium analyzer+generator round trip (dictionary root): кой via кой<v><tv><ger_ppot><px3sp><acc>
+конкурссуз	keep	Apertium analyzer+generator round trip (dictionary root): конкурс → конкурссуз via туз<n><attr>
+коёруңду	keep	Apertium analyzer+generator round trip (dictionary root): кой via кой<v><tv><ger_fut><px2sg><acc>
+королду	keep	Apertium analyzer+generator round trip (dictionary root): король via король<n><acc>
+конкреттүүлүгү	keep	Apertium analyzer+generator round trip (dictionary root): конкреттүү → конкреттүүлүк via көркөмдүк<n><px3sp><nom>
+коёрум	keep	Apertium analyzer+generator round trip (dictionary root): кой via кой<v><tv><ger_fut><px1sg><nom>
+кабелине	keep	Apertium analyzer+generator round trip (dictionary root): кабель via кабель<n><px3sp><dat>
+контролуна	keep	Apertium analyzer+generator round trip (dictionary root): контроль via контроль<n><px3sp><dat>
+колониялуу	keep	Apertium analyzer+generator round trip (dictionary root): колония → колониялуу via аттуу<adj>
+карантинсиз	keep	Apertium analyzer+generator round trip (dictionary root): карантин → карантинсиз via деңиз<n><attr>
+коёрдун	keep	Apertium analyzer+generator round trip (dictionary root): кой via кой<v><tv><ger_fut><gen>
+конкреттүүлүккө	keep	Apertium analyzer+generator round trip (dictionary root): конкреттүү → конкреттүүлүк via көркөмдүк<n><dat>
+княздардын	keep	Apertium analyzer+generator round trip (dictionary root): князь via князь<n><pl><gen>
+кабелге	keep	Apertium analyzer+generator round trip (dictionary root): кабель via кабель<n><dat>
+кабелдерге	keep	Apertium analyzer+generator round trip (dictionary root): кабель via кабель<n><pl><dat>
+категориялуу	keep	Apertium analyzer+generator round trip (dictionary root): категория → категориялуу via аттуу<adj>
+командачылыгын	keep	Apertium analyzer+generator round trip (dictionary root): команда via командачылык<n><px3sp><acc>
+княздарынын	keep	Apertium analyzer+generator round trip (dictionary root): князь via князь<n><pl><px3sp><gen>
+контролдогу	keep	Apertium analyzer+generator round trip (dictionary root): контроль via контроль<n><loc><attr>
+княздары	keep	Apertium analyzer+generator round trip (dictionary root): князь via князь<n><pl><px3sp><nom>
+контролундагы	keep	Apertium analyzer+generator round trip (dictionary root): контроль via контроль<n><px3sp><loc><attr>
+королдон	keep	Apertium analyzer+generator round trip (dictionary root): король via король<n><abl>
+комплекстүүлүккө	keep	Apertium analyzer+generator round trip (dictionary root): комплекс → комплекстүүлүк via көркөмдүк<n><dat>
+коёрумду	keep	Apertium analyzer+generator round trip (dictionary root): кой via кой<v><tv><ger_fut><px1sg><acc>
+конституциялуулугунда	keep	Apertium analyzer+generator round trip (dictionary root): конституция → конституциялуулук via улуулук<n><px3sp><loc>
+кабелдерде	keep	Apertium analyzer+generator round trip (dictionary root): кабель via кабель<n><pl><loc>
+командасыз	keep	Apertium analyzer+generator round trip (dictionary root): команда → командасыз via кыз<n><attr>
+коёрубуз	keep	Apertium analyzer+generator round trip (dictionary root): кой via кой<v><tv><ger_fut><px1pl><nom>
+комплекстүүлүгү	keep	Apertium analyzer+generator round trip (dictionary root): комплекс → комплекстүүлүк via көркөмдүк<n><px3sp><nom>
+комбинациялуу	keep	Apertium analyzer+generator round trip (dictionary root): комбинация → комбинациялуу via аттуу<adj>
+князга	keep	Apertium analyzer+generator round trip (dictionary root): князь via князь<n><dat>
+командачыларынын	keep	Apertium analyzer+generator round trip (dictionary root): команда → командачы via малчы<n><pl><px3sp><gen>
+командачылары	keep	Apertium analyzer+generator round trip (dictionary root): команда → командачы via малчы<n><pl><px3sp><nom>
+кредитсиз	keep	Apertium analyzer+generator round trip (dictionary root): кредит → кредитсиз via деңиз<n><attr>
+клеткалуулардын	keep	Apertium analyzer+generator round trip (dictionary root): клетка → клеткалуу via аттуу<adj><subst><pl><gen>
+коёрду	keep	Apertium analyzer+generator round trip (dictionary root): кой via кой<v><tv><ger_fut><acc>
+коёрубузду	keep	Apertium analyzer+generator round trip (dictionary root): кой via кой<v><tv><ger_fut><px1pl><acc>
+королун	keep	Apertium analyzer+generator round trip (dictionary root): король via король<n><px3sp><acc>
+клеткалууларда	keep	Apertium analyzer+generator round trip (dictionary root): клетка → клеткалуу via аттуу<adj><subst><pl><loc>
+клеткасыз	keep	Apertium analyzer+generator round trip (dictionary root): клетка → клеткасыз via кыз<n><attr>
+командачысына	keep	Apertium analyzer+generator round trip (dictionary root): команда → командачы via малчы<n><px3sp><dat>
+кассалуу	keep	Apertium analyzer+generator round trip (dictionary root): касса → кассалуу via аттуу<adj>
+компетенциялуу	keep	Apertium analyzer+generator round trip (dictionary root): компетенция → компетенциялуу via аттуу<adj>
+конкреттүүлүктүн	keep	Apertium analyzer+generator round trip (dictionary root): конкреттүү → конкреттүүлүк via көркөмдүк<n><gen>
+кодсуз	keep	Apertium analyzer+generator round trip (dictionary root): код → кодсуз via туз<n><attr>
+командачысын	keep	Apertium analyzer+generator round trip (dictionary root): команда → командачы via малчы<n><px3sp><acc>
+командалыгы	keep	Apertium analyzer+generator round trip (dictionary root): команда → командалык via байлык<n><px3sp><nom>
+коёорго	keep	Apertium analyzer+generator round trip (dictionary root): кой via кой<v><tv><ger_ppot><dat>
+конституциясыз	keep	Apertium analyzer+generator round trip (dictionary root): конституция → конституциясыз via кыз<n><attr>
+кампачылар	keep	Apertium analyzer+generator round trip (dictionary root): кампа → кампачы via малчы<n><pl><nom>
+коёору	keep	Apertium analyzer+generator round trip (dictionary root): кой via кой<v><tv><ger_ppot><px3sp><nom>
+кальцийлүү	keep	Apertium analyzer+generator round trip (dictionary root): кальций → кальцийлүү via күчтүү<adj>
+киносуз	keep	Apertium analyzer+generator round trip (dictionary root): кино → киносуз via туз<n><attr>
+кабелинен	keep	Apertium analyzer+generator round trip (dictionary root): кабель via кабель<n><px3sp><abl>
+королдорду	keep	Apertium analyzer+generator round trip (dictionary root): король via король<n><pl><acc>
+княздарга	keep	Apertium analyzer+generator round trip (dictionary root): князь via князь<n><pl><dat>
+командачыга	keep	Apertium analyzer+generator round trip (dictionary root): команда → командачы via малчы<n><dat>
+командачылыгында	keep	Apertium analyzer+generator round trip (dictionary root): команда via командачылык<n><px3sp><loc>
+кабелдеринин	keep	Apertium analyzer+generator round trip (dictionary root): кабель via кабель<n><pl><px3sp><gen>
+командачылар	keep	Apertium analyzer+generator round trip (dictionary root): команда → командачы via малчы<n><pl><nom>
+коёруңузду	keep	Apertium analyzer+generator round trip (dictionary root): кой via кой<v><tv><ger_fut><px2sg><frm><acc>
+конкреттүүлүктөн	keep	Apertium analyzer+generator round trip (dictionary root): конкреттүү → конкреттүүлүк via көркөмдүк<n><abl>
+контрольсуз	keep	Apertium analyzer+generator round trip (dictionary root): контроль → контрольсуз via туз<n><attr>
+конституциялуулуктун	keep	Apertium analyzer+generator round trip (dictionary root): конституция → конституциялуулук via улуулук<n><gen>
+концертимен	keep	Apertium analyzer+generator round trip (dictionary root): концерт via концерт<n><px1sg><abl>
+кампачыны	keep	Apertium analyzer+generator round trip (dictionary root): кампа → кампачы via малчы<n><acc>
+конкреттүүлүктү	keep	Apertium analyzer+generator round trip (dictionary root): конкреттүү → конкреттүүлүк via көркөмдүк<n><acc>
+кабелден	keep	Apertium analyzer+generator round trip (dictionary root): кабель via кабель<n><abl>
+комплекстүүлүгүн	keep	Apertium analyzer+generator round trip (dictionary root): комплекс → комплекстүүлүк via көркөмдүк<n><px3sp><acc>
+клеткалуулардан	keep	Apertium analyzer+generator round trip (dictionary root): клетка → клеткалуу via аттуу<adj><subst><pl><abl>
+компаниясызбы	keep	Apertium analyzer+generator round trip (dictionary root): компания via компания<n><nom>+э<cop><aor><p2><frm><sg>+бы<qst>
+кабиналуу	keep	Apertium analyzer+generator round trip (dictionary root): кабина → кабиналуу via аттуу<adj>
+классча	keep	Apertium analyzer+generator round trip (dictionary root): класс via класс<n><equ>
+коёор	keep	Apertium analyzer+generator round trip (dictionary root): кой via кой<v><tv><ger_ppot><nom>
+кабелдеги	keep	Apertium analyzer+generator round trip (dictionary root): кабель via кабель<n><loc><attr>
+королдорго	keep	Apertium analyzer+generator round trip (dictionary root): король via король<n><pl><dat>
+коёрунан	keep	Apertium analyzer+generator round trip (dictionary root): кой via кой<v><tv><ger_fut><px3sp><abl>
+коёруң	keep	Apertium analyzer+generator round trip (dictionary root): кой via кой<v><tv><ger_fut><px2sg><nom>
+клеткалууларга	keep	Apertium analyzer+generator round trip (dictionary root): клетка → клеткалуу via аттуу<adj><subst><pl><dat>
+конституциялуулук	keep	Apertium analyzer+generator round trip (dictionary root): конституция → конституциялуулук via улуулук<n><attr>
+кабелдерине	keep	Apertium analyzer+generator round trip (dictionary root): кабель via кабель<n><pl><px3sp><dat>
+кабелдерден	keep	Apertium analyzer+generator round trip (dictionary root): кабель via кабель<n><pl><abl>
+кантончо	keep	Apertium analyzer+generator round trip (dictionary root): кантон via кантон<n><equ>
+концентрациялуу	keep	Apertium analyzer+generator round trip (dictionary root): концентрация → концентрациялуу via аттуу<adj>
+калориясыз	keep	Apertium analyzer+generator round trip (dictionary root): калория → калориясыз via кыз<n><attr>
+композиторсузбу	keep	Apertium analyzer+generator round trip (dictionary root): композитор via композитор<n><nom>+э<cop><aor><p2><frm><sg>+бы<qst>
+королдорунан	keep	Apertium analyzer+generator round trip (dictionary root): король via король<n><pl><px3sp><abl>
+кабинетиңен	keep	Apertium analyzer+generator round trip (dictionary root): кабинет via кабинет<n><px2sg><abl>
+командачылардын	keep	Apertium analyzer+generator round trip (dictionary root): команда → командачы via малчы<n><pl><gen>
+королдордон	keep	Apertium analyzer+generator round trip (dictionary root): король via король<n><pl><abl>
+князынын	keep	Apertium analyzer+generator round trip (dictionary root): князь via князь<n><px3sp><gen>
+коёрубузга	keep	Apertium analyzer+generator round trip (dictionary root): кой via кой<v><tv><ger_fut><px1pl><dat>
+кампачынын	keep	Apertium analyzer+generator round trip (dictionary root): кампа → кампачы via малчы<n><gen>
+королдорунда	keep	Apertium analyzer+generator round trip (dictionary root): король via король<n><pl><px3sp><loc>
+командалыктын	keep	Apertium analyzer+generator round trip (dictionary root): команда → командалык via байлык<n><gen>
+кабелиңди	keep	Apertium analyzer+generator round trip (dictionary root): кабель via кабель<n><px2sg><acc>
+комплекссиз	keep	Apertium analyzer+generator round trip (dictionary root): комплекс → комплекссиз via деңиз<n><attr>
+кабелде	keep	Apertium analyzer+generator round trip (dictionary root): кабель via кабель<n><loc>
+командалыгын	keep	Apertium analyzer+generator round trip (dictionary root): команда → командалык via байлык<n><px3sp><acc>
+конкреттүүлүгүн	keep	Apertium analyzer+generator round trip (dictionary root): конкреттүү → конкреттүүлүк via көркөмдүк<n><px3sp><acc>
+комедиялуулук	keep	Apertium analyzer+generator round trip (dictionary root): комедия → комедиялуулук via улуулук<n><attr>
+композиторсуз	keep	Apertium analyzer+generator round trip (dictionary root): композитор → композиторсуз via туз<n><attr>
+каналча	keep	Apertium analyzer+generator round trip (dictionary root): канал via канал<n><equ>
+каучугу	keep	Apertium analyzer+generator round trip (dictionary root): каучук via каучук<n><px3sp><nom>
+княздарды	keep	Apertium analyzer+generator round trip (dictionary root): князь via князь<n><pl><acc>
+комиссиялыктар	keep	Apertium analyzer+generator round trip (dictionary root): комиссия → комиссиялык via байлык<n><pl><nom>
+коньягынан	keep	Apertium analyzer+generator round trip (dictionary root): коньяк via коньяк<n><px3sp><abl>
+камераман	keep	Apertium analyzer+generator round trip (dictionary root): камера via камера<n><px1sg><abl>
+километрче	keep	Apertium analyzer+generator round trip (dictionary root): километр via километр<n><equ>
+коёруңа	keep	Apertium analyzer+generator round trip (dictionary root): кой via кой<v><tv><ger_fut><px2sg><dat>
+кофесиз	keep	Apertium analyzer+generator round trip (dictionary root): кофе → кофесиз via деңиз<n><attr>
+командачылыгынан	keep	Apertium analyzer+generator round trip (dictionary root): команда via командачылык<n><px3sp><abl>
+легендалуу	keep	Apertium analyzer+generator round trip (dictionary root): легенда → легендалуу via аттуу<adj>
+лимитсиз	keep	Apertium analyzer+generator round trip (dictionary root): лимит → лимитсиз via деңиз<n><attr>
+логикалуулугу	keep	Apertium analyzer+generator round trip (dictionary root): логика → логикалуулук via улуулук<n><px3sp><nom>
+лагерлеринен	keep	Apertium analyzer+generator round trip (dictionary root): лагерь via лагерь<n><pl><px3sp><abl>
+лампалуу	keep	Apertium analyzer+generator round trip (dictionary root): лампа → лампалуу via аттуу<adj>
+лыжачылары	keep	Apertium analyzer+generator round trip (dictionary root): лыжа → лыжачы via малчы<n><pl><px3sp><nom>
+лирикалуулук	keep	Apertium analyzer+generator round trip (dictionary root): лирика → лирикалуулук via улуулук<n><attr>
+лидерлүү	keep	Apertium analyzer+generator round trip (dictionary root): лидер → лидерлүү via күчтүү<adj>
+лыжачылардын	keep	Apertium analyzer+generator round trip (dictionary root): лыжа → лыжачы via малчы<n><pl><gen>
+лагердегилердин	keep	Apertium analyzer+generator round trip (dictionary root): лагерь via лагерь<n><loc><subst><pl><gen>
+литрлүү	keep	Apertium analyzer+generator round trip (dictionary root): литр → литрлүү via күчтүү<adj>
+лыжачынын	keep	Apertium analyzer+generator round trip (dictionary root): лыжа → лыжачы via малчы<n><gen>
+лагердегилер	keep	Apertium analyzer+generator round trip (dictionary root): лагерь via лагерь<n><loc><subst><pl><nom>
+локомотивсиз	keep	Apertium analyzer+generator round trip (dictionary root): локомотив → локомотивсиз via деңиз<n><attr>
+лирикасыз	keep	Apertium analyzer+generator round trip (dictionary root): лирика → лирикасыз via кыз<n><attr>
+логикасыздыктарды	keep	Apertium analyzer+generator round trip (dictionary root): логика → логикасыздык via байлык<n><pl><acc>
+лирикалуулукту	keep	Apertium analyzer+generator round trip (dictionary root): лирика → лирикалуулук via улуулук<n><acc>
+логикалуулук	keep	Apertium analyzer+generator round trip (dictionary root): логика → логикалуулук via улуулук<n><attr>
+лыжачыларды	keep	Apertium analyzer+generator round trip (dictionary root): лыжа → лыжачы via малчы<n><pl><acc>
+лыжачысы	keep	Apertium analyzer+generator round trip (dictionary root): лыжа → лыжачы via малчы<n><px3sp><nom>
+логикасыздыкка	keep	Apertium analyzer+generator round trip (dictionary root): логика → логикасыздык via байлык<n><dat>
+логикалуулугун	keep	Apertium analyzer+generator round trip (dictionary root): логика → логикалуулук via улуулук<n><px3sp><acc>
+логикасыздык	keep	Apertium analyzer+generator round trip (dictionary root): логика → логикасыздык via байлык<n><attr>
+лагерибиз	keep	Apertium analyzer+generator round trip (dictionary root): лагерь via лагерь<n><px1pl><nom>
+моралды	keep	Apertium analyzer+generator round trip (dictionary root): мораль via мораль<n><acc>
+моделдеринен	keep	Apertium analyzer+generator round trip (dictionary root): модель via модель<n><pl><px3sp><abl>
+милициясыз	keep	Apertium analyzer+generator round trip (dictionary root): милиция → милициясыз via кыз<n><attr>
+материгиндеги	keep	Apertium analyzer+generator round trip (dictionary root): материк via материк<n><px3sp><loc><attr>
+материгине	keep	Apertium analyzer+generator round trip (dictionary root): материк via материк<n><px3sp><dat>
+машинасыз	keep	Apertium analyzer+generator round trip (dictionary root): машина → машинасыз via кыз<n><attr>
+материгин	keep	Apertium analyzer+generator round trip (dictionary root): материк via материк<n><px3sp><acc>
+метрлүү	keep	Apertium analyzer+generator round trip (dictionary root): метр → метрлүү via күчтүү<adj>
+митингсиз	keep	Apertium analyzer+generator round trip (dictionary root): митинг → митингсиз via деңиз<n><attr>
+мастерлигине	keep	Apertium analyzer+generator round trip (dictionary root): мастер → мастерлик via бирдик<n><px3sp><dat>
+моделибиз	keep	Apertium analyzer+generator round trip (dictionary root): модель via модель<n><px1pl><nom>
+музыкалуулугу	keep	Apertium analyzer+generator round trip (dictionary root): музыка → музыкалуулук via улуулук<n><px3sp><nom>
+мебелди	keep	Apertium analyzer+generator round trip (dictionary root): мебель via мебель<n><acc>
+мебелге	keep	Apertium analyzer+generator round trip (dictionary root): мебель via мебель<n><dat>
+моралда	keep	Apertium analyzer+generator round trip (dictionary root): мораль via мораль<n><loc>
+материгинен	keep	Apertium analyzer+generator round trip (dictionary root): материк via материк<n><px3sp><abl>
+моделдердей	keep	Apertium analyzer+generator round trip (dictionary root): модель via модель<n><pl><sim>
+моралын	keep	Apertium analyzer+generator round trip (dictionary root): мораль via мораль<n><px3sp><acc>
+моралына	keep	Apertium analyzer+generator round trip (dictionary root): мораль via мораль<n><px3sp><dat>
+мебелдердин	keep	Apertium analyzer+generator round trip (dictionary root): мебель via мебель<n><pl><gen>
+материясыз	keep	Apertium analyzer+generator round trip (dictionary root): материя → материясыз via кыз<n><attr>
+материалдуулук	keep	Apertium analyzer+generator round trip (dictionary root): материал → материалдуулук via улуулук<n><attr>
+мартчылык	keep	Apertium analyzer+generator round trip (dictionary root): март → мартчылык via байлык<n><attr>
+моделиңиз	keep	Apertium analyzer+generator round trip (dictionary root): модель via модель<n><px2sg><frm><nom>
+моралдан	keep	Apertium analyzer+generator round trip (dictionary root): мораль via мораль<n><abl>
+моделдериндеги	keep	Apertium analyzer+generator round trip (dictionary root): модель via модель<n><pl><px3sp><loc><attr>
+мебелдери	keep	Apertium analyzer+generator round trip (dictionary root): мебель via мебель<n><pl><px3sp><nom>
+микроскопсуз	keep	Apertium analyzer+generator round trip (dictionary root): микроскоп → микроскопсуз via туз<n><attr>
+магнитсиз	keep	Apertium analyzer+generator round trip (dictionary root): магнит → магнитсиз via деңиз<n><attr>
+мебелин	keep	Apertium analyzer+generator round trip (dictionary root): мебель via мебель<n><px3sp><acc>
+министрлигиненби	keep	Apertium analyzer+generator round trip (dictionary root): министрлик via министрлик<n><px3sp><abl>+бы<qst>
+мебелдин	keep	Apertium analyzer+generator round trip (dictionary root): мебель via мебель<n><gen>
+материалдуулугу	keep	Apertium analyzer+generator round trip (dictionary root): материал → материалдуулук via улуулук<n><px3sp><nom>
+микроскобу	keep	Apertium analyzer+generator round trip (dictionary root): микроскоп via микроскоп<n><px3sp><nom>
+микрофонсуз	keep	Apertium analyzer+generator round trip (dictionary root): микрофон → микрофонсуз via туз<n><attr>
+мебелдерин	keep	Apertium analyzer+generator round trip (dictionary root): мебель via мебель<n><pl><px3sp><acc>
+моделдей	keep	Apertium analyzer+generator round trip (dictionary root): модель via модель<n><sim>
+моделиңизди	keep	Apertium analyzer+generator round trip (dictionary root): модель via модель<n><px2sg><frm><acc>
+мастерликке	keep	Apertium analyzer+generator round trip (dictionary root): мастер → мастерлик via бирдик<n><dat>
+модалуулугуна	keep	Apertium analyzer+generator round trip (dictionary root): мода → модалуулук via улуулук<n><px3sp><dat>
+материалистче	keep	Apertium analyzer+generator round trip (dictionary root): материалист via материалист<n><equ>
+моделим	keep	Apertium analyzer+generator round trip (dictionary root): модель via модель<n><px1sg><nom>
+моделдерибиз	keep	Apertium analyzer+generator round trip (dictionary root): модель via модель<n><pl><px1pl><nom>
+мебелдерге	keep	Apertium analyzer+generator round trip (dictionary root): мебель via мебель<n><pl><dat>
+материалдуулуктун	keep	Apertium analyzer+generator round trip (dictionary root): материал → материалдуулук via улуулук<n><gen>
+моделдерим	keep	Apertium analyzer+generator round trip (dictionary root): модель via модель<n><pl><px1sg><nom>
+моделсиңби	keep	Apertium analyzer+generator round trip (dictionary root): модель via модель<n><nom>+э<cop><aor><p2><sg>+бы<qst>
+минералдуулугу	keep	Apertium analyzer+generator round trip (dictionary root): минерал → минералдуулук via улуулук<n><px3sp><nom>
+мастерлигинен	keep	Apertium analyzer+generator round trip (dictionary root): мастер → мастерлик via бирдик<n><px3sp><abl>
+магазинчи	keep	Apertium analyzer+generator round trip (dictionary root): магазин → магазинчи via элчи<n><attr>
+монополиялуу	keep	Apertium analyzer+generator round trip (dictionary root): монополия → монополиялуу via аттуу<adj>
+моделиндей	keep	Apertium analyzer+generator round trip (dictionary root): модель via модель<n><px3sp><sim>
+мраморлуу	keep	Apertium analyzer+generator round trip (dictionary root): мрамор → мраморлуу via аттуу<adj>
+машинесиз	keep	Apertium analyzer+generator round trip (dictionary root): машине → машинесиз via деңиз<n><attr>
+моделдердикине	keep	Apertium analyzer+generator round trip (dictionary root): модель via модель<n><pl><gen><subst><dat>
+материалдуулугун	keep	Apertium analyzer+generator round trip (dictionary root): материал → материалдуулук via улуулук<n><px3sp><acc>
+мебелдерине	keep	Apertium analyzer+generator round trip (dictionary root): мебель via мебель<n><pl><px3sp><dat>
+музыкалуулукка	keep	Apertium analyzer+generator round trip (dictionary root): музыка → музыкалуулук via улуулук<n><dat>
+моделимди	keep	Apertium analyzer+generator round trip (dictionary root): модель via модель<n><px1sg><acc>
+мотивдүүлүгү	keep	Apertium analyzer+generator round trip (dictionary root): мотив → мотивдүүлүк via көркөмдүк<n><px3sp><nom>
+моралдагы	keep	Apertium analyzer+generator round trip (dictionary root): мораль via мораль<n><loc><attr>
+микробсуз	keep	Apertium analyzer+generator round trip (dictionary root): микроб → микробсуз via туз<n><attr>
+материалдуулуктан	keep	Apertium analyzer+generator round trip (dictionary root): материал → материалдуулук via улуулук<n><abl>
+начальнигим	keep	Apertium analyzer+generator round trip (dictionary root): начальник via начальник<n><px1sg><nom>
+ноябрларда	keep	Apertium analyzer+generator round trip (dictionary root): ноябрь via ноябрь<n><pl><loc>
+номерсиз	keep	Apertium analyzer+generator round trip (dictionary root): номер → номерсиз via деңиз<n><attr>
+нефтти	keep	Apertium analyzer+generator round trip (dictionary root): нефть via нефть<n><acc>
+ноябрларында	keep	Apertium analyzer+generator round trip (dictionary root): ноябрь via ноябрь<n><pl><px3sp><loc>
+нефтибиз	keep	Apertium analyzer+generator round trip (dictionary root): нефть via нефть<n><px1pl><nom>
+начальнигинен	keep	Apertium analyzer+generator round trip (dictionary root): начальник via начальник<n><px3sp><abl>
+нефтиники	keep	Apertium analyzer+generator round trip (dictionary root): нефть via нефть<n><px3sp><gen><subst><nom>
+начальнигиң	keep	Apertium analyzer+generator round trip (dictionary root): начальник via начальник<n><px2sg><nom>
+ноябрын	keep	Apertium analyzer+generator round trip (dictionary root): ноябрь via ноябрь<n><px3sp><acc>
+нормалуу	keep	Apertium analyzer+generator round trip (dictionary root): норма → нормалуу via аттуу<adj>
+начальнигимдин	keep	Apertium analyzer+generator round trip (dictionary root): начальник via начальник<n><px1sg><gen>
+нефттин	keep	Apertium analyzer+generator round trip (dictionary root): нефть via нефть<n><gen>
+начальнигибиз	keep	Apertium analyzer+generator round trip (dictionary root): начальник via начальник<n><px1pl><nom>
+начальнигиме	keep	Apertium analyzer+generator round trip (dictionary root): начальник via начальник<n><px1sg><dat>
+начальнигиңер	keep	Apertium analyzer+generator round trip (dictionary root): начальник via начальник<n><px2pl><nom>
+немистерче	keep	Apertium analyzer+generator round trip (dictionary root): немис via немис<n><pl><equ>
+нормалдуулугун	keep	Apertium analyzer+generator round trip (dictionary root): нормалдуу → нормалдуулук via улуулук<n><px3sp><acc>
+начальнигиңерге	keep	Apertium analyzer+generator round trip (dictionary root): начальник via начальник<n><px2pl><dat>
+начальнигиңиз	keep	Apertium analyzer+generator round trip (dictionary root): начальник via начальник<n><px2sg><frm><nom>
+номеримен	keep	Apertium analyzer+generator round trip (dictionary root): номер via номер<n><px1sg><abl>
+ноябрдабы	keep	Apertium analyzer+generator round trip (dictionary root): ноябрь via ноябрь<n><loc>+бы<qst>
+нефтибизди	keep	Apertium analyzer+generator round trip (dictionary root): нефть via нефть<n><px1pl><acc>
+оёт	keep	Apertium analyzer+generator round trip (dictionary root): ой via ой<v><iv><aor><p3><pl>
+оригиналдуулугун	keep	Apertium analyzer+generator round trip (dictionary root): оригиналдуу → оригиналдуулук via улуулук<n><px3sp><acc>
+октябрларда	keep	Apertium analyzer+generator round trip (dictionary root): октябрь via октябрь<n><pl><loc>
+областтардан	keep	Apertium analyzer+generator round trip (dictionary root): область via область<n><pl><abl>
+областтарын	keep	Apertium analyzer+generator round trip (dictionary root): область via область<n><pl><px3sp><acc>
+оппозициясыз	keep	Apertium analyzer+generator round trip (dictionary root): оппозиция → оппозициясыз via кыз<n><attr>
+образдуулугун	keep	Apertium analyzer+generator round trip (dictionary root): образ → образдуулук via улуулук<n><px3sp><acc>
+оригиналдуулугуна	keep	Apertium analyzer+generator round trip (dictionary root): оригиналдуу → оригиналдуулук via улуулук<n><px3sp><dat>
+оригиналдуулукту	keep	Apertium analyzer+generator round trip (dictionary root): оригиналдуу → оригиналдуулук via улуулук<n><acc>
+оригиналдуулукка	keep	Apertium analyzer+generator round trip (dictionary root): оригиналдуу → оригиналдуулук via улуулук<n><dat>
+образдуулукка	keep	Apertium analyzer+generator round trip (dictionary root): образ → образдуулук via улуулук<n><dat>
+октябрын	keep	Apertium analyzer+generator round trip (dictionary root): октябрь via октябрь<n><px3sp><acc>
+оём	keep	Apertium analyzer+generator round trip (dictionary root): ой via ой<v><iv><aor><p1><sg>
+октябрың	keep	Apertium analyzer+generator round trip (dictionary root): октябрь via октябрь<n><px2sg><nom>
+образдуулукту	keep	Apertium analyzer+generator round trip (dictionary root): образ → образдуулук via улуулук<n><acc>
+образдуулуктун	keep	Apertium analyzer+generator round trip (dictionary root): образ → образдуулук via улуулук<n><gen>
+отличнигин	keep	Apertium analyzer+generator round trip (dictionary root): отличник via отличник<n><px3sp><acc>
+оптикалуу	keep	Apertium analyzer+generator round trip (dictionary root): оптика → оптикалуу via аттуу<adj>
+областтанбы	keep	Apertium analyzer+generator round trip (dictionary root): область via область<n><abl>+бы<qst>
+оппозициялуу	keep	Apertium analyzer+generator round trip (dictionary root): оппозиция → оппозициялуу via аттуу<adj>
+октябрбы	keep	Apertium analyzer+generator round trip (dictionary root): октябрь via октябрь<n><nom>+бы<qst>
+образсыз	keep	Apertium analyzer+generator round trip (dictionary root): образ → образсыз via кыз<n><attr>
+оёбуз	keep	Apertium analyzer+generator round trip (dictionary root): ой via ой<v><iv><aor><p1><pl>
+оппозициялуулук	keep	Apertium analyzer+generator round trip (dictionary root): оппозиция → оппозициялуулук via улуулук<n><attr>
+органсыз	keep	Apertium analyzer+generator round trip (dictionary root): орган → органсыз via кыз<n><attr>
+оёлу	keep	Apertium analyzer+generator round trip (dictionary root): ой via ой<v><iv><opt><p1><pl>
+океансыз	keep	Apertium analyzer+generator round trip (dictionary root): океан → океансыз via кыз<n><attr>
+повестимде	keep	Apertium analyzer+generator round trip (dictionary root): повесть via повесть<n><px1sg><loc>
+полковнигинин	keep	Apertium analyzer+generator round trip (dictionary root): полковник via полковник<n><px3sp><gen>
+проблемасыз	keep	Apertium analyzer+generator round trip (dictionary root): проблема → проблемасыз via кыз<n><attr>
+пландашты	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><iv><coop><ifi><p3><pl>
+пландалат	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><tv><pass><aor><p3><pl>
+пландашы	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><iv><ger_pres><px3sp><nom>
+педалды	keep	Apertium analyzer+generator round trip (dictionary root): педаль via педаль<n><acc>
+пландалышы	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><tv><pass><ger_pres><px3sp><nom>
+пландала	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><tv><pass><prc_impf>
+партиялуулукту	keep	Apertium analyzer+generator round trip (dictionary root): партия → партиялуулук via улуулук<n><acc>
+практикалуулугун	keep	Apertium analyzer+generator round trip (dictionary root): практика → практикалуулук via улуулук<n><px3sp><acc>
+пландалбаганын	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><tv><pass><neg><ger_past><px3sp><acc>
+параллелдерди	keep	Apertium analyzer+generator round trip (dictionary root): параллель via параллель<n><pl><acc>
+педалдары	keep	Apertium analyzer+generator round trip (dictionary root): педаль via педаль<n><pl><px3sp><nom>
+программалоодон	keep	Apertium analyzer+generator round trip (dictionary root): программа via программала<v><tv><ger><abl>
+провокациялуу	keep	Apertium analyzer+generator round trip (dictionary root): провокация → провокациялуу via аттуу<adj>
+пассивдүүлүктү	keep	Apertium analyzer+generator round trip (dictionary root): пассивдүү → пассивдүүлүк via көркөмдүк<n><acc>
+пенсиясыз	keep	Apertium analyzer+generator round trip (dictionary root): пенсия → пенсиясыз via кыз<n><attr>
+повесттерден	keep	Apertium analyzer+generator round trip (dictionary root): повесть via повесть<n><pl><abl>
+педалы	keep	Apertium analyzer+generator round trip (dictionary root): педаль via педаль<n><px3sp><nom>
+процентсиз	keep	Apertium analyzer+generator round trip (dictionary root): процент → процентсиз via деңиз<n><attr>
+пассивдүүлүгүн	keep	Apertium analyzer+generator round trip (dictionary root): пассивдүү → пассивдүүлүк via көркөмдүк<n><px3sp><acc>
+пландашып	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><iv><coop><gna_perf>
+программалоосу	keep	Apertium analyzer+generator round trip (dictionary root): программа via программала<v><tv><ger><px3sp><nom>
+повесттерим	keep	Apertium analyzer+generator round trip (dictionary root): повесть via повесть<n><pl><px1sg><nom>
+патриоттуулуктан	keep	Apertium analyzer+generator round trip (dictionary root): патриот → патриоттуулук via улуулук<n><abl>
+позициялуу	keep	Apertium analyzer+generator round trip (dictionary root): позиция → позициялуу via аттуу<adj>
+полковнигин	keep	Apertium analyzer+generator round trip (dictionary root): полковник via полковник<n><px3sp><acc>
+повестимдеги	keep	Apertium analyzer+generator round trip (dictionary root): повесть via повесть<n><px1sg><loc><attr>
+параллелди	keep	Apertium analyzer+generator round trip (dictionary root): параллель via параллель<n><acc>
+пландалбай	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><tv><pass><neg><prc_impf>
+психологиялуу	keep	Apertium analyzer+generator round trip (dictionary root): психология → психологиялуу via аттуу<adj>
+партиялуулугун	keep	Apertium analyzer+generator round trip (dictionary root): партия → партиялуулук via улуулук<n><px3sp><acc>
+параллелге	keep	Apertium analyzer+generator round trip (dictionary root): параллель via параллель<n><dat>
+повесттериндеги	keep	Apertium analyzer+generator round trip (dictionary root): повесть via повесть<n><pl><px3sp><loc><attr>
+практикалуу	keep	Apertium analyzer+generator round trip (dictionary root): практика → практикалуу via аттуу<adj>
+паралат	keep	Apertium analyzer+generator round trip (dictionary root): пара via парала<v><tv><caus><imp><p2><sg>
+пландалгандыгын	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><tv><pass><ger_perf><px3sp><acc>
+принциптүүлүк	keep	Apertium analyzer+generator round trip (dictionary root): принцип → принциптүүлүк via көркөмдүк<n><attr>
+панорамалуу	keep	Apertium analyzer+generator round trip (dictionary root): панорама → панорамалуу via аттуу<adj>
+повесттерде	keep	Apertium analyzer+generator round trip (dictionary root): повесть via повесть<n><pl><loc>
+повесттеримди	keep	Apertium analyzer+generator round trip (dictionary root): повесть via повесть<n><pl><px1sg><acc>
+партиясыздардын	keep	Apertium analyzer+generator round trip (dictionary root): партия → партиясыз via кыз<n><pl><gen>
+патриоттуулугунан	keep	Apertium analyzer+generator round trip (dictionary root): патриот → патриоттуулук via улуулук<n><px3sp><abl>
+повестимдин	keep	Apertium analyzer+generator round trip (dictionary root): повесть via повесть<n><px1sg><gen>
+пландалганбы	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><tv><pass><ger_past><nom>+бы<qst>
+принциптүүлүктү	keep	Apertium analyzer+generator round trip (dictionary root): принцип → принциптүүлүк via көркөмдүк<n><acc>
+поэзиясыз	keep	Apertium analyzer+generator round trip (dictionary root): поэзия → поэзиясыз via кыз<n><attr>
+пландашуудабы	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><iv><coop><ger><loc>+бы<qst>
+повестиңизде	keep	Apertium analyzer+generator round trip (dictionary root): повесть via повесть<n><px2sg><frm><loc>
+позицияман	keep	Apertium analyzer+generator round trip (dictionary root): позиция via позиция<n><px1sg><abl>
+пассивдүүлүктүн	keep	Apertium analyzer+generator round trip (dictionary root): пассивдүү → пассивдүүлүк via көркөмдүк<n><gen>
+партиялуулугуңан	keep	Apertium analyzer+generator round trip (dictionary root): партия → партиялуулук via улуулук<n><px2sg><abl>
+партиялуулуктан	keep	Apertium analyzer+generator round trip (dictionary root): партия → партиялуулук via улуулук<n><abl>
+патриоттуулукпу	keep	Apertium analyzer+generator round trip (dictionary root): патриот → патриоттуулук via улуулук<n><nom>+бы<qst>
+подполковнигинин	keep	Apertium analyzer+generator round trip (dictionary root): подполковник via подполковник<n><px3sp><gen>
+программаланат	keep	Apertium analyzer+generator round trip (dictionary root): программа via программала<v><tv><pass><aor><p3><pl>
+повестиңиз	keep	Apertium analyzer+generator round trip (dictionary root): повесть via повесть<n><px2sg><frm><nom>
+премьерлүү	keep	Apertium analyzer+generator round trip (dictionary root): премьер → премьерлүү via күчтүү<adj>
+пассивдүүлүктөн	keep	Apertium analyzer+generator round trip (dictionary root): пассивдүү → пассивдүүлүк via көркөмдүк<n><abl>
+процедурасыз	keep	Apertium analyzer+generator round trip (dictionary root): процедура → процедурасыз via кыз<n><attr>
+программаларсыз	keep	Apertium analyzer+generator round trip (dictionary root): программа via программала<v><tv><fut><p2><frm><sg>
+психологсуз	keep	Apertium analyzer+generator round trip (dictionary root): психолог → психологсуз via туз<n><attr>
+программача	keep	Apertium analyzer+generator round trip (dictionary root): программа via программа<n><equ>
+поэзиялуу	keep	Apertium analyzer+generator round trip (dictionary root): поэзия → поэзиялуу via аттуу<adj>
+повесттерине	keep	Apertium analyzer+generator round trip (dictionary root): повесть via повесть<n><pl><px3sp><dat>
+пландалуучу	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><tv><pass><gpr_pot>
+пенсиялуу	keep	Apertium analyzer+generator round trip (dictionary root): пенсия → пенсиялуу via аттуу<adj>
+принциптүүлүгүнөн	keep	Apertium analyzer+generator round trip (dictionary root): принцип → принциптүүлүк via көркөмдүк<n><px3sp><abl>
+проектилөө	keep	Apertium analyzer+generator round trip (dictionary root): проектиле via проектиле<v><tv><ger><nom>
+пластикалуулук	keep	Apertium analyzer+generator round trip (dictionary root): пластика → пластикалуулук via улуулук<n><attr>
+призмалуу	keep	Apertium analyzer+generator round trip (dictionary root): призма → призмалуу via аттуу<adj>
+повестпи	keep	Apertium analyzer+generator round trip (dictionary root): повесть via повесть<n><nom>+бы<qst>
+проектилөөгө	keep	Apertium analyzer+generator round trip (dictionary root): проектиле via проектиле<v><tv><ger><dat>
+принциптүүлүгү	keep	Apertium analyzer+generator round trip (dictionary root): принцип → принциптүүлүк via көркөмдүк<n><px3sp><nom>
+пландалгандыктан	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><tv><pass><ger_perf><abl>
+публицистикалуу	keep	Apertium analyzer+generator round trip (dictionary root): публицистика → публицистикалуу via аттуу<adj>
+параллелдин	keep	Apertium analyzer+generator round trip (dictionary root): параллель via параллель<n><gen>
+пассивдүүлүккө	keep	Apertium analyzer+generator round trip (dictionary root): пассивдүү → пассивдүүлүк via көркөмдүк<n><dat>
+пропорциялуулук	keep	Apertium analyzer+generator round trip (dictionary root): пропорция → пропорциялуулук via улуулук<n><attr>
+пландуулугу	keep	Apertium analyzer+generator round trip (dictionary root): план → пландуулук via улуулук<n><px3sp><nom>
+повесттериңиз	keep	Apertium analyzer+generator round trip (dictionary root): повесть via повесть<n><pl><px2sg><frm><nom>
+потенциалдуулук	keep	Apertium analyzer+generator round trip (dictionary root): потенциал → потенциалдуулук via улуулук<n><attr>
+пландашыңыз	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><iv><coop><imp><p2><frm><sg>
+педалынын	keep	Apertium analyzer+generator round trip (dictionary root): педаль via педаль<n><px3sp><gen>
+принциптеримен	keep	Apertium analyzer+generator round trip (dictionary root): принцип via принцип<n><pl><px1sg><abl>
+программаланышы	keep	Apertium analyzer+generator round trip (dictionary root): программа via программала<v><tv><pass><ger_pres><px3sp><nom>
+пропорциясыз	keep	Apertium analyzer+generator round trip (dictionary root): пропорция → пропорциясыз via кыз<n><attr>
+пассивдүүлүгүнө	keep	Apertium analyzer+generator round trip (dictionary root): пассивдүү → пассивдүүлүк via көркөмдүк<n><px3sp><dat>
+принциптүүлүгүмдү	keep	Apertium analyzer+generator round trip (dictionary root): принцип → принциптүүлүк via көркөмдүк<n><px1sg><acc>
+партизандарча	keep	Apertium analyzer+generator round trip (dictionary root): партизан via партизан<n><pl><equ>
+пландашыбыз	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><iv><ger_pres><px1pl><nom>
+пландуулук	keep	Apertium analyzer+generator round trip (dictionary root): план → пландуулук via улуулук<n><attr>
+почталуу	keep	Apertium analyzer+generator round trip (dictionary root): почта → почталуу via аттуу<adj>
+почтачы	keep	Apertium analyzer+generator round trip (dictionary root): почта → почтачы via малчы<n><attr>
+программалоодогу	keep	Apertium analyzer+generator round trip (dictionary root): программа via программала<v><tv><ger><loc><attr>
+программалашты	keep	Apertium analyzer+generator round trip (dictionary root): программа via программала<v><tv><coop><ifi><p3><pl>
+пландалгандарды	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><tv><pass><ger_past><pl><acc>
+практикасыз	keep	Apertium analyzer+generator round trip (dictionary root): практика → практикасыз via кыз<n><attr>
+пландалчу	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><tv><pass><gpr_hab>
+патриоттуулугуна	keep	Apertium analyzer+generator round trip (dictionary root): патриот → патриоттуулук via улуулук<n><px3sp><dat>
+пландалбаганы	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><tv><pass><neg><ger_past><px3sp><nom>
+повесттериң	keep	Apertium analyzer+generator round trip (dictionary root): повесть via повесть<n><pl><px2sg><nom>
+практикаман	keep	Apertium analyzer+generator round trip (dictionary root): практика via практика<n><px1sg><abl>
+профессорсуз	keep	Apertium analyzer+generator round trip (dictionary root): профессор → профессорсуз via туз<n><attr>
+паспортсуздар	keep	Apertium analyzer+generator round trip (dictionary root): паспорт → паспортсуз via туз<n><pl><nom>
+пландалгандар	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><tv><pass><ger_past><pl><nom>
+патриотсуз	keep	Apertium analyzer+generator round trip (dictionary root): патриот → патриотсуз via туз<n><attr>
+партиясыздар	keep	Apertium analyzer+generator round trip (dictionary root): партия → партиясыз via кыз<n><pl><nom>
+параллелдерде	keep	Apertium analyzer+generator round trip (dictionary root): параллель via параллель<n><pl><loc>
+пландамайынча	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><iv><gna_ala>
+педалдарды	keep	Apertium analyzer+generator round trip (dictionary root): педаль via педаль<n><pl><acc>
+проектсиз	keep	Apertium analyzer+generator round trip (dictionary root): проект → проектсиз via деңиз<n><attr>
+патриоттуулугунда	keep	Apertium analyzer+generator round trip (dictionary root): патриот → патриоттуулук via улуулук<n><px3sp><loc>
+пландалганда	keep	Apertium analyzer+generator round trip (dictionary root): планда via планда<v><tv><pass><ger_past><loc>
+паралоо	keep	Apertium analyzer+generator round trip (dictionary root): пара via парала<v><tv><ger><nom>
+партиялыгын	keep	Apertium analyzer+generator round trip (dictionary root): партия → партиялык via байлык<n><px3sp><acc>
+параллелдердин	keep	Apertium analyzer+generator round trip (dictionary root): параллель via параллель<n><pl><gen>
+программалоосунда	keep	Apertium analyzer+generator round trip (dictionary root): программа via программала<v><tv><ger><px3sp><loc>
+педагогсуз	keep	Apertium analyzer+generator round trip (dictionary root): педагог → педагогсуз via туз<n><attr>
+педалына	keep	Apertium analyzer+generator round trip (dictionary root): педаль via педаль<n><px3sp><dat>
+патриоттуулугумду	keep	Apertium analyzer+generator round trip (dictionary root): патриот → патриоттуулук via улуулук<n><px1sg><acc>
+редакторлугу	keep	Apertium analyzer+generator round trip (dictionary root): редактор → редакторлук via улуулук<n><px3sp><nom>
+редакторлукка	keep	Apertium analyzer+generator round trip (dictionary root): редактор → редакторлук via улуулук<n><dat>
+ролдорунан	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><pl><px3sp><abl>
+ролуңду	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><px2sg><acc>
+реформалашыбыз	keep	Apertium analyzer+generator round trip (dictionary root): реформала via реформала<v><tv><ger_pres><px1pl><nom>
+ролдорумдун	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><pl><px1sg><gen>
+ролума	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><px1sg><dat>
+реформасыз	keep	Apertium analyzer+generator round trip (dictionary root): реформа → реформасыз via кыз<n><attr>
+радиоактивдүүлүгү	keep	Apertium analyzer+generator round trip (dictionary root): радиоактивдүү → радиоактивдүүлүк via көркөмдүк<n><px3sp><nom>
+ролуңузду	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><px2sg><frm><acc>
+ролдорума	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><pl><px1sg><dat>
+ролдорунда	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><pl><px3sp><loc>
+редакторлуктан	keep	Apertium analyzer+generator round trip (dictionary root): редактор → редакторлук via улуулук<n><abl>
+ролуңа	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><px2sg><dat>
+ролдоруң	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><pl><px2sg><nom>
+редакторлугуна	keep	Apertium analyzer+generator round trip (dictionary root): редактор → редакторлук via улуулук<n><px3sp><dat>
+ролдорумду	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><pl><px1sg><acc>
+радиоактивдүүлүктүн	keep	Apertium analyzer+generator round trip (dictionary root): радиоактивдүү → радиоактивдүүлүк via көркөмдүк<n><gen>
+республикачынын	keep	Apertium analyzer+generator round trip (dictionary root): республика → республикачы via малчы<n><gen>
+реформалоосу	keep	Apertium analyzer+generator round trip (dictionary root): реформала via реформала<v><tv><ger><px3sp><nom>
+ролумда	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><px1sg><loc>
+реформалана	keep	Apertium analyzer+generator round trip (dictionary root): реформала via реформала<v><tv><pass><prc_impf>
+радиоактивдүүлүктү	keep	Apertium analyzer+generator round trip (dictionary root): радиоактивдүү → радиоактивдүүлүк via көркөмдүк<n><acc>
+романчылар	keep	Apertium analyzer+generator round trip (dictionary root): роман → романчы via малчы<n><pl><nom>
+ракеталуу	keep	Apertium analyzer+generator round trip (dictionary root): ракета → ракеталуу via аттуу<adj>
+рулдан	keep	Apertium analyzer+generator round trip (dictionary root): руль via руль<n><abl>
+ролдоруңуз	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><pl><px2sg><frm><nom>
+реформаланды	keep	Apertium analyzer+generator round trip (dictionary root): реформала via реформала<v><tv><pass><ifi><p3><pl>
+референдумсуз	keep	Apertium analyzer+generator round trip (dictionary root): референдум → референдумсуз via туз<n><attr>
+редакторлукту	keep	Apertium analyzer+generator round trip (dictionary root): редактор → редакторлук via улуулук<n><acc>
+реформаларсыз	keep	Apertium analyzer+generator round trip (dictionary root): реформала via реформала<v><tv><fut><p2><frm><sg>
+реформаланыш	keep	Apertium analyzer+generator round trip (dictionary root): реформала via реформала<v><tv><pass><coop><imp><p2><sg>
+редакторлугунда	keep	Apertium analyzer+generator round trip (dictionary root): редактор → редакторлук via улуулук<n><px3sp><loc>
+реформаланбаса	keep	Apertium analyzer+generator round trip (dictionary root): реформала via реформала<v><tv><pass><neg><gna_cond><p3><pl>
+реакциялуу	keep	Apertium analyzer+generator round trip (dictionary root): реакция → реакциялуу via аттуу<adj>
+радиоактивдүүлүгүн	keep	Apertium analyzer+generator round trip (dictionary root): радиоактивдүү → радиоактивдүүлүк via көркөмдүк<n><px3sp><acc>
+разряддуулугу	keep	Apertium analyzer+generator round trip (dictionary root): разряд → разряддуулук via улуулук<n><px3sp><nom>
+ролуңузга	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><px2sg><frm><dat>
+розалуу	keep	Apertium analyzer+generator round trip (dictionary root): роза → розалуу via аттуу<adj>
+ролдорубуз	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><pl><px1pl><nom>
+редакторлугун	keep	Apertium analyzer+generator round trip (dictionary root): редактор → редакторлук via улуулук<n><px3sp><acc>
+реформаланса	keep	Apertium analyzer+generator round trip (dictionary root): реформала via реформала<v><tv><pass><gna_cond><p3><pl>
+революциясыз	keep	Apertium analyzer+generator round trip (dictionary root): революция → революциясыз via кыз<n><attr>
+рулбу	keep	Apertium analyzer+generator round trip (dictionary root): руль via руль<n><nom>+бы<qst>
+республикачыларбы	keep	Apertium analyzer+generator round trip (dictionary root): республика → республикачы via малчы<n><pl><nom>+бы<qst>
+романчылардын	keep	Apertium analyzer+generator round trip (dictionary root): роман → романчы via малчы<n><pl><gen>
+реформалансын	keep	Apertium analyzer+generator round trip (dictionary root): реформала via реформала<v><tv><pass><opt><p3><pl>
+репрессиялуу	keep	Apertium analyzer+generator round trip (dictionary root): репрессия → репрессиялуу via аттуу<adj>
+ролумдун	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><px1sg><gen>
+радиосуз	keep	Apertium analyzer+generator round trip (dictionary root): радио → радиосуз via туз<n><attr>
+ролдорундагы	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><pl><px3sp><loc><attr>
+ролуңуздун	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><px2sg><frm><gen>
+реформаланышына	keep	Apertium analyzer+generator round trip (dictionary root): реформала via реформала<v><tv><pass><ger_pres><px3sp><dat>
+республикачыларда	keep	Apertium analyzer+generator round trip (dictionary root): республика → республикачы via малчы<n><pl><loc>
+ролуңар	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><px2pl><nom>
+реформаланмайынча	keep	Apertium analyzer+generator round trip (dictionary root): реформала via реформала<v><tv><pass><gna_ala>
+ролдорубузду	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><pl><px1pl><acc>
+реформалоосуна	keep	Apertium analyzer+generator round trip (dictionary root): реформала via реформала<v><tv><ger><px3sp><dat>
+ролдоруңду	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><pl><px2sg><acc>
+реакциясыз	keep	Apertium analyzer+generator round trip (dictionary root): реакция → реакциясыз via кыз<n><attr>
+ролуңуздан	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><px2sg><frm><abl>
+радиоактивдүүлүккө	keep	Apertium analyzer+generator round trip (dictionary root): радиоактивдүү → радиоактивдүүлүк via көркөмдүк<n><dat>
+романтикалуулугу	keep	Apertium analyzer+generator round trip (dictionary root): романтика → романтикалуулук via улуулук<n><px3sp><nom>
+реформаланганын	keep	Apertium analyzer+generator round trip (dictionary root): реформала via реформала<v><tv><pass><ger_past><px3sp><acc>
+редакторлугунан	keep	Apertium analyzer+generator round trip (dictionary root): редактор → редакторлук via улуулук<n><px3sp><abl>
+реформаланбай	keep	Apertium analyzer+generator round trip (dictionary root): реформала via реформала<v><tv><pass><neg><prc_impf>
+ролуңарга	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><px2pl><dat>
+ролдоруңузга	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><pl><px2sg><frm><dat>
+республикачылары	keep	Apertium analyzer+generator round trip (dictionary root): республика → республикачы via малчы<n><pl><px3sp><nom>
+реформаланышын	keep	Apertium analyzer+generator round trip (dictionary root): реформала via реформала<v><tv><pass><ger_pres><px3sp><acc>
+рулунун	keep	Apertium analyzer+generator round trip (dictionary root): руль via руль<n><px3sp><gen>
+ролуңуздар	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><px2pl><frm><nom>
+ролдоруңузду	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><pl><px2sg><frm><acc>
+ролдоруңа	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><pl><px2sg><dat>
+расалуу	keep	Apertium analyzer+generator round trip (dictionary root): раса → расалуу via аттуу<adj>
+ролуңузда	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><px2sg><frm><loc>
+реформалайлы	keep	Apertium analyzer+generator round trip (dictionary root): реформала via реформала<v><tv><opt><p1><pl>
+республикачыны	keep	Apertium analyzer+generator round trip (dictionary root): республика → республикачы via малчы<n><acc>
+реформалашы	keep	Apertium analyzer+generator round trip (dictionary root): реформала via реформала<v><tv><ger_pres><px3sp><nom>
+ритмдүүлүгүн	keep	Apertium analyzer+generator round trip (dictionary root): ритм → ритмдүүлүк via көркөмдүк<n><px3sp><acc>
+ролубуздан	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><px1pl><abl>
+ролдоруңдун	keep	Apertium analyzer+generator round trip (dictionary root): роль via роль<n><pl><px2sg><gen>
+рекламасыз	keep	Apertium analyzer+generator round trip (dictionary root): реклама → рекламасыз via кыз<n><attr>
+рулундагы	keep	Apertium analyzer+generator round trip (dictionary root): руль via руль<n><px3sp><loc><attr>
+реформалангандан	keep	Apertium analyzer+generator round trip (dictionary root): реформала via реформала<v><tv><pass><ger_past><abl>
+реформаланбаган	keep	Apertium analyzer+generator round trip (dictionary root): реформала via реформала<v><tv><pass><neg><ger_past><nom>
+рулдары	keep	Apertium analyzer+generator round trip (dictionary root): руль via руль<n><pl><px3sp><nom>
+стилибиз	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><px1pl><nom>
+системасыз	keep	Apertium analyzer+generator round trip (dictionary root): система → системасыз via кыз<n><attr>
+системалуулук	keep	Apertium analyzer+generator round trip (dictionary root): системалуу → системалуулук via улуулук<n><attr>
+структуралуу	keep	Apertium analyzer+generator round trip (dictionary root): структура → структуралуу via аттуу<adj>
+стилдеринин	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><pl><px3sp><gen>
+синтезделиши	keep	Apertium analyzer+generator round trip (dictionary root): синтез via синтезде<v><tv><pass><ger_pres><px3sp><nom>
+стратегиялуу	keep	Apertium analyzer+generator round trip (dictionary root): стратегия → стратегиялуу via аттуу<adj>
+стилдерине	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><pl><px3sp><dat>
+сентябрларда	keep	Apertium analyzer+generator round trip (dictionary root): сентябрь via сентябрь<n><pl><loc>
+системалуулугу	keep	Apertium analyzer+generator round trip (dictionary root): системалуу → системалуулук via улуулук<n><px3sp><nom>
+спортсуз	keep	Apertium analyzer+generator round trip (dictionary root): спорт → спортсуз via туз<n><attr>
+спутнигинин	keep	Apertium analyzer+generator round trip (dictionary root): спутник via спутник<n><px3sp><gen>
+стилден	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><abl>
+стандартсыз	keep	Apertium analyzer+generator round trip (dictionary root): стандарт → стандартсыз via кыз<n><attr>
+стилдеринде	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><pl><px3sp><loc>
+стилдерде	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><pl><loc>
+стилдерге	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><pl><dat>
+стипендиялуу	keep	Apertium analyzer+generator round trip (dictionary root): стипендия → стипендиялуу via аттуу<adj>
+сентябрларында	keep	Apertium analyzer+generator round trip (dictionary root): сентябрь via сентябрь<n><pl><px3sp><loc>
+стилибизди	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><px1pl><acc>
+стилиңе	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><px2sg><dat>
+судьялыгы	keep	Apertium analyzer+generator round trip (dictionary root): судья → судьялык via байлык<n><px3sp><nom>
+судьялыгынан	keep	Apertium analyzer+generator round trip (dictionary root): судья → судьялык via байлык<n><px3sp><abl>
+стандарттуулукка	keep	Apertium analyzer+generator round trip (dictionary root): стандарт → стандарттуулук via улуулук<n><dat>
+схемалуу	keep	Apertium analyzer+generator round trip (dictionary root): схема → схемалуу via аттуу<adj>
+синтездешкен	keep	Apertium analyzer+generator round trip (dictionary root): синтез via синтезде<v><tv><coop><ger_past><nom>
+спутнигине	keep	Apertium analyzer+generator round trip (dictionary root): спутник via спутник<n><px3sp><dat>
+стандарттуулуктун	keep	Apertium analyzer+generator round trip (dictionary root): стандарт → стандарттуулук via улуулук<n><gen>
+сиробу	keep	Apertium analyzer+generator round trip (dictionary root): сироп via сироп<n><px3sp><nom>
+спутнигинен	keep	Apertium analyzer+generator round trip (dictionary root): спутник via спутник<n><px3sp><abl>
+стилиңер	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><px2pl><nom>
+складчы	keep	Apertium analyzer+generator round trip (dictionary root): склад → складчы via малчы<n><attr>
+стилиндей	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><px3sp><sim>
+секторлуу	keep	Apertium analyzer+generator round trip (dictionary root): сектор → секторлуу via аттуу<adj>
+судьялыктан	keep	Apertium analyzer+generator round trip (dictionary root): судья → судьялык via байлык<n><abl>
+сентябрын	keep	Apertium analyzer+generator round trip (dictionary root): сентябрь via сентябрь<n><px3sp><acc>
+спутнигинде	keep	Apertium analyzer+generator round trip (dictionary root): спутник via спутник<n><px3sp><loc>
+системалуулугун	keep	Apertium analyzer+generator round trip (dictionary root): системалуу → системалуулук via улуулук<n><px3sp><acc>
+стандарттуулукту	keep	Apertium analyzer+generator round trip (dictionary root): стандарт → стандарттуулук via улуулук<n><acc>
+стилимде	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><px1sg><loc>
+стипендиясыз	keep	Apertium analyzer+generator round trip (dictionary root): стипендия → стипендиясыз via кыз<n><attr>
+синтезделүү	keep	Apertium analyzer+generator round trip (dictionary root): синтез via синтезде<v><tv><pass><ger><nom>
+стилибизге	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><px1pl><dat>
+структурасыз	keep	Apertium analyzer+generator round trip (dictionary root): структура → структурасыз via кыз<n><attr>
+системалуулукту	keep	Apertium analyzer+generator round trip (dictionary root): системалуу → системалуулук via улуулук<n><acc>
+стилиңерди	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><px2pl><acc>
+синтезделбейт	keep	Apertium analyzer+generator round trip (dictionary root): синтез via синтезде<v><tv><pass><neg><aor><p3><pl>
+синтезделишине	keep	Apertium analyzer+generator round trip (dictionary root): синтез via синтезде<v><tv><pass><ger_pres><px3sp><dat>
+стилиңиздин	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><px2sg><frm><gen>
+синтезделе	keep	Apertium analyzer+generator round trip (dictionary root): синтез via синтезде<v><tv><pass><prc_impf>
+спиртсиз	keep	Apertium analyzer+generator round trip (dictionary root): спирт → спиртсиз via деңиз<n><attr>
+стилимдин	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><px1sg><gen>
+синтезделишин	keep	Apertium analyzer+generator round trip (dictionary root): синтез via синтезде<v><tv><pass><ger_pres><px3sp><acc>
+спутнигиндеги	keep	Apertium analyzer+generator round trip (dictionary root): спутник via спутник<n><px3sp><loc><attr>
+синтезделишинде	keep	Apertium analyzer+generator round trip (dictionary root): синтез via синтезде<v><tv><pass><ger_pres><px3sp><loc>
+синтезделди	keep	Apertium analyzer+generator round trip (dictionary root): синтез via синтезде<v><tv><pass><ifi><p3><pl>
+стратегиясыз	keep	Apertium analyzer+generator round trip (dictionary root): стратегия → стратегиясыз via кыз<n><attr>
+спутнигим	keep	Apertium analyzer+generator round trip (dictionary root): спутник via спутник<n><px1sg><nom>
+статистикалуу	keep	Apertium analyzer+generator round trip (dictionary root): статистика → статистикалуу via аттуу<adj>
+стилдеринен	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><pl><px3sp><abl>
+сюжетсиз	keep	Apertium analyzer+generator round trip (dictionary root): сюжет → сюжетсиз via деңиз<n><attr>
+стилиңизден	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><px2sg><frm><abl>
+схемасыз	keep	Apertium analyzer+generator round trip (dictionary root): схема → схемасыз via кыз<n><attr>
+стилдериндеги	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><pl><px3sp><loc><attr>
+синтезделүүчү	keep	Apertium analyzer+generator round trip (dictionary root): синтез via синтезде<v><tv><pass><gpr_pot>
+судьялыгын	keep	Apertium analyzer+generator round trip (dictionary root): судья → судьялык via байлык<n><px3sp><acc>
+системалуулуктун	keep	Apertium analyzer+generator round trip (dictionary root): системалуу → системалуулук via улуулук<n><gen>
+стилдерден	keep	Apertium analyzer+generator round trip (dictionary root): стиль via стиль<n><pl><abl>
+сентябрым	keep	Apertium analyzer+generator round trip (dictionary root): сентябрь via сентябрь<n><px1sg><nom>
+советче	keep	Apertium analyzer+generator round trip (dictionary root): совет via совет<n><equ>
+судьялыгынын	keep	Apertium analyzer+generator round trip (dictionary root): судья → судьялык via байлык<n><px3sp><gen>
+стандарттуулугу	keep	Apertium analyzer+generator round trip (dictionary root): стандарт → стандарттуулук via улуулук<n><px3sp><nom>
+синтезделүүдө	keep	Apertium analyzer+generator round trip (dictionary root): синтез via синтезде<v><tv><pass><ger><loc>
+сюжеттүүлүгү	keep	Apertium analyzer+generator round trip (dictionary root): сюжет → сюжеттүүлүк via көркөмдүк<n><px3sp><nom>
+системалуулугуна	keep	Apertium analyzer+generator round trip (dictionary root): системалуу → системалуулук via улуулук<n><px3sp><dat>
+стандарттуулугуна	keep	Apertium analyzer+generator round trip (dictionary root): стандарт → стандарттуулук via улуулук<n><px3sp><dat>
+системача	keep	Apertium analyzer+generator round trip (dictionary root): система via система<n><equ>
+синтездөөчүлүк	keep	Apertium analyzer+generator round trip (dictionary root): синтез via синтезде<v><tv><ger_abst><nom>
+трагедиялуулук	keep	Apertium analyzer+generator round trip (dictionary root): трагедия → трагедиялуулук via улуулук<n><attr>
+табели	keep	Apertium analyzer+generator round trip (dictionary root): табель via табель<n><px3sp><nom>
+текстили	keep	Apertium analyzer+generator round trip (dictionary root): текстиль via текстиль<n><px3sp><nom>
+технологиясыз	keep	Apertium analyzer+generator round trip (dictionary root): технология → технологиясыз via кыз<n><attr>
+табелин	keep	Apertium analyzer+generator round trip (dictionary root): табель via табель<n><px3sp><acc>
+текстилге	keep	Apertium analyzer+generator round trip (dictionary root): текстиль via текстиль<n><dat>
+телескобунун	keep	Apertium analyzer+generator round trip (dictionary root): телескоп via телескоп<n><px3sp><gen>
+товарсыз	keep	Apertium analyzer+generator round trip (dictionary root): товар → товарсыз via кыз<n><attr>
+табелге	keep	Apertium analyzer+generator round trip (dictionary root): табель via табель<n><dat>
+табелди	keep	Apertium analyzer+generator round trip (dictionary root): табель via табель<n><acc>
+турбиналуу	keep	Apertium analyzer+generator round trip (dictionary root): турбина → турбиналуу via аттуу<adj>
+текстилинин	keep	Apertium analyzer+generator round trip (dictionary root): текстиль via текстиль<n><px3sp><gen>
+трагедиялуулуктун	keep	Apertium analyzer+generator round trip (dictionary root): трагедия → трагедиялуулук via улуулук<n><gen>
+трагедиялуулугу	keep	Apertium analyzer+generator round trip (dictionary root): трагедия → трагедиялуулук via улуулук<n><px3sp><nom>
+текстилде	keep	Apertium analyzer+generator round trip (dictionary root): текстиль via текстиль<n><loc>
+темача	keep	Apertium analyzer+generator round trip (dictionary root): тема via тема<n><equ>
+табелинин	keep	Apertium analyzer+generator round trip (dictionary root): табель via табель<n><px3sp><gen>
+текстилдин	keep	Apertium analyzer+generator round trip (dictionary root): текстиль via текстиль<n><gen>
+телефонуман	keep	Apertium analyzer+generator round trip (dictionary root): телефон via телефон<n><px1sg><abl>
+трансформаторлуу	keep	Apertium analyzer+generator round trip (dictionary root): трансформатор → трансформаторлуу via аттуу<adj>
+телескопсуз	keep	Apertium analyzer+generator round trip (dictionary root): телескоп → телескопсуз via туз<n><attr>
+текстилди	keep	Apertium analyzer+generator round trip (dictionary root): текстиль via текстиль<n><acc>
+текстилин	keep	Apertium analyzer+generator round trip (dictionary root): текстиль via текстиль<n><px3sp><acc>
+трагедиясыз	keep	Apertium analyzer+generator round trip (dictionary root): трагедия → трагедиясыз via кыз<n><attr>
+табелдер	keep	Apertium analyzer+generator round trip (dictionary root): табель via табель<n><pl><nom>
+телескобун	keep	Apertium analyzer+generator round trip (dictionary root): телескоп via телескоп<n><px3sp><acc>
+текстилине	keep	Apertium analyzer+generator round trip (dictionary root): текстиль via текстиль<n><px3sp><dat>
+табелде	keep	Apertium analyzer+generator round trip (dictionary root): табель via табель<n><loc>
+тракторлуу	keep	Apertium analyzer+generator round trip (dictionary root): трактор → тракторлуу via аттуу<adj>
+телескобунан	keep	Apertium analyzer+generator round trip (dictionary root): телескоп via телескоп<n><px3sp><abl>
+табелдерин	keep	Apertium analyzer+generator round trip (dictionary root): табель via табель<n><pl><px3sp><acc>
+текстилден	keep	Apertium analyzer+generator round trip (dictionary root): текстиль via текстиль<n><abl>
+фестивалдарында	keep	Apertium analyzer+generator round trip (dictionary root): фестиваль via фестиваль<n><pl><px3sp><loc>
+февралдарда	keep	Apertium analyzer+generator round trip (dictionary root): февраль via февраль<n><pl><loc>
+футболсуз	keep	Apertium analyzer+generator round trip (dictionary root): футбол → футболсуз via туз<n><attr>
+февралын	keep	Apertium analyzer+generator round trip (dictionary root): февраль via февраль<n><px3sp><acc>
+фракциялуу	keep	Apertium analyzer+generator round trip (dictionary root): фракция → фракциялуу via аттуу<adj>
+февралдарга	keep	Apertium analyzer+generator round trip (dictionary root): февраль via февраль<n><pl><dat>
+фольклорсуз	keep	Apertium analyzer+generator round trip (dictionary root): фольклор → фольклорсуз via туз<n><attr>
+фамилиялуу	keep	Apertium analyzer+generator round trip (dictionary root): фамилия → фамилиялуу via аттуу<adj>
+фестивалбы	keep	Apertium analyzer+generator round trip (dictionary root): фестиваль via фестиваль<n><nom>+бы<qst>
+философиясыз	keep	Apertium analyzer+generator round trip (dictionary root): философия → философиясыз via кыз<n><attr>
+февралдарында	keep	Apertium analyzer+generator round trip (dictionary root): февраль via февраль<n><pl><px3sp><loc>
+формалдуулугу	keep	Apertium analyzer+generator round trip (dictionary root): формалдуулук via формалдуулук<n><px3sp><nom>
+фестивалдарынан	keep	Apertium analyzer+generator round trip (dictionary root): фестиваль via фестиваль<n><pl><px3sp><abl>
+февралдыкын	keep	Apertium analyzer+generator round trip (dictionary root): февраль via февраль<n><gen><subst><acc>
+фракциясыз	keep	Apertium analyzer+generator round trip (dictionary root): фракция → фракциясыз via кыз<n><attr>
+фестивалыңар	keep	Apertium analyzer+generator round trip (dictionary root): фестиваль via фестиваль<n><px2pl><nom>
+фестивалыбыз	keep	Apertium analyzer+generator round trip (dictionary root): фестиваль via фестиваль<n><px1pl><nom>
+федерациялуу	keep	Apertium analyzer+generator round trip (dictionary root): федерация → федерациялуу via аттуу<adj>
+фамилиясыз	keep	Apertium analyzer+generator round trip (dictionary root): фамилия → фамилиясыз via кыз<n><attr>
+хлорлуу	keep	Apertium analyzer+generator round trip (dictionary root): хлор → хлорлуу via аттуу<adj>
+химиясыз	keep	Apertium analyzer+generator round trip (dictionary root): химия → химиясыз via кыз<n><attr>
+хлорлонгон	keep	Apertium analyzer+generator round trip (dictionary root): хлор via хлорло<v><tv><pass><ger_past><nom>
+хлорофиллсиз	keep	Apertium analyzer+generator round trip (dictionary root): хлорофилл → хлорофиллсиз via деңиз<n><attr>
+христианча	keep	Apertium analyzer+generator round trip (dictionary root): христиан via христиан<n><equ>
+циклдүүлүк	keep	Apertium analyzer+generator round trip (dictionary root): циклдүү → циклдүүлүк via көркөмдүк<n><attr>
+цилиндрсиз	keep	Apertium analyzer+generator round trip (dictionary root): цилиндр → цилиндрсиз via деңиз<n><attr>
+чиновнигинин	keep	Apertium analyzer+generator round trip (dictionary root): чиновник via чиновник<n><px3sp><gen>
+чиновнигине	keep	Apertium analyzer+generator round trip (dictionary root): чиновник via чиновник<n><px3sp><dat>
+чиновнигин	keep	Apertium analyzer+generator round trip (dictionary root): чиновник via чиновник<n><px3sp><acc>
+чиновнигибиз	keep	Apertium analyzer+generator round trip (dictionary root): чиновник via чиновник<n><px1pl><nom>
+чиновниксиз	keep	Apertium analyzer+generator round trip (dictionary root): чиновник → чиновниксиз via деңиз<n><attr>
+шоколадсыз	keep	Apertium analyzer+generator round trip (dictionary root): шоколад → шоколадсыз via кыз<n><attr>
+штангалуу	keep	Apertium analyzer+generator round trip (dictionary root): штанга → штангалуу via аттуу<adj>
+штатсыз	keep	Apertium analyzer+generator round trip (dictionary root): штат → штатсыз via кыз<n><attr>
+шифрлүү	keep	Apertium analyzer+generator round trip (dictionary root): шифр → шифрлүү via күчтүү<adj>
+экспертизасыз	keep	Apertium analyzer+generator round trip (dictionary root): экспертиза → экспертизасыз via кыз<n><attr>
+этикалуу	keep	Apertium analyzer+generator round trip (dictionary root): этика → этикалуу via аттуу<adj>
+экрансыз	keep	Apertium analyzer+generator round trip (dictionary root): экран → экрансыз via кыз<n><attr>
+этикасыз	keep	Apertium analyzer+generator round trip (dictionary root): этика → этикасыз via кыз<n><attr>
+экономикасыз	keep	Apertium analyzer+generator round trip (dictionary root): экономика → экономикасыз via кыз<n><attr>
+эмблемалуу	keep	Apertium analyzer+generator round trip (dictionary root): эмблема → эмблемалуу via аттуу<adj>
+энергиялуулук	keep	Apertium analyzer+generator round trip (dictionary root): энергия → энергиялуулук via улуулук<n><attr>
+этикеткалуу	keep	Apertium analyzer+generator round trip (dictionary root): этикетка → этикеткалуу via аттуу<adj>
+эскиздүүлүк	keep	Apertium analyzer+generator round trip (dictionary root): эскиз → эскиздүүлүк via көркөмдүк<n><attr>
+юморсуз	keep	Apertium analyzer+generator round trip (dictionary root): юмор → юморсуз via туз<n><attr>
+юбилейлүү	keep	Apertium analyzer+generator round trip (dictionary root): юбилей → юбилейлүү via күчтүү<adj>

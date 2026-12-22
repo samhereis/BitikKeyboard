@@ -1,0 +1,6 @@
+Resources/words_all.tsv
+words_accepted.tsv
+*.xcuserstate
+xcuserdata/
+apertium_tools/
+__pycache__/

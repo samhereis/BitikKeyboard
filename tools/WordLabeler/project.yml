@@ -1,0 +1,51 @@
+name: WordLabeler
+options:
+  bundleIdPrefix: com.shoktuk
+  deploymentTarget:
+    iOS: "18.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
+  configs:
+    Debug:
+      SWIFT_OPTIMIZATION_LEVEL: "-O"   # 600k-row parse is unusably slow unoptimized
+targets:
+  WordLabeler:
+    type: application
+    platform: iOS
+    sources: [Sources, Resources]
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Word Labeler
+        UILaunchScreen: {}
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UIRequiresFullScreen: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.shoktuk.wordlabeler
+schemes:
+  WordLabeler:
+    build:
+      targets:
+        WordLabeler: all
+    run:
+      config: Debug
+      debugEnabled: false          # "Debug executable" off: Run launches the app without attaching the debugger or log console
+      environmentVariables:
+        - variable: OS_ACTIVITY_MODE
+          value: disable           # silences system log noise
+          isEnabled: true

@@ -1,0 +1,40 @@
+word	decision	reason
+айдоолор	keep	айдоо (driving/plowing) + лор + case/possessive suffix, harmony ok
+айдоолорго	keep	айдоо (driving/plowing) + лор + case/possessive suffix, harmony ok
+айдоолордо	keep	айдоо (driving/plowing) + лор + case/possessive suffix, harmony ok
+айдоолордон	keep	айдоо (driving/plowing) + лор + case/possessive suffix, harmony ok
+айдоолорду	keep	айдоо (driving/plowing) + лор + case/possessive suffix, harmony ok
+айдоолордун	keep	айдоо (driving/plowing) + лор + case/possessive suffix, harmony ok
+айдоолору	keep	айдоо (driving/plowing) + лор + case/possessive suffix, harmony ok
+анау	keep	анау demonstrative / ана+ң+ды accusative
+анаңды	keep	анау demonstrative / ана+ң+ды accusative
+анвар	keep	name Анвар (+ genitive/accusative) — Kyrgyz-used personal name
+анварды	keep	name Анвар (+ genitive/accusative) — Kyrgyz-used personal name
+анвардын	keep	name Анвар (+ genitive/accusative) — Kyrgyz-used personal name
+барлыгы	keep	барлык (Yudakhin) + 3rd person possessive/case, exact form
+барлыгын	keep	барлык (Yudakhin) + 3rd person possessive/case, exact form
+барлыгына	keep	барлык (Yudakhin) + 3rd person possessive/case, exact form
+барчынай	keep	Барчынай, Kyrgyz personal name
+башталаар	keep	баштал- + future participle -аар + case/possessive (manual check)
+башталаарда	keep	баштал- + future participle -аар + case/possessive (manual check)
+башталаардан	keep	баштал- + future participle -аар + case/possessive (manual check)
+башталаардын	keep	баштал- + future participle -аар + case/possessive (manual check)
+башталаары	keep	баштал- + future participle -аар + case/possessive (manual check)
+башталаарын	keep	баштал- + future participle -аар + case/possessive (manual check)
+башталаарына	keep	баштал- + future participle -аар + case/possessive (manual check)
+аныкталаарын	keep	аныкта- (Yudakhin) + passive -л + participle -аар + possessive
+баралбадым	delete	joined negative converb (бара албай etc.), written separately
+баралбайм	delete	joined negative converb (бара албай etc.), written separately
+баралбайт	delete	joined negative converb (бара албай etc.), written separately
+баягыле	delete	corrupted token
+башкалаадагы	delete	misspelled: башкала (capital) with doubled vowel
+башкалаасындагы	delete	misspelled: башкала (capital) with doubled vowel
+анапа	delete	foreign place unrelated to Kyrgyzstan
+ангилья	delete	foreign place unrelated to Kyrgyzstan
+андаман	delete	foreign place unrelated to Kyrgyzstan
+барнаул	delete	foreign place unrelated to Kyrgyzstan
+антиохия	delete	foreign place unrelated to Kyrgyzstan
+антиохияга	delete	foreign place unrelated to Kyrgyzstan
+бамиан	delete	foreign place unrelated to Kyrgyzstan
+анжелес	delete	foreign place unrelated to Kyrgyzstan
+ангара	delete	foreign place unrelated to Kyrgyzstan
