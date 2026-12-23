@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.ShoktuKeyboard" parent="Theme.Material3.DayNight.NoActionBar"/>
+    <style name="Theme.ShoktuKeyboard" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- For Android views and dialogs; Compose takes the font from the theme in ui/theme/Type.kt. -->
+        <item name="android:fontFamily">@font/balsamiq_sans</item>
+        <item name="fontFamily">@font/balsamiq_sans</item>
+    </style>
 </resources>

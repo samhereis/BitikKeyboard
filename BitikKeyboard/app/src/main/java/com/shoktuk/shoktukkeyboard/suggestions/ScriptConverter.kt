@@ -20,7 +20,11 @@ import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.latinZH
  */
 object ScriptConverter {
     /** [latinAlt] and [cyrillicAlt] are the other reading of every letter of the Latin and Cyrillic rows (same length as the row): where one differs, the letter has two readings and both are shown. */
-    class Result(val bitik: String, val latin: String, val arabic: String, val cyrillic: String, val latinAlt: String = latin, val cyrillicAlt: String = cyrillic)
+    class Result(
+        val bitik: String, val latin: String, val arabic: String, val cyrillic: String, val latinAlt: String = latin, val cyrillicAlt: String = cyrillic,
+        /** Only filled by [convertAsTyped] and [bitikNormalized]: each rewritten word's Bitik spelling → the word as it was typed. */
+        val rewritten: Map<String, String> = emptyMap(),
+    )
 
     private val tr = java.util.Locale.forLanguageTag("tr")
     private val lock = Any()
@@ -38,6 +42,12 @@ object ScriptConverter {
 
     fun convert(context: Context, text: String): Result = onWorker { convertOnWorker(context, text) }
 
+    /**
+     * For the Test the Keyboard screen: everything stays as typed. Two Latin letters stay two letters ("sh" is not ş, "ng" is not ñ),
+     * and a word already rewritten in Bitik is still read from what was typed, looked up in [typed].
+     */
+    fun convertAsTyped(context: Context, text: String, typed: Map<String, String>): Result = onWorker { convertOnWorker(context, text, typed) }
+
     /** The same, read with someone else's Bitik settings (a Feed post's author), given as the server stores them ("var=std;ang=1;ay=0"). */
     fun convert(context: Context, text: String, profile: String?): Result {
         if (profile.isNullOrEmpty()) return convert(context, text)
@@ -52,7 +62,7 @@ object ScriptConverter {
 
     private val separatorsOnly = Regex("""[\s\p{P}⁚·]+""")
 
-    private fun convertOnWorker(context: Context, text: String): Result = synchronized(lock) {
+    private fun convertOnWorker(context: Context, text: String, typed: Map<String, String>? = null): Result = synchronized(lock) {
         val ctx = if (context is AuthorSettingsContext) context else context.applicationContext
         val now = "${ctx.keyboardVariant}|${ctx.bitikDialect}|${ctx.angVariant}|${ctx.ajVariant}|${ctx.latinZH}|${ctx.latinCH}"
         if (now != key) {
@@ -64,8 +74,10 @@ object ScriptConverter {
 
         val bitik = StringBuilder(); val latin = StringBuilder(); val arabic = StringBuilder(); val cyrillic = StringBuilder()
         val latinAlt = StringBuilder(); val cyrillicAlt = StringBuilder()
+        val rewritten = HashMap<String, String>()
         // Word by word, keeping everything between words (spaces, punctuation, new lines) as it is.
-        for (token in Regex("""[^\s\p{P}⁚·]+|[\s\p{P}⁚·]+""").findAll(text).map { it.value }) {
+        for (shown in Regex("""[^\s\p{P}⁚·]+|[\s\p{P}⁚·]+""").findAll(text).map { it.value }) {
+            val token = typed?.get(shown) ?: shown
             if (separatorsOnly.matches(token) || !isScriptText(token)) {
                 // The Bitik comma (U+2E41) is drawn by none of the other scripts' fonts: they get the ordinary comma.
                 val plain = token.replace('\u2E41', ',')
@@ -74,11 +86,13 @@ object ScriptConverter {
                 continue
             }
             val bitikGiven = hasBitik(token)
+            val arabicGiven = !bitikGiven && token.any { isArabicLetter(it) }
+            val cyrillicGiven = !bitikGiven && !arabicGiven && token.any { it in 'а'..'я' || it in 'А'..'Я' || it in "ёЁңҢөӨүҮ" }
             val cyr = when {
                 bitikGiven -> fromBitik(ctx, token)
-                token.any { isArabicLetter(it) } -> fromLatin(ctx, fromArabic(token))
-                token.any { it in 'а'..'я' || it in 'А'..'Я' || it in "ёЁңҢөӨүҮ" } -> token
-                else -> fromLatin(ctx, token)
+                arabicGiven -> fromLatin(ctx, fromArabic(token), joinsPairs = typed == null)
+                cyrillicGiven -> token
+                else -> fromLatin(ctx, token, joinsPairs = typed == null)
             }
             val lat = toLatinText(ctx, cyr)
             val reads = if (bitikGiven) bitikReadings(ctx, token) else null
@@ -91,13 +105,17 @@ object ScriptConverter {
                 )
                 cyrillic.append(cm); cyrillicAlt.append(ca)
             } else {
-                latin.append(lat); latinAlt.append(lat)
+                val row = if (typed != null && !bitikGiven && !arabicGiven && !cyrillicGiven) token else lat
+                latin.append(row); latinAlt.append(row)
                 cyrillic.append(cyr); cyrillicAlt.append(cyr)
             }
-            arabic.append(toArabicText(lat))
-            bitik.append(if (bitikGiven) token else toBitikText(ctx, cyr))
+            arabic.append(if (typed != null && arabicGiven) token else toArabicText(lat))
+            // A word already in the box stays as it is written there.
+            val written = if (bitikGiven || token != shown) shown else toBitikText(ctx, cyr)
+            bitik.append(written)
+            if (!bitikGiven) rewritten[written] = token
         }
-        Result(bitik.toString(), latin.toString(), arabic.toString(), cyrillic.toString(), latinAlt.toString(), cyrillicAlt.toString())
+        Result(bitik.toString(), latin.toString(), arabic.toString(), cyrillic.toString(), latinAlt.toString(), cyrillicAlt.toString(), rewritten)
     }
 
     /** Without the invisible direction marks the transcriber puts around Bitik text. */
@@ -119,10 +137,11 @@ object ScriptConverter {
     }
 
     /** The text with every finished word (one followed by a space or punctuation) written in Bitik; the word still being typed stays as typed. */
-    fun bitikNormalized(context: Context, text: String): String {
+    fun bitikNormalized(context: Context, text: String, typed: Map<String, String>): Pair<String, Map<String, String>> {
         val cut = text.indexOfLast { it.isWhitespace() || (!it.isLetterOrDigit() && it.code < 0xD800 && it !in "-'") }
-        if (cut < 0) return text
-        return onWorker { convertOnWorker(context, text.substring(0, cut + 1)).bitik } + text.substring(cut + 1)
+        if (cut < 0) return text to typed
+        val head = convertAsTyped(context, text.substring(0, cut + 1), typed)
+        return head.bitik + text.substring(cut + 1) to typed + head.rewritten
     }
 
     // ------------------------------------------------------------ into Cyrillic
@@ -158,13 +177,18 @@ object ScriptConverter {
         'v' to "в", 'w' to "в", 'x' to "кс", 'y' to "й", 'z' to "з", '-' to "-",
     )
 
-    /** Latin back into Cyrillic, longest letter first (yo, yu, ya, ts and the two-letter choices of the Latin settings). */
-    private fun fromLatin(ctx: Context, word: String): String {
+    /**
+     * Latin back into Cyrillic, longest letter first (yo, yu, ya, ts and the two-letter choices of the Latin settings).
+     * Without [joinsPairs], two letters never become one other letter (zh, ch, sh, ng).
+     */
+    private fun fromLatin(ctx: Context, word: String, joinsPairs: Boolean = true): String {
         val multi = ArrayList<Pair<String, String>>().apply {
             add("yo" to "ё"); add("yu" to "ю"); add("ya" to "я"); add("ts" to "ц")
-            for ((id, cyr) in listOf(ctx.latinZH.id to "ж", ctx.latinCH.id to "ч", ctx.latinNG.id to "ң", ctx.latinO.id to "ө"))
-                if (id.length > 1) add(id to cyr)
-            add("zh" to "ж"); add("ch" to "ч"); add("sh" to "ш"); add("ng" to "ң")
+            if (joinsPairs) {
+                for ((id, cyr) in listOf(ctx.latinZH.id to "ж", ctx.latinCH.id to "ч", ctx.latinNG.id to "ң", ctx.latinO.id to "ө"))
+                    if (id.length > 1) add(id to cyr)
+                add("zh" to "ж"); add("ch" to "ч"); add("sh" to "ш"); add("ng" to "ң")
+            }
         }.sortedByDescending { it.first.length }
         val lower = word.lowercase(tr)
         val out = StringBuilder()

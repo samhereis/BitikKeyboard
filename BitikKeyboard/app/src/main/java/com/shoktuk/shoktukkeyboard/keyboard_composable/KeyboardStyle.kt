@@ -1,5 +1,6 @@
 package com.shoktuk.shoktukkeyboard.keyboard
 
+import com.shoktuk.shoktukkeyboard.ui.theme.AppFont
 import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.background
@@ -47,27 +48,27 @@ object KeyboardStyle {
     val keyTopPadding: Dp = 6.dp
     val keySidePadding: Dp = 2.dp
     val buttonCornerRadius: Dp = 10.dp
-    val buttonFont: TextStyle = TextStyle(fontSize = 20.sp)
+    val buttonFont: TextStyle = TextStyle(fontSize = 20.sp, fontFamily = AppFont)
 
     @Composable
     fun nonScaledSp(dp: Float): TextUnit = with(LocalDensity.current) { dp.dp.toSp() }
 
-    /// The user's chosen Bitik font (System/Zamanchak), or null (system default) — for any
+    /// The user's chosen Bitik font (System/Zamanchak/Zamanchak 2), or null (system default) — for any
     /// composable rendering bitik glyphs outside the main key grid (top-bar transcription,
     /// savable chips, etc). `alwaysBitik` is for content that is always bitik text even while
     /// a non-bitik script is the active keyboard (e.g. the "transcribe to bitik" pill).
     @Composable
     fun bitikFontFamily(alwaysBitik: Boolean = false): FontFamily? {
         val context = LocalContext.current
-        if (context.bitikFont != BitikFont.Zamanchak) return null
+        if (context.bitikFont == BitikFont.System) return null
 
         val isBitikContent = alwaysBitik || KeyboardViewControllerBase.writingSystemState.value == WritingSystem.Bitik
-        return if (isBitikContent) FontFamily(Font(R.font.zamanchak)) else null
+        return if (isBitikContent) FontFamily(Font(KeyboardTheme.zamanchakRes(context))) else null
     }
 
     @Composable
     fun buttonFontStyle(): TextStyle = TextStyle(
-        fontSize = nonScaledSp(20f), fontFamily = bitikFontFamily(), platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
+        fontSize = nonScaledSp(20f), fontFamily = bitikFontFamily() ?: AppFont, platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
     )
 
     @Composable

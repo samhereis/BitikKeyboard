@@ -90,6 +90,8 @@ open class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
 
         /** Shift state, owned here (not by the view) so auto-capitalization and the key handler can drive it. */
         val isCapsState = mutableStateOf(false)
+        /** The tablet's caps lock key: shift stays on while it is set. */
+        val capsLockState = mutableStateOf(false)
 
         val writingSystemState = mutableStateOf(WritingSystem.Bitik)
         val keyboardModeState = mutableStateOf(KeyboardState.Main)
@@ -168,7 +170,8 @@ open class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
     override val currentWritingSystem: WritingSystem get() = current_writingSystem
     override var isCaps: Boolean
         get() = isCapsState.value
-        set(value) { isCapsState.value = value }
+        // Auto-capitalization must not end a caps lock.
+        set(value) { if (value || !capsLockState.value) isCapsState.value = value }
     override val isLettersPage: Boolean get() = keyboardMode == KeyboardState.Main
     override val autoWriteBitik: Boolean get() = isAutoWriteBitikMode.value
     override val autoReadBitik: Boolean get() = isAutoReadBitikMode.value
@@ -199,6 +202,7 @@ open class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
         updateDarkTheme()
         reloadKeyboard()
         autoCaps.reset()
+        capsLockState.value = false
         isCapsState.value = false
         autoCaps.refresh()
         onSettingChanged.addListener { refreshKeyHeight(); reloadKeyboard() }
@@ -364,6 +368,7 @@ open class KeyboardViewControllerBase : InputMethodService(), KeyboardHost {
     /** A shift left on in one alphabet must not carry into the next (Bitik, for one, has no auto-capital: shift there picks the front-vowel keys). */
     private fun resetShiftForNewAlphabet() {
         autoCaps.reset()
+        capsLockState.value = false
         isCapsState.value = false
     }
 

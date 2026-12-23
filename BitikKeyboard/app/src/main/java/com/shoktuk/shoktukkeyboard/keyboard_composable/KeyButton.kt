@@ -117,9 +117,12 @@ fun KeyButton(
     /** The old keyboard sizes some system labels (the switcher, the comma) from the row height; null = the usual size of the key. */
     textSizeOverride: androidx.compose.ui.unit.TextUnit? = null,
     /** The same, but for the emoji in the label only (the switcher: its circled number keeps the usual size). */
-    emojiSizeOverride: androidx.compose.ui.unit.TextUnit? = null
+    emojiSizeOverride: androidx.compose.ui.unit.TextUnit? = null,
+    /** A small digit in the corner, for what a hold on a tablet's top row can type. */
+    cornerHint: String? = null
 ) {
-    val coloringOn = KeyboardViewControllerBase.context.coloring == Coloring.On || isSystem
+    // The picture the resize screen stretches shows plain keys, without the colouring.
+    val coloringOn = isSystem || (!CursorDrag.snapshot && KeyboardViewControllerBase.context.coloring == Coloring.On)
     val bgIndex = if (!coloringOn) 1 else (backgroundColorIndex ?: 1)
     val showPreview = remember { mutableStateOf(false) }
     val isHolding = remember { mutableStateOf(false) }
@@ -393,6 +396,7 @@ fun KeyButton(
             KeyFaceContent(
                 textSizeOverride = textSizeOverride,
                 emojiSizeOverride = emojiSizeOverride,
+                cornerHint = cornerHint,
                 dragSource = onCursorDrag != null,
                 tamga = tamga,
                 icon = icon,
@@ -501,6 +505,7 @@ private fun KeyFaceContent(
     dragSource: Boolean = false,
     textSizeOverride: androidx.compose.ui.unit.TextUnit? = null,
     emojiSizeOverride: androidx.compose.ui.unit.TextUnit? = null,
+    cornerHint: String? = null,
 ) {
     val shape = if (circular) CircleShape else RoundedCornerShape(corner)
     // The old keyboard draws capitals of Latin / Cyrillic a tenth smaller (they look bigger at the same size).
@@ -547,17 +552,25 @@ private fun KeyFaceContent(
             ThickText(AnnotatedString(tamga.markDisplay()), textColor ?: Color.Unspecified, mainStyle, Modifier.align(Alignment.Center), stroke = true, noWrap = textSizeOverride != null)
         }
 
+        if (cornerHint != null) {
+            // The other corner when the key's own hint is already there.
+            val taken = showTranscription && trailing && !hintTop.isNullOrEmpty()
+            Text(
+                cornerHint, color = (textColor ?: Color.White).copy(alpha = 0.6f), fontSize = KeyboardStyle.hintFontSize(scale),
+                modifier = Modifier.align(if (taken) Alignment.TopStart else Alignment.TopEnd).padding(top = 2.dp, start = 6.dp, end = 6.dp)
+            )
+        }
         if (showTranscription && !hintTop.isNullOrEmpty() && hintTop != tamga) {
             ThickText(
                 hintTop, textColor ?: Color.Unspecified, androidx.compose.ui.text.TextStyle(
-                    fontSize = KeyboardStyle.hintFontSize(scale) * (1f / capShrink), fontWeight = FontWeight.Bold, platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
+                    fontFamily = com.shoktuk.shoktukkeyboard.ui.theme.AppFont, fontSize = KeyboardStyle.hintFontSize(scale) * (1f / capShrink), fontWeight = FontWeight.Bold, platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
                 ), modifier = Modifier.align(if (trailing) Alignment.TopEnd else Alignment.TopCenter).padding(top = 2.dp, end = if (trailing) 6.dp else 0.dp)
             )
         }
         if (showTranscription && !hintBottom.isNullOrEmpty() && hintBottom != tamga) {
             ThickText(
                 hintBottom, textColor ?: Color.Unspecified, androidx.compose.ui.text.TextStyle(
-                    fontSize = KeyboardStyle.hintFontSize(scale) * (1f / capShrink), fontWeight = FontWeight.Bold, platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
+                    fontFamily = com.shoktuk.shoktukkeyboard.ui.theme.AppFont, fontSize = KeyboardStyle.hintFontSize(scale) * (1f / capShrink), fontWeight = FontWeight.Bold, platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
                 ), modifier = Modifier.align(if (trailing) Alignment.BottomEnd else Alignment.BottomCenter).padding(bottom = 2.dp, end = if (trailing) 6.dp else 0.dp)
             )
         }

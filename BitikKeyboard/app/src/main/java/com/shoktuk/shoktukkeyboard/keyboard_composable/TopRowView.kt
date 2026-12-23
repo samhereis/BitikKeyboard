@@ -4,6 +4,12 @@ import com.shoktuk.shoktukkeyboard.project.data.SettingsManager.suggestionsEnabl
 import com.shoktuk.shoktukkeyboard.project.data.WritingSystem
 import com.shoktuk.shoktukkeyboard.keyboard.BitikSuggestionStrip
 import android.content.Context
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.material.icons.filled.Forum
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.foundation.background
@@ -35,11 +41,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
@@ -57,6 +61,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -66,11 +72,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shoktuk.shoktukkeyboard.ui.theme.ShoktukKeyboardTheme
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import com.shoktuk.shoktukkeyboard.project.data.BitikVariant
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 private fun openFeed(context: Context) {
     val intent = android.content.Intent(context, com.shoktuk.shoktukkeyboard.MainActivity::class.java)
@@ -92,48 +94,98 @@ private fun TopRowButton(modifier: Modifier = Modifier, onClick: () -> Unit, con
     )
 }
 
-@Composable
-private fun TopRowIcon(@androidx.annotation.DrawableRes res: Int, size: Dp, tint: Color) {
-    Image(
-        painter = painterResource(res),
-        contentDescription = null,
-        colorFilter = ColorFilter.tint(tint),
-        modifier = Modifier.size(size)
-    )
-}
-
-@Composable
-private fun TopRowGlyph(text: String, size: Dp, tint: Color, bitik: Boolean = false) {
-    Text(
-        text = text,
-        color = tint,
-        fontSize = with(LocalDensity.current) { size.toSp() },
-        fontFamily = if (bitik) KeyboardStyle.bitikFontFamily(alwaysBitik = true) else null,
-        maxLines = 1
-    )
-}
-
 /** Auto Bitik: a plain icon while off, the same rainbow ring the Bitik suggestion gets while on. */
 @Composable
-private fun AutoBitikButton(modifier: Modifier, active: Boolean, size: Dp, tint: Color, onClick: () -> Unit) {
-    val infinite = rememberInfiniteTransition(label = "autoBitikRing")
-    val angle by if (active) infinite.animateFloat(0f, 360f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "angle")
-    else remember { mutableFloatStateOf(0f) }
-    val brush = remember {
-        Brush.sweepGradient(
-            listOf(Color.Red, Color(0xFFFF9800), Color.Yellow, Color(0xFF4CAF50), Color.Cyan, Color(0xFF2196F3), Color(0xFF9C27B0), Color(0xFFFF4081), Color.Red)
-        )
-    }
+private fun AutoBitikButton(modifier: Modifier, active: Boolean, tint: Color, onClick: () -> Unit) {
     TopRowButton(modifier, onClick = onClick) {
         if (active) {
-            Canvas(
-                Modifier
-                    .size(size * 1.7f)
-                    .graphicsLayer { rotationZ = angle }
-            ) { drawCircle(brush = brush, style = Stroke(4.dp.toPx())) }
+            // Wider than the icon, so a capsule; the same 44 x 30 as on iOS.
+            AuroraGlow(44.dp / 48, Modifier.requiredSize(44.dp, 30.dp))
         }
-        TopRowIcon(com.shoktuk.shoktukkeyboard.R.drawable.ic_key_auto_bitik, size, tint)
+        AutoBitikLoop(tint, Modifier.requiredSize(topRowIconSize))
     }
+}
+
+/**
+ * "A" and the Bitik letter U+10C0C, each three strokes on an 18 x 18 grid (x, y pairs; the letter on Zamanchak's centre
+ * lines), so one turns into the other point by point: the legs of "A" lift into the letter's roof, and the crossbar opens
+ * into the two strokes under it. The iOS app draws the same points (AutoBitikGlyph).
+ */
+private val autoBitikA = arrayOf(floatArrayOf(3f, 16.15f, 9f, 1.9f, 15f, 16.15f), floatArrayOf(5.2f, 10.9f, 12.8f, 10.9f), floatArrayOf(12.8f, 10.9f, 5.2f, 10.9f))
+private val autoBitikLetter = arrayOf(floatArrayOf(2.15f, 9f, 9f, 1.9f, 15.85f, 9f), floatArrayOf(4.35f, 6.8f, 13.3f, 16.15f), floatArrayOf(13.65f, 6.8f, 4.7f, 16.15f))
+
+/**
+ * Auto Bitik's icon: "A" turning into the Bitik letter and back every 5 s, in the colour of the other icons. Frames are
+ * drawn only while it turns (and only the drawing reads how far it is), and none while the keyboard is not on screen.
+ */
+@Composable
+private fun AutoBitikLoop(tint: Color, modifier: Modifier) {
+    val turned = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) {
+        val turn = androidx.compose.animation.core.CubicBezierEasing(0.6f, 0f, 0.2f, 1f)
+        // Each letter rests 1.75 s, each change takes 0.75 s.
+        while (true) {
+            kotlinx.coroutines.delay(1750)
+            turned.animateTo(1f, tween(750, easing = turn))
+            kotlinx.coroutines.delay(1750)
+            turned.animateTo(0f, tween(750, easing = turn))
+        }
+    }
+    val path = remember { androidx.compose.ui.graphics.Path() }
+    Canvas(modifier) {
+        // The two letters together span 2.15..15.85 by 1.9..16.15 of their grid; that is stretched to fill the icon.
+        val line = topRowStroke.toPx()
+        val at = turned.value
+        path.reset()
+        autoBitikA.forEachIndexed { stroke, a ->
+            val b = autoBitikLetter[stroke]
+            for (i in a.indices step 2) {
+                val x = line / 2 + (a[i] + (b[i] - a[i]) * at - 2.15f) / 13.7f * (size.width - line)
+                val y = line / 2 + (a[i + 1] + (b[i + 1] - a[i + 1]) * at - 1.9f) / 14.25f * (size.height - line)
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+        }
+        drawPath(path, tint, style = Stroke(line, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+    }
+}
+
+/** The system colours the iOS glow turns through. */
+private val auroraColors = intArrayOf(0xFFFF453A.toInt(), 0xFFFF9F0A.toInt(), 0xFFFFD60A.toInt(), 0xFF32D74B.toInt(), 0xFF64D2FF.toInt(), 0xFF0A84FF.toInt(), 0xFFBF5AF2.toInt(), 0xFFFF375F.toInt(), 0xFFFF453A.toInt())
+
+/**
+ * The iOS app's AuroraGlow: a capsule with a thin edge and a soft glow reaching inwards, the colours going round it
+ * every 6 s. The softness is a few faint strokes of growing width on top of each other, which looks like a blur and
+ * works on every Android version. [unit] sets how wide those strokes are.
+ */
+@Composable
+private fun AuroraGlow(unit: Dp, modifier: Modifier) {
+    val angle by rememberInfiniteTransition(label = "aurora")
+        .animateFloat(0f, 360f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "angle")
+    val turn = remember { android.graphics.Matrix() }
+    Spacer(modifier.drawWithCache {
+        val shader = android.graphics.SweepGradient(size.width / 2, size.height / 2, auroraColors, null)
+        val brush = androidx.compose.ui.graphics.ShaderBrush(shader)
+        val capsule = androidx.compose.ui.graphics.Path().apply {
+            addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, androidx.compose.ui.geometry.CornerRadius(size.height / 2)))
+        }
+        val step = unit.toPx()
+        val edge = 1.2f * step
+        onDrawBehind {
+            // The shape stays; only the colours turn.
+            turn.setRotate(angle, size.width / 2, size.height / 2)
+            shader.setLocalMatrix(turn)
+            clipPath(capsule) {
+                for (i in 1..8) drawPath(capsule, brush, alpha = 0.075f, style = Stroke(i * 2.6f * step))
+            }
+            drawRoundRect(
+                brush = brush,
+                topLeft = androidx.compose.ui.geometry.Offset(edge / 2, edge / 2),
+                size = androidx.compose.ui.geometry.Size(size.width - edge, size.height - edge),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius((size.height - edge) / 2),
+                style = Stroke(edge)
+            )
+        }
+    })
 }
 
 /**
@@ -149,7 +201,6 @@ fun TopRowFrame(
     content: @Composable BoxScope.() -> Unit = {}
 ) {
     val tint = KeyboardStyle.getColor(2)
-    val glyph = KeyboardStyle.rowHeight() / 3.5f
 
     // The six buttons always share the row evenly (the old keyboard's look); content, when there is some, replaces them.
     Box(
@@ -173,18 +224,19 @@ fun TopRowFrame(
             // Seven buttons now (the Feed is one): never wider than their share of the screen.
             val screenW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
             val btn = Modifier.width(minOf(btnWidth, screenW / 7.5f))
-            TopRowButton(btn, onAlphabetChange) { TopRowGlyph(alphabetLabel, glyph, tint, bitik = true) }
-            TopRowButton(btn, { onModeChange(KeyboardState.SavedStrings) }) { TopRowIcon(com.shoktuk.shoktukkeyboard.R.drawable.ic_key_star, glyph, tint) }
-            TopRowButton(btn, { onModeChange(KeyboardState.Emojis) }) { TopRowGlyph("😀", glyph, tint) }
-            // The same Feed button as the app's bottom bar (icon and "Beta" badge); it opens the app on the Feed.
+            TopRowButton(btn, onAlphabetChange) { TopRowKeyboardIcon(alphabetLabel, tint) }
+            TopRowButton(btn, { onModeChange(KeyboardState.SavedStrings) }) { TopRowStarIcon(tint) }
+            TopRowButton(btn, { onModeChange(KeyboardState.Emojis) }) { TopRowEmojiIcon() }
+            // The Feed button, with the "Beta" badge; it opens the app on the Feed.
             TopRowButton(btn, { openFeed(ctx) }) {
                 // The badge is anchored to the icon itself (not the button), overlapping its top right corner.
-                Box(Modifier.size(glyph * 1.15f)) {
-                    androidx.compose.material3.Icon(
-                        imageVector = androidx.compose.material.icons.Icons.Default.Forum,
+                Box(Modifier.requiredSize(topRowVectorSize)) {
+                    Image(
+                        painter = painterResource(com.shoktuk.shoktukkeyboard.R.drawable.ic_key_chat),
                         contentDescription = null,
-                        tint = tint,
-                        modifier = Modifier.fillMaxSize()
+                        colorFilter = ColorFilter.tint(tint),
+                        // 26 units tall in a box of 24: the extra hangs below, for the tail.
+                        modifier = Modifier.offset(y = topRowVectorSize / 24).requiredSize(topRowVectorSize, topRowVectorSize * (26f / 24))
                     )
                     Text(
                         com.shoktuk.shoktukkeyboard.project.feed.ft("beta"),
@@ -195,7 +247,7 @@ fun TopRowFrame(
                         softWrap = false,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .offset(x = 9.dp, y = (-3).dp)
+                            .offset(x = 9.dp, y = (-2).dp)
                             .wrapContentSize(unbounded = true, align = Alignment.TopEnd)
                             .clip(RoundedCornerShape(50))
                             .background(Color(0xFFD92D20))
@@ -203,9 +255,9 @@ fun TopRowFrame(
                     )
                 }
             }
-            AutoBitikButton(btn, KeyboardViewControllerBase.isAutoBitikActive, glyph, tint) { KeyboardViewControllerBase.context.toggleAutoBitik() }
-            TopRowButton(btn, { onModeChange(KeyboardState.Resize) }) { TopRowIcon(com.shoktuk.shoktukkeyboard.R.drawable.ic_key_resize, glyph, tint) }
-            TopRowButton(btn.onGloballyPositioned { c -> c.boundsInWindow().center.let { GlideKeys.gear = android.graphics.PointF(it.x, it.y) } }, { onModeChange(KeyboardState.Settings) }) { TopRowIcon(com.shoktuk.shoktukkeyboard.R.drawable.ic_key_settings, glyph, tint) }
+            AutoBitikButton(btn, KeyboardViewControllerBase.isAutoBitikActive, tint) { KeyboardViewControllerBase.context.toggleAutoBitik() }
+            TopRowButton(btn, { onModeChange(KeyboardState.Resize) }) { TopRowResizeIcon(tint) }
+            TopRowButton(btn.onGloballyPositioned { c -> c.boundsInWindow().center.let { GlideKeys.gear = android.graphics.PointF(it.x, it.y) } }, { onModeChange(KeyboardState.Settings) }) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Settings, contentDescription = null, tint = tint, modifier = Modifier.requiredSize(topRowVectorSize)) }
         }
         content()
     }
@@ -213,23 +265,11 @@ fun TopRowFrame(
 
 @Composable
 fun TopRowView(
-    onKeyPress: (String) -> Unit = {},
     onAlphabetChange: () -> Unit = {},
     onModeChange: (KeyboardState) -> Unit = {},
     transcription: State<Pair<String, String>> = KeyboardViewControllerBase.transcriptionState
 ) {
     val ctx = LocalContext.current
-    var strings by remember {
-        mutableStateOf(
-            listOf("𐰀𐰺𐰃𐰉𐰬𐰕", "𐰽𐰞𐰢𐱄𐰽𐰕𐰉𐰃", "𐰶𐰺𐰍𐰕𐰽𐱄𐰣", "𐰌𐰄𐱅𐰚", "𐱀𐰹𐱄𐰸")
-        )
-    }
-    LaunchedEffect(Unit) {
-        strings = loadSavedStrings(ctx).ifEmpty {
-            listOf("𐰀𐰺𐰃𐰉𐰬𐰕", "𐰽𐰞𐰢𐱄𐰽𐰕𐰉𐰃", "𐰶𐰺𐰍𐰕𐰽𐱄𐰣", "𐰌𐰄𐱅𐰚", "𐱀𐰹𐱄𐰸")
-        }
-    }
-
     val showTranscription =
         KeyboardViewControllerBase.current_bitikVariant != BitikVariant.SAMAGAN &&
                 KeyboardViewControllerBase.showTextTranscription
@@ -251,7 +291,8 @@ fun TopRowView(
                 onModeChange = onModeChange
             )
             androidx.compose.ui.viewinterop.AndroidView(
-                modifier = Modifier.then(if (stripEmpty) Modifier.width(1.dp) else Modifier.fillMaxWidth()).height(heightDp),
+                // Not drawn while the buttons are up: its cards are not clipped and could show among them.
+                modifier = Modifier.then(if (stripEmpty) Modifier.width(1.dp).alpha(0f) else Modifier.fillMaxWidth()).height(heightDp),
                 factory = { c ->
                     val service = KeyboardViewControllerBase.context
                     KeyboardViewControllerBase.stripHook = { empty -> stripEmpty = empty }
@@ -321,13 +362,4 @@ private fun TopRowViewPreview_Light() {
 @Composable
 private fun TopRowViewPreview_Dark() {
     ShoktukKeyboardTheme(darkTheme = true) { TopRowView() }
-}
-
-private suspend fun loadSavedStrings(ctx: Context): List<String> = withContext(Dispatchers.IO) {
-    val prefs = ctx.getSharedPreferences("keyboard_prefs", Context.MODE_PRIVATE)
-    val raw   = prefs.getString("savedStringsJSON", "") ?: ""
-    if (raw.isBlank()) return@withContext emptyList()
-    return@withContext try {
-        Gson().fromJson<List<String>>(raw, object : TypeToken<List<String>>() {}.type) ?: emptyList()
-    } catch (_: Throwable) { emptyList() }
 }

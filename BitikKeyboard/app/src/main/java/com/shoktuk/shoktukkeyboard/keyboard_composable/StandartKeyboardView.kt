@@ -37,6 +37,10 @@ fun StandardKeyboardView(
 ) {
     val isShiftEnabled = KeyboardViewControllerBase.isCapsState
     val isSymbolsEnabled = remember { mutableStateOf(false) }
+    // Whatever switches shift off ends caps lock with it.
+    androidx.compose.runtime.LaunchedEffect(isShiftEnabled.value) {
+        if (!isShiftEnabled.value) KeyboardViewControllerBase.capsLockState.value = false
+    }
 
     val keyboardMode = KeyboardViewControllerBase.keyboardModeState.value
     val writingSystem = KeyboardViewControllerBase.writingSystemState.value
@@ -123,7 +127,7 @@ fun StandardKeyboardView(
 
             else -> {
                 if (writingSystem == WritingSystem.Bitik) {
-                    Box(Modifier.alpha(if (CursorDrag.labelsHidden) 0f else 1f)) { TopRowView(onKeyPress = onKeyPress, onAlphabetChange = onAlphabetChange, onModeChange = ::goTo) }
+                    Box(Modifier.alpha(if (CursorDrag.labelsHidden) 0f else 1f)) { TopRowView(onAlphabetChange = onAlphabetChange, onModeChange = ::goTo) }
                 } else {
                     Box(Modifier.alpha(if (CursorDrag.labelsHidden) 0f else 1f)) { TopRowView_Alphabet(onAlphabetChange = onAlphabetChange, onModeChange = ::goTo) }
                 }
@@ -143,7 +147,7 @@ fun StandardKeyboardView(
                             isShiftEnabled = isShiftEnabled,
                             onKeyPress = { key ->
                                 onKeyPress(key)
-                                if (KeyboardViewControllerBase.autoDisableShift &&
+                                if (KeyboardViewControllerBase.autoDisableShift && !KeyboardViewControllerBase.capsLockState.value &&
                                     !key.startsWith("sys") && key != "delete"
                                 ) {
                                     isShiftEnabled.value = false
@@ -152,7 +156,9 @@ fun StandardKeyboardView(
                             onShiftLongPress = {
                                 KeyboardViewControllerBase.keyboardMode = KeyboardState.SavedStrings
                                 onModeChange(KeyboardState.SavedStrings)
-                            }
+                            },
+                            onControlKey = onKeyPress,
+                            onAlphabetChange = onAlphabetChange
                         )
                         }
                     }

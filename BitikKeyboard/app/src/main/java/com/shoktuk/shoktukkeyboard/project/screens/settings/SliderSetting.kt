@@ -29,11 +29,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/** [value], or the standard one when [value] comes close to it (within 3 % of the slider's length). */
+fun snapToDefault(value: Int, default: Int?, range: ClosedFloatingPointRange<Float>): Int =
+    if (default != null && kotlin.math.abs(value - default) <= (range.endInclusive - range.start) * 0.03f) default else value
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SliderSetting(
     label: String, value: Int, valueRange: ClosedFloatingPointRange<Float>, onValueChange: (Int) -> Unit, modifier: Modifier = Modifier,
-    /** When set, a small mark on the track and a note beside the label show where the standard value is. */
+    /** When set, a small mark on the track and a note beside the label show where the standard value is, and the slider snaps to it when close. */
     defaultValue: Int? = null
 ) {
     Surface(
@@ -60,7 +64,7 @@ fun SliderSetting(
 
                 val markColor = MaterialTheme.colorScheme.primary
                 Box {
-                    Slider(value = value.toFloat(), onValueChange = { new -> new.toInt().let { if (it != value) onValueChange(it) } }, valueRange = valueRange, thumb = {
+                    Slider(value = value.toFloat(), onValueChange = { new -> snapToDefault(new.toInt(), defaultValue, valueRange).let { if (it != value) onValueChange(it) } }, valueRange = valueRange, thumb = {
                         SliderDefaults.TickSize
                     })
                     if (defaultValue != null) {

@@ -140,7 +140,7 @@ fun FeedChooseNameDialog(store: FeedStore) {
                     Spacer(Modifier.width(4.dp))
                     androidx.compose.foundation.text.BasicTextField(
                         name, { name = FeedUsername.sanitize(it); error = null }, Modifier.fillMaxWidth(), singleLine = true,
-                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 20.sp, color = ink), cursorBrush = androidx.compose.ui.graphics.SolidColor(ink),
+                        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FeedFont.ui, fontSize = 20.sp, color = ink), cursorBrush = androidx.compose.ui.graphics.SolidColor(ink),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = androidx.compose.ui.text.input.KeyboardType.Ascii),
                     )
                 }

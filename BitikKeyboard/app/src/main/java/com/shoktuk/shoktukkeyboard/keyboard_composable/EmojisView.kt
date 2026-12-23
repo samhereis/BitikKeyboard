@@ -218,7 +218,7 @@ fun EmojisView(
                     // 0.958: measured on a phone, the same size draws this line 4% wider in Compose than in the old TextView (680 px against 710 px).
                     fontSize = with(LocalDensity.current) { (keyboardRowH / 3f * 0.958f).toSp() },
                     color = KeyboardStyle.getColor(3),
-                    fontFamily = FontFamily(Font(R.font.zamanchak)),
+                    fontFamily = FontFamily(Font(KeyboardTheme.zamanchakRes(LocalContext.current))),
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     modifier = Modifier.weight(1f)

@@ -213,7 +213,7 @@ enum class Coloring(val id: String) {
 }
 
 enum class BitikFont(val id: String) {
-    System("bitikFont_System"), Zamanchak("bitikFont_Zamanchak");
+    System("bitikFont_System"), Zamanchak("bitikFont_Zamanchak"), Zamanchak2("bitikFont_Zamanchak2");
 
     companion object {
         const val KEY = "BitikFont"

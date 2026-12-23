@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
         LocalizationManager.init(applicationContext)
 
+        com.shoktuk.shoktukkeyboard.project.feed.FeedFont.load(resources)
         setContent {
             WindowCompat.setDecorFitsSystemWindows(window, false)
             ShoktukKeyboardTheme {

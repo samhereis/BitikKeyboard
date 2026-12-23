@@ -25,14 +25,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shoktuk.shoktukkeyboard.R
 
-/** Zamanchak (Bitik letters), with the system font behind it for Latin letters, which it lacks. Posts always use it; so does the interface when the Feed is in Bitik. */
+/**
+ * Balsamiq Sans for Latin and Cyrillic with Zamanchak behind it for the Bitik letters (Zamanchak has Latin letters of its
+ * own, so it cannot go first). Posts always use it; so does the interface when the Feed is in Bitik. Before Android 10,
+ * which cannot chain fonts, it is Zamanchak alone.
+ */
 object FeedFont {
     /** Zamanchak 2: the Feed's Bitik font (the keyboard keeps the original Zamanchak). */
-    val zamanchak = FontFamily(Font(R.font.zamanchak_2))
+    var zamanchak: FontFamily = FontFamily(Font(R.font.zamanchak_2))
+        private set
     val post: FontFamily get() = zamanchak
 
-    /** The family for interface text: Zamanchak as the main font in Bitik, the system font otherwise. */
-    val ui: FontFamily get() = if (FeedSettings.isBitikInterface) zamanchak else FontFamily.Default
+    /** Puts Balsamiq Sans in front of Zamanchak. Called once, before the first screen. */
+    fun load(resources: android.content.res.Resources) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return
+        fun file(id: Int) = android.graphics.fonts.Font.Builder(resources, id).build()
+        fun family(first: Int, vararg more: Int) =
+            android.graphics.fonts.FontFamily.Builder(file(first)).apply { more.forEach { addFont(file(it)) } }.build()
+        val typeface = android.graphics.Typeface.CustomFallbackBuilder(family(R.font.balsamiq_sans_regular, R.font.balsamiq_sans_bold))
+            .addCustomFallback(family(R.font.zamanchak_2))
+            .setSystemFallback("sans-serif")
+            .build()
+        zamanchak = FontFamily(typeface)
+    }
+
+    /** The family for interface text: Zamanchak as the main font in Bitik, Balsamiq Sans otherwise. */
+    val ui: FontFamily get() = if (FeedSettings.isBitikInterface) zamanchak else com.shoktuk.shoktukkeyboard.ui.theme.AppFont
 }
 
 object FeedTheme {

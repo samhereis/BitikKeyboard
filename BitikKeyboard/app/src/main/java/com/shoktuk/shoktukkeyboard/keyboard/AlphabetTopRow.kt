@@ -162,10 +162,13 @@ object AlphabetTopRow {
         val suggests = (context.writingSystem == WritingSystem.Latin || context.writingSystem == WritingSystem.Kiril || context.writingSystem == WritingSystem.Arab) && context.suggestionsEnabled(context.writingSystem)
         if (!suggests) {
             container.removeAllViews()
-            onButtonsVisible(true)
+            // Suggestions off: just the Bitik spelling, in the same card every suggestion uses; tapping it replaces the typed word.
+            // It has the row to itself, like any suggestion.
+            val readOut = SuggestionViews.hasVisibleText(InputText_Transcribed)
+            onButtonsVisible(!readOut)
             glowOnStrip = false
             applyGlow(false)
-            // Suggestions off: just the Bitik spelling, in the same card every suggestion uses; tapping it replaces the typed word.
+            if (!readOut) return
             val cardHeight = (container.height * 0.94f).toInt().coerceAtLeast(1)
             container.addView(SuggestionViews.wordCard(container.context, cardHeight, InputText_Transcribed, bitik = true) {
                 if (inputText_LastWord.isNotBlank() && inputConnection != null) {

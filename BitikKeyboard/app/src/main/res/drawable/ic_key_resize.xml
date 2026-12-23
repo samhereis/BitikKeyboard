@@ -1,5 +1,7 @@
+<!-- Resize: the drag handle of the resize mode between two arrow heads. The iOS app draws the same paths (ResizeHandleIcon). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M4.5,11h15a1,1 0,0 1,0 2h-15a1,1 0,0 1,0 -2z" />
     <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M9,18l3,3l3,-3M12,15v6M15,6l-3,-3l-3,3M12,3v6" />
+        android:pathData="M7.5,7L12,2.8L16.5,7M7.5,17L12,21.2L16.5,17" />
 </vector>

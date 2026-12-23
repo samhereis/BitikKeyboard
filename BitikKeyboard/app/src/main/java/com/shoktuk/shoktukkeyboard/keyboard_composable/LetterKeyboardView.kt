@@ -17,8 +17,16 @@ fun LetterKeyboardView(
     row3: List<KeyboardKey>,
     isShiftEnabled: MutableState<Boolean>,
     onKeyPress: (String) -> Unit,
-    onShiftLongPress: () -> Unit = {}
+    onShiftLongPress: () -> Unit = {},
+    /** Tab and Return: typed as they are, without switching shift off afterwards. */
+    onControlKey: (String) -> Unit = onKeyPress,
+    onAlphabetChange: () -> Unit = {}
 ) {
+    if (isTabletLayout()) {
+        TabletLetterRows(row1, row2, row3, isShiftEnabled, onKeyPress, onControlKey, onShiftLongPress, onAlphabetChange)
+        return
+    }
+
     val keyWidth = KeyboardStyle.keyWidth()
     val gapShrink = letterGapShrink()
 

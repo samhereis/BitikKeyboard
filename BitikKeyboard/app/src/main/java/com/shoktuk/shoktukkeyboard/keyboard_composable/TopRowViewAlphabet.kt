@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
@@ -61,8 +62,9 @@ fun TopRowView_Alphabet(
         showButtons = buttonsShown
     ) {
         androidx.compose.ui.viewinterop.AndroidView(
-            // While empty the view takes no room, so it never sits over the buttons.
-            modifier = if (buttonsShown) Modifier.width(1.dp).fillMaxHeight() else Modifier.fillMaxSize(),
+            // The suggestion row and the button row are never both on screen. While the buttons are up this view takes no room and
+            // is not drawn: its cards are not clipped, so even a 1 dp view could show them among the buttons.
+            modifier = if (buttonsShown) Modifier.width(1.dp).fillMaxHeight().alpha(0f) else Modifier.fillMaxSize(),
             factory = {
                 KeyboardViewControllerBase.alphabetHook = { shown -> buttonsShown = shown }
                 AlphabetTopRow.onButtonsVisible = KeyboardViewControllerBase.alphabetHook!!

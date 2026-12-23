@@ -112,7 +112,8 @@ object SuggestionViews {
         gravity = Gravity.CENTER
         maxLines = 1
         includeFontPadding = false
-        if (bitik) typeface = KeyboardTheme.bitikTypeface(context) ?: Typeface.DEFAULT
+        typeface = if (bitik) KeyboardTheme.bitikTypeface(context) ?: Typeface.DEFAULT
+            else androidx.core.content.res.ResourcesCompat.getFont(context, com.shoktuk.shoktukkeyboard.R.font.balsamiq_sans)
     }
 
     /** The main word's size in px: [MAIN_DP] whatever the script, whatever the bar height. */

@@ -64,7 +64,7 @@ fun BottomRowView(
     // Bitik's bottom row has the word separator key too: the old keyboard makes its outer keys 23px (~7.7dp) narrower there.
     val bitikTrim = if (KeyboardViewControllerBase.writingSystemState.value == WritingSystem.Bitik) 7.67f else 0f
     // Those widths are phone sizes. A tablet's labels are larger, so there the keys are shares of the screen instead.
-    val isTablet = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
+    val isTablet = isTabletLayout()
     val switchWidth = if (isTablet) (unit * 1.4f).dp else (58.83f - bitikTrim * 0.87f).dp   // measured against the old keyboard (visible pill 151 px, Bitik 131 px at 3x)
     val punctWidth = if (isTablet) unit.dp else 35.dp   // 0.78 of a normal system key, like the old keyboard (105 px at 3x); the side pills take the freed room
     val extraGap = 2.dp      // the old gaps between the keys are ~2dp wider than the Compose key padding alone gives
@@ -77,14 +77,17 @@ fun BottomRowView(
 
     val keyboardMode = KeyboardViewControllerBase.keyboardModeState.value
     val writingSystem = KeyboardViewControllerBase.writingSystemState.value
+    if (isTablet && keyboardMode == KeyboardState.Main && !isSymbolsEnabled.value) {
+        TabletBottomRow(isShiftEnabled, onKeyPress, onSwitcherClick, onSwitcherHold, onAdjustCursor)
+        return
+    }
     // Like the old keyboard: Bitik (and Arabic) read right to left, so the comma sits on the other side and is the Bitik one.
     val isBitik = writingSystem == WritingSystem.Bitik
     val isBitikMain = keyboardMode == KeyboardState.Main && isBitik
-    val isLeftSide = isBitik || writingSystem == WritingSystem.Arab
     val keyFeedback = rememberKeyFeedback()
 
-    val comma = if (isLeftSide) "⹁" else ","
-    val commaAlt = if (isLeftSide) "," else "⹁"
+    val comma = commaFor(writingSystem)
+    val commaAlt = if (comma == ",") "⹁" else ","
     val tint = KeyboardStyle.getColor(2)
 
     // The old row has ~18 px of margin on both sides at 3x.
@@ -173,14 +176,8 @@ fun BottomRowView(
         val wideDot = writingSystem == WritingSystem.Arab || writingSystem == WritingSystem.Kiril
         Spacer(Modifier.width(if (wideDot) extraGap - 1.dp else extraGap))
         // The dot: hold it for the comma. Its hints show what it holds.
-        val dotChar = if (isBitik) "·" else "."
-        val otherDot = if (isBitik) "." else "·"
-        val dotKey = KeyboardKey(
-            name = "dot", lowercase = dotChar, lowerCaseRomanization = comma, lowerCaseRomanization2 = "?!", lowerCaseHold = otherDot,
-            uppercase = dotChar, upperCaseRomanization = comma, upperCaseRomanization2 = "?!", upperCaseHold = otherDot,
-            // Holding the dot opens a popup of the other text symbols, as in the old keyboard.
-            lowerCaseAlternates = listOf(comma, otherDot, "!", "?", ";", "'"), upperCaseAlternates = listOf(comma, otherDot, "!", "?", ";", "'")
-        )
+        val dotKey = dotKeyFor(writingSystem)
+        val dotChar = dotKey.lowercase
         KeyButton(
             key = dotKey,
             isSystem = true,
@@ -220,8 +217,25 @@ fun BottomRowView(
     }
 }
 
+/** Bitik and Arabic read right to left, so their comma is the turned one. */
+internal fun commaFor(writingSystem: WritingSystem): String =
+    if (writingSystem == WritingSystem.Bitik || writingSystem == WritingSystem.Arab) "⹁" else ","
+
+/** The dot key: its hints show what it holds, and holding it opens a popup of the other text symbols, as in the old keyboard. */
+internal fun dotKeyFor(writingSystem: WritingSystem): KeyboardKey {
+    val comma = commaFor(writingSystem)
+    val dot = if (writingSystem == WritingSystem.Bitik) "·" else "."
+    val otherDot = if (writingSystem == WritingSystem.Bitik) "." else "·"
+    val alternates = listOf(comma, otherDot, "!", "?", ";", "'")
+    return KeyboardKey(
+        name = "dot", lowercase = dot, lowerCaseRomanization = comma, lowerCaseRomanization2 = "?!", lowerCaseHold = otherDot,
+        uppercase = dot, upperCaseRomanization = comma, upperCaseRomanization2 = "?!", upperCaseHold = otherDot,
+        lowerCaseAlternates = alternates, upperCaseAlternates = alternates
+    )
+}
+
 @Composable
-private fun SpaceButton(
+internal fun SpaceButton(
     modifier: Modifier = Modifier,
     label: String,
     showArrows: Boolean,

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Badge
@@ -61,7 +60,7 @@ fun BottomNavigationBar(
                                 MainTabs.HOW_TO_ENABLE -> Icons.Default.Info
                                 MainTabs.TEST_KEYBOARD -> Icons.Default.Keyboard
                                 MainTabs.BASIC_INFO -> Icons.Default.Book
-                                MainTabs.FEED -> Icons.Default.Forum
+                                MainTabs.FEED -> ChatBubblesIcon
                                 MainTabs.SETTINGS -> Icons.Default.Settings
                             }, contentDescription = null
                         )

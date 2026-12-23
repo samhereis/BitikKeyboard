@@ -101,7 +101,7 @@ private val testKeyboardFontFallback = VisualTransformation { input ->
     TransformedText(styled, OffsetMapping.Identity)
 }
 
-/** One slider squeezed into a single line: label (with the standard value beside it), slider with a mark at the standard value, value (tap it to put the standard back). */
+/** One slider squeezed into a single line: label (with the standard value beside it), slider with a mark at the standard value that it snaps to, value (tap it to put the standard back). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CompactSlider(label: String, value: Int, range: ClosedFloatingPointRange<Float>, default: Int, onChange: (Int) -> Unit) {
@@ -112,7 +112,7 @@ private fun CompactSlider(label: String, value: Int, range: ClosedFloatingPointR
             Text("  ·  $default", fontSize = 11.sp, color = MaterialTheme.colorScheme.outline, maxLines = 1)
         }
         Box(Modifier.weight(1f)) {
-            Slider(value = value.toFloat(), onValueChange = { onChange(it.roundToInt()) }, valueRange = range, thumb = { SliderDefaults.TickSize })
+            Slider(value = value.toFloat(), onValueChange = { onChange(com.shoktuk.shoktukkeyboard.project.screens.settings.snapToDefault(it.roundToInt(), default, range)) }, valueRange = range, thumb = { SliderDefaults.TickSize })
             Canvas(Modifier.matchParentSize()) {
                 val fraction = (default - range.start) / (range.endInclusive - range.start)
                 val x = fraction.coerceIn(0f, 1f) * size.width
@@ -198,6 +198,8 @@ fun TestKeyboard_Screen() {
     var buttonHeight by remember(com.shoktuk.shoktukkeyboard.project.data.ResizeSync.tick) { mutableStateOf(context.keyboardHeightSetting) }
     var bottomOffset by remember(com.shoktuk.shoktukkeyboard.project.data.ResizeSync.tick) { mutableStateOf(context.bottomOffset) }
     var result by remember { mutableStateOf(ScriptConverter.Result("", "", "", "")) }
+    // The words the input has rewritten in Bitik, as they were typed.
+    var typedWords by remember { mutableStateOf(emptyMap<String, String>()) }
 
     // The conversion runs off the main thread, a moment after the last key.
     // A setting changed meanwhile (the keyboard's quick settings, say): the rows are read again with it.
@@ -210,7 +212,7 @@ fun TestKeyboard_Screen() {
     }
     LaunchedEffect(text, settingsVersion) {
         delay(120)
-        result = withContext(Dispatchers.Default) { ScriptConverter.convert(context, text) }
+        result = withContext(Dispatchers.Default) { ScriptConverter.convertAsTyped(context, text, typedWords) }
     }
 
     val zamanchak = remember { FontFamily(Font(R.font.zamanchak)) }
@@ -243,7 +245,8 @@ fun TestKeyboard_Screen() {
             androidx.compose.foundation.text.BasicTextField(
                 value = field,
                 onValueChange = { newValue ->
-                    val normalized = ScriptConverter.bitikNormalized(context, newValue.text)
+                    val (normalized, words) = ScriptConverter.bitikNormalized(context, newValue.text, typedWords)
+                    typedWords = if (newValue.text.isEmpty()) emptyMap() else words
                     // A word that turned into Bitik changes the text's length: the cursor goes to the end, where the typing is.
                     field = if (normalized == newValue.text) newValue
                     else androidx.compose.ui.text.input.TextFieldValue(normalized, androidx.compose.ui.text.TextRange(normalized.length))

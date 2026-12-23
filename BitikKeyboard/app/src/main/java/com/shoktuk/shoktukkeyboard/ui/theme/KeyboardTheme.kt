@@ -99,6 +99,7 @@ object KeyboardTheme {
 
     private var cachedPalette: List<String>? = null
     private var cachedZamanchakTypeface: android.graphics.Typeface? = null
+    private var cachedZamanchakRes = 0
 
     private var cachedNight: Boolean? = null
 
@@ -106,21 +107,25 @@ object KeyboardTheme {
         cachedPalette = null
     }
 
-    /**
-     * The bundled Zamanchak typeface if the user picked it in Appearance settings, loaded once
-     * and cached; null (system default) otherwise. Callers still need to check whether the
-     * currently active script is actually Bitik before applying this to a TextView.
-     */
-    fun bitikTypeface(context: Context): android.graphics.Typeface? {
-        if (context.bitikFont != BitikFont.Zamanchak) return null
-        return cachedZamanchakTypeface ?: androidx.core.content.res.ResourcesCompat.getFont(context, R.font.zamanchak)
-            .also { cachedZamanchakTypeface = it }
-    }
+    /** The Zamanchak the user picked; the first one when they picked the system font. */
+    fun zamanchakRes(context: Context): Int = if (context.bitikFont == BitikFont.Zamanchak2) R.font.zamanchak_2 else R.font.zamanchak
 
-    /** Zamanchak regardless of the user's font setting: system fonts have no Old Turkic glyphs. */
-    fun zamanchakTypeface(context: Context): android.graphics.Typeface? =
-        cachedZamanchakTypeface ?: androidx.core.content.res.ResourcesCompat.getFont(context, R.font.zamanchak)
-            .also { cachedZamanchakTypeface = it }
+    /**
+     * The picked Zamanchak typeface, loaded once and cached; null (system default) when the user picked the system font.
+     * Callers still need to check whether the currently active script is actually Bitik before applying this to a TextView.
+     */
+    fun bitikTypeface(context: Context): android.graphics.Typeface? =
+        if (context.bitikFont == BitikFont.System) null else zamanchakTypeface(context)
+
+    /** A Zamanchak even with the system font picked: system fonts have no Old Turkic glyphs. */
+    fun zamanchakTypeface(context: Context): android.graphics.Typeface? {
+        val res = zamanchakRes(context)
+        if (res != cachedZamanchakRes) {
+            cachedZamanchakTypeface = androidx.core.content.res.ResourcesCompat.getFont(context, res)
+            cachedZamanchakRes = res
+        }
+        return cachedZamanchakTypeface
+    }
 
     private var cachedOldUyghurTypeface: android.graphics.Typeface? = null
 
